@@ -36,6 +36,9 @@ function Lista({ clubes }) {
                   {clube.pos ? `${clube.pos}º ` : ''}
                   {clube.nome}
                 </span>
+                {clube.titulos > 0 && (
+                  <span title={`${clube.titulos} título(s)`} className="shrink-0 text-xs text-amber-300">🏆×{clube.titulos}</span>
+                )}
                 {clube.nivel && (
                   <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">D{clube.nivel}</span>
                 )}

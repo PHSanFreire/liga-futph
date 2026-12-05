@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
+import HistoricoClube from '../components/HistoricoClube.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
 import UltimosResultados from '../components/UltimosResultados.jsx'
 import { useLiga } from '../contexts/liga.js'
@@ -58,6 +59,8 @@ export default function Clube() {
             </p>
           )}
         </div>
+
+        <HistoricoClube clubeId={clube.id} />
 
         <h3 className="mt-5 mb-2 font-semibold">Elenco ({elenco.length})</h3>
         <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>

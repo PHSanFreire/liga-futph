@@ -1,5 +1,4 @@
-// 1 -> "A", 2 -> "B"...
-const letra = (grupo) => String.fromCharCode(64 + grupo)
+import { nomeGrupo } from '../lib/formato.js'
 
 function Chips({ rotulo, opcoes, ativa, aoEscolher }) {
   return (
@@ -32,7 +31,7 @@ export default function SeletorCompeticao({ divisoes, competicao }) {
       {divisao.grupos > 1 && (
         <Chips
           rotulo="Grupo"
-          opcoes={Array.from({ length: divisao.grupos }, (_, i) => [i + 1, `Grupo ${letra(i + 1)}`])}
+          opcoes={Array.from({ length: divisao.grupos }, (_, i) => [i + 1, nomeGrupo(i + 1)])}
           ativa={grupo}
           aoEscolher={escolherGrupo}
         />

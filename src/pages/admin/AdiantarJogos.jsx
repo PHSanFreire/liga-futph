@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useToast } from '../../contexts/toast.js'
 import { exigir } from '../../lib/dados.js'
 import { traduzirErro } from '../../lib/erros.js'
-import { limparCacheClubes } from '../../lib/listaClubes.js'
+import { limparCache } from '../../lib/cache.js'
 import { supabase } from '../../lib/supabase.js'
 import { botao, Secao } from './comum.jsx'
 
@@ -64,7 +64,7 @@ function Painel({ temporada, agendadas, recarregar, atualizando }) {
       emAndamento.current = false
       simulando = false
       setProgresso(null)
-      limparCacheClubes()
+      limparCache()
       // Também depois de erro: parte das rodadas pode ter sido salva
       recarregar()
     }

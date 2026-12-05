@@ -8,7 +8,7 @@ export default function Abas({ opcoes, ativa, aoMudar }) {
           type="button"
           onClick={() => aoMudar(chave)}
           aria-pressed={ativa === chave}
-          className={`flex-1 rounded-lg py-2 text-sm font-medium ${ativa === chave ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'}`}
+          className={`flex-1 rounded-lg py-2 font-medium whitespace-nowrap ${opcoes.length > 4 ? 'text-xs' : 'text-sm'} ${ativa === chave ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'}`}
         >
           {rotulo}
         </button>

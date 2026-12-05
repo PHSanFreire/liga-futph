@@ -19,16 +19,16 @@ export function horarioBahia(instante) {
 const BLOCO = 1000 // limite de linhas por consulta no Supabase
 
 // Carrega todas as linhas, em blocos até acabar. montarConsulta devolve uma consulta nova,
-// já ordenada de forma única (com o id como desempate).
-async function buscarEmBlocos(montarConsulta) {
-  // Map por id: se a lista mudar entre dois blocos, as linhas deslizam e uma pode repetir
+// já ordenada de forma única; chave identifica cada linha.
+export async function buscarEmBlocos(montarConsulta, chave = (linha) => linha.id) {
+  // Map por chave: se a lista mudar entre dois blocos, as linhas deslizam e uma pode repetir
   const porId = new Map()
   let inicio = 0
   for (;;) {
     const linhas = exigir(await montarConsulta().range(inicio, inicio + BLOCO - 1))
     // Só para num bloco vazio, para não depender do limite configurado no servidor
     if (linhas.length === 0) return [...porId.values()]
-    for (const linha of linhas) porId.set(linha.id, linha)
+    for (const linha of linhas) porId.set(chave(linha), linha)
     inicio += linhas.length
   }
 }

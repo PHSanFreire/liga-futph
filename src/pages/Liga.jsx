@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
+import Campeoes from '../components/Campeoes.jsx'
 import Classificacao from '../components/Classificacao.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import JogosRodadas from '../components/JogosRodadas.jsx'
 import Noticias from '../components/Noticias.jsx'
 import SeletorCompeticao from '../components/SeletorCompeticao.jsx'
+import SeletorTemporada from '../components/SeletorTemporada.jsx'
 import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useCompeticao } from '../hooks/useCompeticao.js'
+import { useTemporada } from '../hooks/useTemporada.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
 import { buscarCalendario } from '../lib/partidas.js'
 import { supabase } from '../lib/supabase.js'
@@ -72,7 +75,7 @@ function MeuTime({ escalacao }) {
 
 export default function Liga() {
   const { usuario } = useAuth()
-  // Aba, divisão e grupo ficam no endereço (/liga?aba=jogos&div=3&grupo=2)
+  // Aba, temporada, divisão e grupo ficam no endereço (/liga?aba=jogos&temp=5&div=3&grupo=2)
   const [busca, setBusca] = useSearchParams()
   const aba = busca.get('aba') ?? 'tabela'
   const setAba = (nova) =>
@@ -88,22 +91,32 @@ export default function Liga() {
   const [escolha, setEscolha] = useState({ competicao: null, rodada: null })
 
   const buscarBase = useCallback(async () => {
-    const [{ porId, meuClube }, temporada] = await Promise.all([
+    const [{ porId, meuClube }, temporadas] = await Promise.all([
       buscarClubes(usuario.id),
-      supabase.from('temporadas').select('id, nome').eq('ativa', true).order('id', { ascending: false }).limit(1).maybeSingle().then(exigir),
+      supabase.from('temporadas').select('id, nome, ativa, fase').order('id', { ascending: false }).then(exigir),
     ])
     const escalacao = meuClube ? await buscarEscalacao(meuClube.id) : null
-    return { data: { porId, meuClube, temporada, escalacao } }
+    return { data: { porId, meuClube, temporadas, escalacao } }
   }, [usuario.id])
 
   const base = useConsulta(buscarBase)
   // Separada da base: se falhar, "Meu time" e "Notícias" continuam funcionando
   const divisoes = useConsulta(buscarDivisoes)
-  const competicao = useCompeticao(divisoes.dados, base.dados?.meuClube)
+  const { temporada, escolher: escolherTemporada } = useTemporada(base.dados?.temporadas)
+  const temporadaId = temporada?.id
+  const meuClubeId = base.dados?.meuClube?.id
 
-  const temporadaId = base.dados?.temporada?.id
+  // Onde o clube do usuário estava na temporada escolhida
+  const buscarMinha = useCallback(async () => {
+    if (!temporadaId || !meuClubeId) return { data: null }
+    return supabase.from('temporada_clubes').select('nivel, grupo').eq('temporada_id', temporadaId).eq('clube_id', meuClubeId).maybeSingle()
+  }, [temporadaId, meuClubeId])
+  const minha = useConsulta(buscarMinha)
+
+  const competicao = useCompeticao(divisoes.dados, minha.dados)
   const { nivel, grupo } = competicao
-  const pronta = Boolean(temporadaId) && nivel !== null
+  // Espera saber onde o clube estava, para não buscar a D1 à toa e trocar em seguida
+  const pronta = Boolean(temporadaId) && nivel !== null && !minha.carregando
 
   // Sempre filtrado por temporada + divisão + grupo, para não bater no limite de 1000 linhas
   const buscarCompeticao = useCallback(async () => {
@@ -111,7 +124,7 @@ export default function Liga() {
     const doGrupo = (tabela, colunas) =>
       supabase.from(tabela).select(colunas).eq('temporada_id', temporadaId).eq('nivel', nivel).eq('grupo', grupo).then(exigir)
     const [inscritos, linhas, partidas] = await Promise.all([
-      doGrupo('temporada_clubes', 'clube_id'),
+      doGrupo('temporada_clubes', 'clube_id, pos, resultado'),
       doGrupo('classificacao', '*'),
       buscarCalendario(temporadaId, nivel, grupo),
     ])
@@ -122,27 +135,35 @@ export default function Liga() {
 
   const { recarregar: recarregarBase } = base
   const { recarregar: recarregarDivisoes } = divisoes
+  const { recarregar: recarregarMinha } = minha
   const { recarregar: recarregarJogos } = jogos
   const recarregar = useCallback(() => {
     recarregarBase()
     recarregarDivisoes()
+    recarregarMinha()
     recarregarJogos()
-  }, [recarregarBase, recarregarDivisoes, recarregarJogos])
-  const atualizando = base.atualizando || divisoes.atualizando || jogos.atualizando
+  }, [recarregarBase, recarregarDivisoes, recarregarMinha, recarregarJogos])
+  const atualizando = base.atualizando || divisoes.atualizando || minha.atualizando || jogos.atualizando
 
+  // Temporada encerrada não muda: não precisa ficar atualizando
+  const encerrada = temporada?.fase === 'encerrada'
   useEffect(() => {
+    if (encerrada) return undefined
     const timer = setInterval(recarregar, 60000)
     return () => clearInterval(timer)
-  }, [recarregar])
+  }, [encerrada, recarregar])
 
   if (base.carregando) return <Carregando />
   if (base.erro) return <Erro erro={base.erro} aoTentar={recarregar} />
 
-  const { porId, meuClube, temporada, escalacao } = base.dados
+  const { porId, meuClube, temporadas, escalacao } = base.dados
   const chave = `${temporadaId}-${nivel}-${grupo}`
 
+  const naCompeticao = aba === 'tabela' || aba === 'jogos'
+  const ativa = temporadas.find((t) => t.ativa)
+  const nomeNoTopo = naCompeticao ? temporada?.nome : ativa?.nome
+
   function conteudoCompeticao() {
-    if (!temporada) return <Vazio>Não há temporada ativa.</Vazio>
     if (divisoes.carregando) return <Carregando />
     if (divisoes.erro) return <Erro erro={divisoes.erro} aoTentar={recarregar} />
     if (!competicao.divisao) return <Vazio>Nenhuma divisão cadastrada.</Vazio>
@@ -150,12 +171,12 @@ export default function Liga() {
     return (
       <>
         <SeletorCompeticao divisoes={divisoes.dados} competicao={competicao} />
-        {jogos.erro ? (
-          <Erro erro={jogos.erro} aoTentar={recarregar} />
+        {minha.erro || jogos.erro ? (
+          <Erro erro={minha.erro ?? jogos.erro} aoTentar={recarregar} />
         ) : jogos.carregando || !jogos.dados ? (
           <Carregando />
         ) : aba === 'tabela' ? (
-          <Classificacao divisao={competicao.divisao} {...jogos.dados} nomes={porId} meuClubeId={meuClube?.id} />
+          <Classificacao encerrada={encerrada} divisao={competicao.divisao} {...jogos.dados} nomes={porId} meuClubeId={meuClube?.id} />
         ) : (
           <JogosRodadas
             partidas={jogos.dados.partidas}
@@ -174,7 +195,7 @@ export default function Liga() {
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold">Liga</h2>
-          <p className="text-xs text-slate-500">{temporada?.nome ?? 'Sem temporada ativa'}</p>
+          <p className="text-xs text-slate-500">{nomeNoTopo ?? 'Sem temporada ativa'}</p>
         </div>
         <button type="button" disabled={atualizando} onClick={recarregar} className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm disabled:opacity-50">
           {atualizando ? 'Atualizando…' : 'Atualizar'}
@@ -185,6 +206,7 @@ export default function Liga() {
         opcoes={[
           ['tabela', 'Tabela'],
           ['jogos', 'Jogos'],
+          ['campeoes', 'Campeões'],
           ['time', 'Meu time'],
           ['noticias', 'Notícias'],
         ]}
@@ -192,7 +214,14 @@ export default function Liga() {
         aoMudar={setAba}
       />
 
-      {(aba === 'tabela' || aba === 'jogos') && conteudoCompeticao()}
+      {naCompeticao && !temporada && <Vazio>Nenhuma temporada cadastrada.</Vazio>}
+      {naCompeticao && temporada && (
+        <>
+          <SeletorTemporada temporadas={temporadas} temporada={temporada} aoEscolher={escolherTemporada} />
+          {conteudoCompeticao()}
+        </>
+      )}
+      {aba === 'campeoes' && <Campeoes nomes={porId} meuClubeId={meuClube?.id} />}
       {aba === 'noticias' && <Noticias />}
       {aba === 'time' && (escalacao ? <MeuTime escalacao={escalacao} /> : <SemClube />)}
     </section>

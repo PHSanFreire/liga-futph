@@ -1,5 +1,6 @@
 import CartaoPartida from './CartaoPartida.jsx'
 import { Vazio } from './Estado.jsx'
+import Resultado from './Resultado.jsx'
 
 const zerado = { jogos: 0, vitorias: 0, empates: 0, derrotas: 0, gols_pro: 0, gols_contra: 0, saldo_gols: 0, pontos: 0 }
 
@@ -21,13 +22,21 @@ const zonas = {
 
 // Todos os clubes do grupo, mesmo sem jogo. O último desempate (id do clube) é o mesmo
 // que o banco usa para definir quem vai ao playoff.
+// Em temporada encerrada, a posição oficial (pos) manda na ordem.
 function montarTabela(inscritos, linhas, nomes) {
   const porClube = new Map(linhas.map((l) => [l.clube_id, l]))
   return inscritos
-    .map(({ clube_id }) => ({ ...zerado, ...porClube.get(clube_id), clube_id, nome: nomes.get(clube_id)?.nome ?? '—' }))
+    .map(({ clube_id, pos, resultado }) => ({
+      ...zerado,
+      ...porClube.get(clube_id),
+      clube_id,
+      pos,
+      resultado,
+      nome: nomes.get(clube_id)?.nome ?? '—',
+    }))
     .sort(
       (a, b) =>
-        b.pontos - a.pontos || b.saldo_gols - a.saldo_gols || b.gols_pro - a.gols_pro || a.clube_id - b.clube_id,
+        (a.pos ?? 0) - (b.pos ?? 0) || b.pontos - a.pontos || b.saldo_gols - a.saldo_gols || b.gols_pro - a.gols_pro || a.clube_id - b.clube_id,
     )
 }
 
@@ -38,7 +47,7 @@ function zonaDa(pos, total, divisao) {
   return null
 }
 
-export default function Classificacao({ divisao, inscritos, linhas, partidas, nomes, meuClubeId }) {
+export default function Classificacao({ encerrada, divisao, inscritos, linhas, partidas, nomes, meuClubeId }) {
   const tabela = montarTabela(inscritos, linhas, nomes)
   const playoff = partidas.filter((p) => p.fase === 'playoff')
   const legenda = [
@@ -76,7 +85,15 @@ export default function Classificacao({ divisao, inscritos, linhas, partidas, no
                     )}
                     {i + 1}
                   </td>
-                  <td className="max-w-28 truncate px-1 py-2.5">{l.nome}</td>
+                  <td className="max-w-28 px-1 py-2.5">
+                    <span className="flex items-center gap-1">
+                      {encerrada && l.pos === 1 && (
+                        <span role="img" aria-label="Campeão" className="shrink-0">👑</span>
+                      )}
+                      <span className="truncate">{l.nome}</span>
+                      {encerrada && <Resultado resultado={l.resultado} />}
+                    </span>
+                  </td>
                   {colunas.map(([titulo, campo]) => (
                     <td key={titulo} className="px-1 py-2.5 text-center text-slate-300">{l[campo]}</td>
                   ))}
@@ -98,6 +115,8 @@ export default function Classificacao({ divisao, inscritos, linhas, partidas, no
           ))}
         </ul>
       )}
+
+      {encerrada && <p className="mt-1 text-xs text-slate-500">👑 Campeão · ▲ Promovido · ▼ Rebaixado</p>}
 
       {playoff.length > 0 && (
         <>

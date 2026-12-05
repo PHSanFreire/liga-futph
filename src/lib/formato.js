@@ -1,3 +1,8 @@
+// 1 -> "Grupo A", 2 -> "Grupo B"...
+export function nomeGrupo(grupo) {
+  return `Grupo ${String.fromCharCode(64 + grupo)}`
+}
+
 const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
 
 // Moeda fictícia da liga (sufixo provisório)
