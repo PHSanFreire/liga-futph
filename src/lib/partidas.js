@@ -47,23 +47,19 @@ export function buscarCalendario(temporadaId, nivel, grupo) {
   )
 }
 
-function consultaResultados() {
-  return supabase
-    .from('partidas')
-    .select('id, mandante_id, visitante_id, gols_mandante, gols_visitante, status, wo_clube_id, agendada_para')
-    .in('status', ['simulada', 'wo'])
-    .order('agendada_para', { ascending: false, nullsFirst: false })
-    .order('id', { ascending: false })
-}
-
-// Partidas já disputadas, da mais recente para a mais antiga.
-// Com clube: só as 5 últimas dele. Sem clube: todas, em blocos até acabar.
+// As 5 últimas partidas disputadas por um clube, da mais recente para a mais antiga.
+// Sempre com clube e limite: o histórico inteiro tem dezenas de milhares de linhas.
 export async function buscarResultados(clubeId) {
-  if (clubeId) {
-    return exigir(await consultaResultados().or(`mandante_id.eq.${clubeId},visitante_id.eq.${clubeId}`).limit(5))
-  }
-
-  return buscarEmBlocos(consultaResultados)
+  return exigir(
+    await supabase
+      .from('partidas')
+      .select('id, mandante_id, visitante_id, gols_mandante, gols_visitante, status, wo_clube_id, agendada_para')
+      .in('status', ['simulada', 'wo'])
+      .or(`mandante_id.eq.${clubeId},visitante_id.eq.${clubeId}`)
+      .order('agendada_para', { ascending: false, nullsFirst: false })
+      .order('id', { ascending: false })
+      .limit(5),
+  )
 }
 
 // Os 5 últimos resultados vistos pelo clube (gols dele primeiro)
