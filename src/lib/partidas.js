@@ -52,8 +52,9 @@ export async function buscarEmBlocos(montarConsulta, chave = (linha) => linha.id
   }
 }
 
-const colunasDoCartao =
-  'id, rodada, fase, mandante_id, visitante_id, gols_mandante, gols_visitante, vencedor_penaltis_id, status, data_jogo, agendada_para'
+// Jogos de copa têm nivel nulo (por isso não entram na liga); grupo, neles, é o grupo da copa
+export const colunasDoCartao =
+  'id, rodada, fase, copa_id, etapa, grupo, mandante_id, visitante_id, gols_mandante, gols_visitante, vencedor_penaltis_id, status, data_jogo, agendada_para'
 
 // Os próximos jogos de um clube a partir da data da liga
 export async function buscarProximos(clubeId, hoje) {
@@ -90,7 +91,7 @@ export async function buscarResultados(clubeId) {
   return exigir(
     await supabase
       .from('partidas')
-      .select('id, mandante_id, visitante_id, gols_mandante, gols_visitante, status, wo_clube_id, agendada_para')
+      .select('id, mandante_id, visitante_id, gols_mandante, gols_visitante, status, wo_clube_id, agendada_para, copa_id, etapa')
       .in('status', ['simulada', 'wo'])
       .or(`mandante_id.eq.${clubeId},visitante_id.eq.${clubeId}`)
       .order('agendada_para', { ascending: false, nullsFirst: false })
@@ -114,6 +115,7 @@ export function ultimosResultados(partidas, clubeId) {
         placar: `${pro ?? '–'}x${contra ?? '–'}`,
         adversarioId: emCasa ? p.visitante_id : p.mandante_id,
         quando: p.agendada_para,
+        rotulo: p.rotulo,
         wo: p.status === 'wo',
       }
     })

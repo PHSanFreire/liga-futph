@@ -6,6 +6,7 @@ import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
+import { useNomesLigas } from '../hooks/useNomesLigas.js'
 import { buscarClubes, buscarParametros, exigir, imposto } from '../lib/dados.js'
 import { AVISO_SALARIO, diasEntre, estaProtegido, formatarPrazo, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
@@ -64,6 +65,7 @@ export default function MeuClube() {
   const [renovando, setRenovando] = useState(null)
   const fecharRenovacao = useCallback(() => setRenovando(null), [])
   const { hoje } = useLiga()
+  const { nomeLiga } = useNomesLigas()
 
   const buscar = useCallback(async () => {
     const [{ meuClube, porId }, parametros] = await Promise.all([buscarClubes(usuario.id), buscarParametros()])
@@ -117,6 +119,7 @@ export default function MeuClube() {
     <section>
       <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
         <h2 className="text-xl font-semibold">{meuClube.nome}</h2>
+        {meuClube.nivel && <p className="text-xs text-slate-400">{nomeLiga(meuClube.nivel, meuClube.grupo)}</p>}
         <p className="mt-1 text-sm text-slate-400">
           Saldo <span className="font-semibold text-emerald-400">{moeda(meuClube.saldo)}</span> · Rating{' '}
           <span className="font-semibold text-slate-100">{meuClube.rating}</span>

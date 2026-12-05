@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { useLiga } from '../contexts/liga.js'
+import { comRotuloDeCopa } from '../lib/copas.js'
 import { buscarProximos } from '../lib/partidas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro } from './Estado.jsx'
@@ -10,7 +11,7 @@ const caixa = 'rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm text-
 // nomes: Map clube_id -> nome
 export default function ProximosJogos({ clubeId, nomes }) {
   const { hoje, falhou } = useLiga()
-  const buscar = useCallback(async () => ({ data: hoje ? await buscarProximos(clubeId, hoje) : null }), [clubeId, hoje])
+  const buscar = useCallback(async () => ({ data: hoje ? await comRotuloDeCopa(await buscarProximos(clubeId, hoje)) : null }), [clubeId, hoje])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar)
 
   let conteudo

@@ -4,6 +4,7 @@ import Abas from '../components/Abas.jsx'
 import Artilharia from '../components/Artilharia.jsx'
 import Campeoes from '../components/Campeoes.jsx'
 import Classificacao from '../components/Classificacao.jsx'
+import Copa from '../components/Copa.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import JogosRodadas from '../components/JogosRodadas.jsx'
 import Noticias from '../components/Noticias.jsx'
@@ -12,8 +13,10 @@ import SeletorTemporada from '../components/SeletorTemporada.jsx'
 import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useCompeticao } from '../hooks/useCompeticao.js'
+import { useNomesLigas } from '../hooks/useNomesLigas.js'
 import { useTemporada } from '../hooks/useTemporada.js'
 import { limparCache } from '../lib/cache.js'
+import { buscarCopa, buscarCopas } from '../lib/copas.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
 import { buscarArtilharia } from '../lib/gols.js'
 import { buscarCalendario } from '../lib/partidas.js'
@@ -78,7 +81,7 @@ function MeuTime({ escalacao }) {
 
 export default function Liga() {
   const { usuario } = useAuth()
-  // Aba, temporada, divisão e grupo ficam no endereço (/liga?aba=jogos&temp=5&div=3&grupo=2)
+  // Aba, temporada e competição ficam no endereço (/liga?aba=jogos&temp=5&div=3&grupo=2 ou &copa=topo)
   const [busca, setBusca] = useSearchParams()
   const aba = busca.get('aba') ?? 'tabela'
   const setAba = (nova) =>
@@ -116,14 +119,27 @@ export default function Liga() {
   }, [temporadaId, meuClubeId])
   const minha = useConsulta(buscarMinha)
 
-  const competicao = useCompeticao(divisoes.dados, minha.dados)
-  const { nivel, grupo } = competicao
-  // Espera saber onde o clube estava, para não buscar a D1 à toa e trocar em seguida
+  const { ligas } = useNomesLigas()
+  const buscarCopasDaTemporada = useCallback(async () => ({ data: temporadaId ? await buscarCopas(temporadaId) : [] }), [temporadaId])
+  const copas = useConsulta(buscarCopasDaTemporada)
+
+  // A artilharia é só das ligas: ali as copas não aparecem no seletor
+  const copasNoSeletor = aba === 'tabela' || aba === 'jogos' ? (copas.dados ?? []) : []
+  const competicao = useCompeticao(divisoes.dados, minha.dados, copasNoSeletor)
+  const { nivel, grupo, copa } = competicao
+  const copaId = copa?.id
+  // Espera saber onde o clube estava, para não buscar uma liga à toa e trocar em seguida
   const pronta = Boolean(temporadaId) && nivel !== null && !minha.carregando
+
+  const buscarDaCopa = useCallback(
+    async () => ({ data: temporadaId && copaId ? await buscarCopa(temporadaId, copaId) : null }),
+    [temporadaId, copaId],
+  )
+  const daCopa = useConsulta(buscarDaCopa)
 
   // Sempre filtrado por temporada + divisão + grupo, para não bater no limite de 1000 linhas
   const buscarCompeticao = useCallback(async () => {
-    if (!pronta) return { data: null }
+    if (!pronta || copaId) return { data: null }
     const doGrupo = (tabela, colunas) =>
       supabase.from(tabela).select(colunas).eq('temporada_id', temporadaId).eq('nivel', nivel).eq('grupo', grupo).then(exigir)
     const [inscritos, linhas, partidas] = await Promise.all([
@@ -132,7 +148,7 @@ export default function Liga() {
       buscarCalendario(temporadaId, nivel, grupo),
     ])
     return { data: { inscritos, linhas, partidas } }
-  }, [pronta, temporadaId, nivel, grupo])
+  }, [pronta, copaId, temporadaId, nivel, grupo])
 
   const jogos = useConsulta(buscarCompeticao)
 
@@ -149,15 +165,25 @@ export default function Liga() {
   const { recarregar: recarregarMinha } = minha
   const { recarregar: recarregarJogos } = jogos
   const { recarregar: recarregarGoleadores } = goleadores
+  const { recarregar: recarregarCopas } = copas
+  const { recarregar: recarregarDaCopa } = daCopa
   const recarregar = useCallback(() => {
     recarregarBase()
     recarregarDivisoes()
     recarregarMinha()
     recarregarJogos()
     recarregarGoleadores()
-  }, [recarregarBase, recarregarDivisoes, recarregarMinha, recarregarJogos, recarregarGoleadores])
+    recarregarCopas()
+    recarregarDaCopa()
+  }, [recarregarBase, recarregarDivisoes, recarregarMinha, recarregarJogos, recarregarGoleadores, recarregarCopas, recarregarDaCopa])
   const atualizando =
-    base.atualizando || divisoes.atualizando || minha.atualizando || jogos.atualizando || goleadores.atualizando
+    base.atualizando ||
+    divisoes.atualizando ||
+    minha.atualizando ||
+    jogos.atualizando ||
+    goleadores.atualizando ||
+    copas.atualizando ||
+    daCopa.atualizando
 
   // Temporada encerrada não muda: não precisa ficar atualizando
   const encerrada = temporada?.fase === 'encerrada'
@@ -189,15 +215,25 @@ export default function Liga() {
   const ativa = temporadas.find((t) => t.ativa)
   const nomeNoTopo = naCompeticao ? temporada?.nome : ativa?.nome
 
+  function conteudoCopa() {
+    if (daCopa.erro) return <Erro erro={daCopa.erro} aoTentar={recarregar} />
+    if (daCopa.carregando || !daCopa.dados) return <Carregando />
+    return <Copa key={copa.id} copa={copa} {...daCopa.dados} nomes={porId} meuClubeId={meuClube?.id} />
+  }
+
   function conteudoCompeticao() {
-    if (divisoes.carregando) return <Carregando />
+    // Espera as copas para não mostrar uma liga antes de abrir a copa pedida no endereço
+    if (divisoes.carregando || copas.carregando) return <Carregando />
+    if (copas.erro) return <Erro erro={copas.erro} aoTentar={recarregar} />
     if (divisoes.erro) return <Erro erro={divisoes.erro} aoTentar={recarregar} />
-    if (!competicao.divisao) return <Vazio>Nenhuma divisão cadastrada.</Vazio>
+    if (!competicao.divisao) return <Vazio>Nenhuma liga cadastrada.</Vazio>
 
     return (
       <>
-        <SeletorCompeticao divisoes={divisoes.dados} competicao={competicao} />
-        {naArtilharia ? (
+        <SeletorCompeticao ligas={ligas} copas={copasNoSeletor} competicao={competicao} />
+        {copa ? (
+          conteudoCopa()
+        ) : naArtilharia ? (
           conteudoArtilharia()
         ) : minha.erro || jogos.erro ? (
           <Erro erro={minha.erro ?? jogos.erro} aoTentar={recarregar} />

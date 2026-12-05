@@ -1,9 +1,10 @@
 import { useSearchParams } from 'react-router-dom'
 
-// Divisão e grupo escolhidos, guardados no endereço (?div=3&grupo=2).
-// Sem escolha (ou com valor inválido), usa onde o clube do usuário está na temporada escolhida
-// (minha = { nivel, grupo } de temporada_clubes); se não houver, D1 grupo 1.
-export function useCompeticao(divisoes, minha) {
+// Competição escolhida, guardada no endereço: liga (?div=3&grupo=2) ou copa (?copa=topo).
+// Sem liga escolhida (ou com valor inválido), usa onde o clube do usuário está na temporada
+// (minha = { nivel, grupo } de temporada_clubes); se não houver, nível 1, grupo 1.
+// copas: as da temporada escolhida, ou lista vazia onde só cabe liga.
+export function useCompeticao(divisoes, minha, copas = []) {
   const [busca, setBusca] = useSearchParams()
 
   const acharDivisao = (nivel) => divisoes?.find((d) => d.nivel === Number(nivel))
@@ -15,13 +16,13 @@ export function useCompeticao(divisoes, minha) {
   }
   const meuGrupo = divisao && minha?.nivel === divisao.nivel ? minha.grupo : null
   const grupo = grupoValido(busca.get('grupo')) ?? grupoValido(meuGrupo) ?? 1
+  const copa = copas.find((c) => c.codigo === busca.get('copa')) ?? null
 
-  function gravar(nivel, novoGrupo) {
+  function gravar(mudar) {
     setBusca(
       (atual) => {
         const novo = new URLSearchParams(atual)
-        novo.set('div', nivel)
-        novo.set('grupo', novoGrupo)
+        mudar(novo)
         return novo
       },
       { replace: true },
@@ -32,7 +33,13 @@ export function useCompeticao(divisoes, minha) {
     divisao,
     nivel: divisao?.nivel ?? null,
     grupo,
-    escolherDivisao: (nivel) => gravar(nivel, minha?.nivel === nivel ? minha.grupo : 1),
-    escolherGrupo: (g) => gravar(divisao.nivel, g),
+    copa,
+    escolherLiga: (nivel, g) =>
+      gravar((p) => {
+        p.delete('copa')
+        p.set('div', nivel)
+        p.set('grupo', g)
+      }),
+    escolherCopa: (codigo) => gravar((p) => p.set('copa', codigo)),
   }
 }

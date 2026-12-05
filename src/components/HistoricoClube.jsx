@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { Link } from 'react-router-dom'
+import { useNomesLigas } from '../hooks/useNomesLigas.js'
 import { exigir } from '../lib/dados.js'
-import { nomeGrupo } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
@@ -9,22 +9,29 @@ import Resultado from './Resultado.jsx'
 
 const caixa = 'rounded-xl border border-slate-800 bg-slate-900 p-3'
 
-function Titulos({ titulos }) {
-  if (titulos.length === 0) return <p className={`${caixa} text-sm text-slate-500`}>Nenhum título ainda.</p>
+// titulos: ligas; copas: copas decididas em que o clube foi campeão ou vice
+function Titulos({ clubeId, titulos, copas, nomeLiga }) {
+  const conquistas = [
+    ...titulos.map((t) => ({ chave: `l-${t.temporada_id}-${t.nivel}`, temporadaId: t.temporada_id, temporada: t.temporada, nome: nomeLiga(t.nivel, t.grupo), campeao: true })),
+    ...copas.map((c) => ({ chave: `c-${c.id}`, temporadaId: c.temporada_id, temporada: c.temporada, nome: c.nome, campeao: c.campeao_id === clubeId })),
+  ].sort((a, b) => b.temporadaId - a.temporadaId)
 
-  const porDivisao = new Map()
-  for (const t of [...titulos].sort((a, b) => a.nivel - b.nivel)) porDivisao.set(t.nivel, (porDivisao.get(t.nivel) ?? 0) + 1)
+  if (conquistas.length === 0) return <p className={`${caixa} text-sm text-slate-500`}>Nenhum título ainda.</p>
+
+  const porNome = new Map()
+  for (const c of conquistas) if (c.campeao) porNome.set(c.nome, (porNome.get(c.nome) ?? 0) + 1)
 
   return (
     <div className={caixa}>
-      <p className="text-sm font-medium">🏆 {[...porDivisao].map(([nivel, n]) => `D${nivel} ×${n}`).join(' • ')}</p>
+      <p className="text-sm font-medium break-words">
+        {porNome.size > 0 ? `🏆 ${[...porNome].map(([nome, n]) => `${nome} ×${n}`).join(' • ')}` : 'Nenhum título ainda.'}
+      </p>
       <details className="mt-2">
         <summary className="cursor-pointer text-xs text-emerald-400">Ver todos</summary>
         <ul className="mt-2 space-y-1 text-xs text-slate-400">
-          {titulos.map((t) => (
-            <li key={`${t.temporada_id}-${t.nivel}`}>
-              {t.temporada} · {t.divisao}
-              {t.grupos_divisao > 1 && ` · ${nomeGrupo(t.grupo)}`}
+          {conquistas.map((c) => (
+            <li key={c.chave}>
+              {c.campeao ? '🏆' : '🥈 Vice ·'} {c.temporada} · {c.nome}
             </li>
           ))}
         </ul>
@@ -33,7 +40,7 @@ function Titulos({ titulos }) {
   )
 }
 
-function Historico({ linhas, temporadas }) {
+function Historico({ linhas, temporadas, nomeLiga }) {
   if (linhas.length === 0) return <Vazio>Este clube ainda não disputou temporadas.</Vazio>
   const porId = new Map(temporadas.map((t) => [t.id, t]))
 
@@ -50,9 +57,7 @@ function Historico({ linhas, temporadas }) {
             <Link to={`/liga?${destino}`} className="flex items-center gap-3 p-3 text-sm active:bg-slate-800">
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{temporada?.nome ?? '—'}</span>
-                <span className="text-xs text-slate-500">
-                  D{l.nivel} · {nomeGrupo(l.grupo)}
-                </span>
+                <span className="text-xs text-slate-500">{nomeLiga(l.nivel, l.grupo)}</span>
               </span>
               <span className="shrink-0 text-right">{l.pos ? `${l.pos === 1 ? '👑 ' : ''}${l.pos}º` : <span className="text-xs text-slate-500">Em andamento</span>}</span>
               <span className="w-3 shrink-0 text-center">
@@ -66,12 +71,14 @@ function Historico({ linhas, temporadas }) {
   )
 }
 
-export default function HistoricoClube({ clubeId }) {
+// copas: histórico vindo de buscarCopasDoClube (campeão e vice)
+export default function HistoricoClube({ clubeId, copas }) {
+  const { nomeLiga } = useNomesLigas()
   const buscar = useCallback(async () => {
     const [titulos, linhas, temporadas] = await Promise.all([
       supabase
         .from('titulos_clubes')
-        .select('temporada_id, temporada, nivel, grupo, divisao, grupos_divisao')
+        .select('temporada_id, temporada, nivel, grupo')
         .eq('clube_id', clubeId)
         .order('temporada_id', { ascending: false })
         .then(exigir),
@@ -91,12 +98,14 @@ export default function HistoricoClube({ clubeId }) {
   if (carregando) return <Carregando />
   if (erro) return <div className="mt-5"><Erro erro={erro} aoTentar={recarregar} /></div>
 
+  const total = dados.titulos.length + copas.filter((c) => c.campeao_id === clubeId).length
+
   return (
     <>
-      <h3 className="mt-5 mb-2 font-semibold">Títulos ({dados.titulos.length})</h3>
-      <Titulos titulos={dados.titulos} />
+      <h3 className="mt-5 mb-2 font-semibold">Títulos ({total})</h3>
+      <Titulos clubeId={clubeId} titulos={dados.titulos} copas={copas} nomeLiga={nomeLiga} />
       <h3 className="mt-5 mb-2 font-semibold">Histórico por temporada</h3>
-      <Historico linhas={dados.linhas} temporadas={dados.temporadas} />
+      <Historico linhas={dados.linhas} temporadas={dados.temporadas} nomeLiga={nomeLiga} />
     </>
   )
 }

@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
 import ArtilheirosClube from '../components/ArtilheirosClube.jsx'
+import CompeticoesClube from '../components/CompeticoesClube.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import FinancasClube from '../components/FinancasClube.jsx'
 import HistoricoClube from '../components/HistoricoClube.jsx'
@@ -11,6 +12,8 @@ import UltimosResultados from '../components/UltimosResultados.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useLiga } from '../contexts/liga.js'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
+import { useNomesLigas } from '../hooks/useNomesLigas.js'
+import { buscarCopasDoClube, comRotuloDeCopa } from '../lib/copas.js'
 import { AVISO_SALARIO, moeda, textoContrato, textoRetorno } from '../lib/formato.js'
 import { buscarArtilhariaDoClube } from '../lib/gols.js'
 import { buscarResultados, dataHoraJogo, ultimosResultados } from '../lib/partidas.js'
@@ -26,9 +29,9 @@ export default function Clube() {
 
   const buscar = useCallback(async () => {
     const [clube, elenco, partidas, nomes] = await Promise.all([
-      supabase.from('clubes').select('id, nome, saldo, rating, dono_id').eq('id', id).maybeSingle(),
+      supabase.from('clubes').select('id, nome, saldo, rating, dono_id, nivel, grupo').eq('id', id).maybeSingle(),
       supabase.from('elenco_atual').select('*').eq('clube_id', id).order('nota', { ascending: false }).order('nome'),
-      buscarResultados(Number(id) || -1),
+      buscarResultados(Number(id) || -1).then(comRotuloDeCopa),
       supabase.from('clubes').select('id, nome'),
     ])
     return {
@@ -47,6 +50,9 @@ export default function Clube() {
   // Uma busca só: alimenta o top 5 e o G/A de cada jogador do elenco
   const buscarNumeros = useCallback(async () => ({ data: await buscarArtilhariaDoClube(Number(id) || -1) }), [id])
   const artilharia = useConsulta(buscarNumeros)
+  const { nomeLiga } = useNomesLigas()
+  const buscarCopas = useCallback(async () => ({ data: await buscarCopasDoClube(Number(id) || -1) }), [id])
+  const copas = useConsulta(buscarCopas)
   const porJogador = new Map((artilharia.dados ?? []).map((l) => [l.jogador_id, l]))
   // Enquanto não carregou (ou se falhou), não mostra zeros que podem ser falsos
   const numeros = (jogadorId) =>
@@ -65,6 +71,7 @@ export default function Clube() {
       <>
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
           <h2 className="text-xl font-semibold">{clube.nome}</h2>
+          {clube.nivel && <p className="text-xs text-slate-400">{nomeLiga(clube.nivel, clube.grupo)}</p>}
           <p className="mt-1 text-sm text-slate-400">
             Saldo <span className="font-semibold text-emerald-400">{moeda(clube.saldo)}</span> · Rating{' '}
             <span className="font-semibold text-slate-100">{clube.rating}</span>
@@ -88,6 +95,12 @@ export default function Clube() {
           <FinancasClube key={clube.id} clubeId={clube.id} />
         ) : (
           <>
+            <CompeticoesClube
+              consulta={copas}
+              liga={clube.nivel ? nomeLiga(clube.nivel, clube.grupo) : ''}
+              destinoLiga={`/liga?div=${clube.nivel}&grupo=${clube.grupo}`}
+            />
+
             <ProximosJogos clubeId={clube.id} nomes={nomes} />
 
             <h3 className="mt-5 mb-2 font-semibold">Últimos 5 resultados</h3>
@@ -98,6 +111,7 @@ export default function Clube() {
                   {resultados.map((r) => (
                     <li key={r.id}>
                       {dataHoraJogo(r.quando)} · contra {nomes.get(r.adversarioId) ?? '—'}
+                      {r.rotulo && ` · ${r.rotulo}`}
                     </li>
                   ))}
                 </ul>
@@ -106,7 +120,7 @@ export default function Clube() {
 
             <ArtilheirosClube consulta={artilharia} />
 
-            <HistoricoClube clubeId={clube.id} />
+            <HistoricoClube clubeId={clube.id} copas={copas.dados?.historico ?? []} />
 
             <h3 className="mt-5 mb-2 font-semibold">Elenco ({elenco.length})</h3>
             <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>

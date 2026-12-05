@@ -76,20 +76,19 @@ function CampoBusca({ texto, aoMudar, total }) {
 }
 
 function indexar(clube) {
-  const divisao = normalizar(clube.divisao) // ex.: "divisao 1 - elite"
   return {
     clube,
-    // Termos que, digitados por inteiro, significam a divisão
-    daDivisao: clube.nivel ? [`d${clube.nivel}`, divisao, ...divisao.split(' - ')] : [],
-    campos: [normalizar(clube.nome), normalizar(clube.ligas_reais?.nome), clube.nivel ? `d${clube.nivel}` : '', divisao],
+    // Apelidos que não aparecem na tela, mas valem na busca quando digitados por inteiro
+    apelidos: clube.nivel ? [`d${clube.nivel}`, `divisao ${clube.nivel}`, ...(clube.nivel === 1 ? ['elite'] : [])] : [],
+    campos: [clube.nome, clube.ligas_reais?.nome, clube.liga].map(normalizar),
   }
 }
 
 // "elite" ou "d1" por inteiro trazem só a divisão (e não a liga "Eliteserien", por exemplo)
 function filtrar(indexados, termo) {
   if (!termo) return indexados.map((i) => i.clube)
-  const daDivisao = indexados.filter((i) => i.daDivisao.includes(termo))
-  const achados = daDivisao.length ? daDivisao : indexados.filter((i) => i.campos.some((c) => c.includes(termo)))
+  const porApelido = indexados.filter((i) => i.apelidos.includes(termo))
+  const achados = porApelido.length ? porApelido : indexados.filter((i) => i.campos.some((c) => c.includes(termo)))
   return achados.map((i) => i.clube)
 }
 
@@ -126,10 +125,10 @@ function Lista({ clubes }) {
                 {clube.titulos > 0 && (
                   <span title={`${clube.titulos} título(s)`} className="shrink-0 text-xs text-amber-300">🏆×{clube.titulos}</span>
                 )}
-                {clube.nivel && (
-                  <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">D{clube.nivel}</span>
-                )}
               </span>
+              {clube.liga && (
+                <span className="my-0.5 inline-block rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">{clube.liga}</span>
+              )}
               <span className="block truncate text-xs text-slate-500">
                 {[clube.ligas_reais?.nome, clube.perfis?.apelido ?? 'Máquina'].filter(Boolean).join(' · ')}
               </span>

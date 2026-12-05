@@ -18,6 +18,7 @@ export default function CartaoPartida({ partida: p, nomes, meuClubeId }) {
         {...(expansivel ? { type: 'button', onClick: () => setAberto((a) => !a), 'aria-expanded': aberto } : {})}
         className="block w-full p-3"
       >
+        {p.rotulo && <span className="mb-1 block text-center text-[11px] font-semibold text-amber-300">{p.rotulo}</span>}
         <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-sm">
           <span className="truncate text-right font-medium">{nome(p.mandante_id)}</span>
           <span className="min-w-12 text-center font-bold tabular-nums">
@@ -26,7 +27,7 @@ export default function CartaoPartida({ partida: p, nomes, meuClubeId }) {
           <span className="truncate text-left font-medium">{nome(p.visitante_id)}</span>
         </span>
         {jogada(p) && p.vencedor_penaltis_id !== null && (
-          <span className="mt-1 block text-center text-xs font-medium break-words text-emerald-400">(pen. {nome(p.vencedor_penaltis_id)})</span>
+          <span className="mt-1 block text-center text-xs font-medium break-words text-emerald-400">(pên. {nome(p.vencedor_penaltis_id)})</span>
         )}
         <span className="mt-1 block text-center text-xs text-slate-500">
           {dataHoraJogo(p.agendada_para)}
