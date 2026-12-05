@@ -9,6 +9,37 @@ import { data, estaProtegido, moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
+// Jogadores do meu clube que estão emprestados a outros
+async function buscarCedidos(clubeId) {
+  const originais = exigir(
+    await supabase
+      .from('contratos')
+      .select('jogador_id, jogadores(nome, posicao, nota)')
+      .eq('clube_id', clubeId)
+      .eq('status', 'emprestado'),
+  )
+  if (originais.length === 0) return []
+
+  const emprestimos = exigir(
+    await supabase
+      .from('contratos')
+      .select('jogador_id, clube_id, fim')
+      .eq('tipo', 'emprestimo')
+      .eq('status', 'ativo')
+      .in('jogador_id', originais.map((c) => c.jogador_id)),
+  )
+  const porJogador = new Map(emprestimos.map((e) => [e.jogador_id, e]))
+
+  return originais
+    .map((c) => ({
+      id: c.jogador_id,
+      ...c.jogadores,
+      destinoId: porJogador.get(c.jogador_id)?.clube_id,
+      retorno: porJogador.get(c.jogador_id)?.fim,
+    }))
+    .sort((a, b) => b.nota - a.nota || a.nome.localeCompare(b.nome))
+}
+
 export default function MeuClube() {
   const { usuario } = useAuth()
   const { ocupado, executar } = useAcao()
@@ -18,7 +49,8 @@ export default function MeuClube() {
     const elenco = meuClube
       ? exigir(await supabase.from('elenco_atual').select('*').eq('clube_id', meuClube.id).order('nota', { ascending: false }).order('nome'))
       : []
-    return { data: { meuClube, porId, parametros, elenco } }
+    const cedidos = meuClube ? await buscarCedidos(meuClube.id) : []
+    return { data: { meuClube, porId, parametros, elenco, cedidos } }
   }, [usuario.id])
 
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
@@ -26,7 +58,7 @@ export default function MeuClube() {
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const { meuClube, porId, parametros, elenco } = dados
+  const { meuClube, porId, parametros, elenco, cedidos } = dados
   if (!meuClube) return <SemClube />
 
   function exercer(jogador) {
@@ -97,6 +129,25 @@ export default function MeuClube() {
             )
           })}
         </ul>
+      )}
+
+      {cedidos.length > 0 && (
+        <>
+          <h3 className="mt-6 mb-2 font-semibold">Emprestados a outros clubes ({cedidos.length})</h3>
+          {/* Só informação: sem ações de venda, multa ou empréstimo */}
+          <ul className="space-y-2">
+            {cedidos.map((j) => (
+              <li key={j.id} className="rounded-xl border border-slate-800 bg-slate-900 p-3">
+                <p className="font-medium">{j.nome}</p>
+                <p className="flex flex-wrap gap-x-3 text-xs text-slate-400">
+                  <span className="font-semibold text-slate-300">{j.posicao}</span>
+                  <span>Clube: {porId.get(j.destinoId)?.nome ?? '—'}</span>
+                  <span>Retorna em: {data(j.retorno)}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   )

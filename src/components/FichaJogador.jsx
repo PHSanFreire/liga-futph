@@ -51,6 +51,14 @@ function Custo({ rotulo, valor, pct, saldo }) {
   )
 }
 
+function ValorDeMercado({ jogador }) {
+  return (
+    <p className="text-sm text-slate-300">
+      Valor de mercado: <span className="font-semibold">{moeda(jogador.valor)}</span>
+    </p>
+  )
+}
+
 // Estado comum de salário e duração
 function useContrato(piso) {
   const [salario, setSalario] = useState(String(piso))
@@ -99,7 +107,8 @@ function FormContratar({ jogador, piso, meuClube, acao, aoConcluir }) {
 }
 
 function FormProposta({ jogador, piso, meuClube, pct, acao, aoConcluir }) {
-  const [valor, setValor] = useState(String(jogador.valor ?? ''))
+  // Sugestão inicial: 20% acima do valor de mercado
+  const [valor, setValor] = useState(jogador.valor == null ? '' : String(Math.round(Number(jogador.valor) * 1.2)))
   const contrato = useContrato(piso)
 
   function enviar(e) {
@@ -114,7 +123,9 @@ function FormProposta({ jogador, piso, meuClube, pct, acao, aoConcluir }) {
 
   return (
     <form onSubmit={enviar} className="space-y-3">
+      <ValorDeMercado jogador={jogador} />
       <Campo rotulo="Valor da proposta" dica={moeda(valor)} value={valor} onChange={(e) => setValor(e.target.value)} min={0} step="any" />
+      <p className="text-xs text-slate-400">Clubes máquina costumam exigir de 5% a 25% acima do valor de mercado</p>
       <CamposContrato contrato={contrato} />
       <Custo rotulo="Valor" valor={valor} pct={pct} saldo={meuClube.saldo} />
       <button type="submit" disabled={acao.ocupado || !cobre(valor, pct, meuClube.saldo)} className={botao}>
@@ -154,11 +165,21 @@ function FormMulta({ jogador, piso, meuClube, pct, acao, aoConcluir }) {
   )
 }
 
+// 5% do valor de mercado por ano, com 20% de folga, arredondado para cima ao milhar
+// (0,05 × 1,2 = 6/100; a conta é feita nesta ordem para não sobrar erro de decimal)
+function taxaSugerida(valorDeMercado, dias) {
+  const taxa = (Number(valorDeMercado ?? 0) * Math.max(Number(dias), 0) * 6) / 36500
+  return Math.ceil(taxa / 1000) * 1000
+}
+
 function FormEmprestimo({ jogador, meuClube, pct, maxEmprestimos, emprestados, acao, aoConcluir }) {
-  const [taxa, setTaxa] = useState('0')
   const [dias, setDias] = useState('90')
+  // null = o usuário não mexeu, então a taxa acompanha a duração
+  const [taxaDigitada, setTaxaDigitada] = useState(null)
+  const taxa = taxaDigitada ?? String(taxaSugerida(jogador.valor, dias))
   const [pctSalario, setPctSalario] = useState('100')
-  const [opcao, setOpcao] = useState('')
+  const [comOpcao, setComOpcao] = useState(false)
+  const [opcao, setOpcao] = useState(jogador.valor == null ? '' : String(Math.round(Number(jogador.valor) * 1.2)))
   const noLimite = emprestados >= maxEmprestimos
 
   function enviar(e) {
@@ -171,7 +192,7 @@ function FormEmprestimo({ jogador, meuClube, pct, maxEmprestimos, emprestados, a
         p_taxa: Number(taxa),
         p_dias: Number(dias),
         p_pct_salario: Number(pctSalario),
-        p_opcao_compra: opcao === '' ? null : Number(opcao),
+        p_opcao_compra: comOpcao ? Number(opcao) : null,
       },
       'Pedido de empréstimo enviado!',
       aoConcluir,
@@ -183,7 +204,9 @@ function FormEmprestimo({ jogador, meuClube, pct, maxEmprestimos, emprestados, a
       <p className={`text-sm ${noLimite ? 'text-red-400' : 'text-slate-400'}`}>
         Limite de empréstimos: seu clube usa {emprestados} de {maxEmprestimos}.
       </p>
-      <Campo rotulo="Taxa do empréstimo" dica={moeda(taxa)} value={taxa} onChange={(e) => setTaxa(e.target.value)} min={0} step="any" />
+      <ValorDeMercado jogador={jogador} />
+      <Campo rotulo="Taxa do empréstimo" dica={moeda(taxa)} value={taxa} onChange={(e) => setTaxaDigitada(e.target.value)} min={0} step="any" />
+      <p className="text-xs text-slate-400">Clubes máquina pedem cerca de 5% do valor de mercado por ano de empréstimo</p>
       <Campo
         rotulo="Duração (dias)"
         dica={`De 30 a 365, sem passar do contrato atual (${data(jogador.contrato_fim)})`}
@@ -194,15 +217,13 @@ function FormEmprestimo({ jogador, meuClube, pct, maxEmprestimos, emprestados, a
         step={1}
       />
       <Campo rotulo="% do salário que meu clube paga" value={pctSalario} onChange={(e) => setPctSalario(e.target.value)} min={0} max={100} step="any" />
-      <Campo
-        rotulo="Opção de compra (opcional)"
-        dica={opcao === '' ? 'Deixe vazio para não incluir' : moeda(opcao)}
-        value={opcao}
-        onChange={(e) => setOpcao(e.target.value)}
-        min={0}
-        step="any"
-        required={false}
-      />
+      <label className="flex items-center gap-2 text-sm text-slate-300">
+        <input type="checkbox" checked={comOpcao} onChange={(e) => setComOpcao(e.target.checked)} className="size-5 accent-emerald-500" />
+        Incluir opção de compra
+      </label>
+      {comOpcao && (
+        <Campo rotulo="Valor da opção de compra" dica={moeda(opcao)} value={opcao} onChange={(e) => setOpcao(e.target.value)} min={0} step="any" />
+      )}
       <Custo rotulo="Taxa" valor={taxa} pct={pct} saldo={meuClube.saldo} />
       <button type="submit" disabled={acao.ocupado || noLimite || !cobre(taxa, pct, meuClube.saldo)} className={botao}>
         {acao.ocupado ? 'Aguarde…' : 'Pedir empréstimo'}

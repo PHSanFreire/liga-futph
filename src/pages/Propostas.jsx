@@ -65,7 +65,7 @@ function Cartao({ item, nome, outraParte, avisoMaquina, enviada, agora, ocupado,
       </p>
 
       {pendente && !vencida && avisoMaquina && (
-        <p className="mt-2 text-xs text-amber-300">Clube controlado pela máquina: responde em breve</p>
+        <p className="mt-2 text-xs text-amber-300">Clube controlado pela máquina: responde em até 10 minutos</p>
       )}
 
       {pendente && !vencida && !enviada && (
