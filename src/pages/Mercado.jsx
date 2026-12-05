@@ -1,78 +1,237 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Abas from '../components/Abas.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import FichaJogador from '../components/FichaJogador.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
 import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
+import { padraoNome } from '../lib/busca.js'
 import { buscarClubes, buscarParametros, exigir } from '../lib/dados.js'
 import { moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
+const POR_PAGINA = 50
+
 const ordemPosicoes = ['GK', 'RB', 'CB', 'LB', 'CDM', 'CM', 'CAM', 'RM', 'LM', 'RW', 'LW', 'ST']
 
-// Ignora acentos e maiúsculas: "joao" encontra "João"
-const normalizar = (texto) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+// chave: [rótulo, coluna, crescente]
+const ordenacoes = {
+  nota: ['Maior nota', 'nota', false],
+  valorMaior: ['Maior valor', 'valor', false],
+  valorMenor: ['Menor valor', 'valor', true],
+  idade: ['Mais jovens', 'idade', true],
+  nome: ['Nome (A–Z)', 'nome', true],
+}
+
+// Campos de texto: só valem depois de 300ms sem digitar
+const textoVazio = { nome: '', notaMin: '', notaMax: '' }
+const filtrosVazios = { ...textoVazio, posicao: '', liga: '', clube: '', ordem: 'nota', pagina: 1 }
 
 const campo = 'rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base outline-none focus:border-emerald-400'
+const botaoPagina = 'rounded-lg border border-slate-700 px-4 py-2 text-sm disabled:opacity-30'
+
+// Uma página de jogadores, com filtros e ordenação aplicados no banco
+async function buscarPagina({ aba, filtros, meuClubeId, clubesDaLiga }) {
+  const elencos = aba === 'elencos'
+  let consulta = supabase.from(elencos ? 'elenco_atual' : 'agentes_livres').select('*', { count: 'exact' })
+
+  if (filtros.posicao) consulta = consulta.eq('posicao', filtros.posicao)
+  if (filtros.notaMin !== '') consulta = consulta.gte('nota', Number(filtros.notaMin))
+  if (filtros.notaMax !== '') consulta = consulta.lte('nota', Number(filtros.notaMax))
+  if (filtros.nome.trim()) consulta = consulta.filter('nome', 'imatch', padraoNome(filtros.nome))
+
+  if (elencos) {
+    if (meuClubeId) consulta = consulta.neq('clube_id', meuClubeId) // todos os clubes, menos o meu
+    if (filtros.clube) consulta = consulta.eq('clube_id', Number(filtros.clube))
+    else if (clubesDaLiga) consulta = consulta.in('clube_id', clubesDaLiga)
+  }
+
+  const [, coluna, crescente] = ordenacoes[filtros.ordem]
+  consulta = consulta.order(coluna, { ascending: crescente, nullsFirst: false })
+  if (coluna !== 'nome') consulta = consulta.order('nome')
+
+  const inicio = (filtros.pagina - 1) * POR_PAGINA
+  // O id no fim garante que ninguém se repita ou suma entre uma página e outra
+  const { data, count, error } = await consulta.order('id').range(inicio, inicio + POR_PAGINA - 1)
+
+  // PGRST103: a página pedida deixou de existir (ex.: o último jogador dela foi contratado)
+  if (error?.code === 'PGRST103') return { data: { linhas: [], total: 0, alemDoFim: true } }
+  if (error) return { error }
+  return { data: { linhas: data, total: count ?? 0, alemDoFim: data.length === 0 && filtros.pagina > 1 } }
+}
+
+function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
+  const [selecionado, setSelecionado] = useState(null)
+  const fechar = useCallback(() => setSelecionado(null), [])
+  const { porId, meuClube, parametros, mercadoAberto, emprestados, clubes } = base
+  const meuClubeId = meuClube?.id
+
+  // Texto (e não lista) para a consulta não ser refeita à toa quando a base recarrega
+  const idsDaLiga = filtros.liga
+    ? clubes.filter((c) => c.liga_real_id === Number(filtros.liga)).map((c) => c.id).join(',')
+    : ''
+
+  const buscar = useCallback(
+    () =>
+      buscarPagina({
+        aba,
+        filtros,
+        meuClubeId,
+        clubesDaLiga: filtros.liga ? idsDaLiga.split(',').filter(Boolean).map(Number) : null,
+      }),
+    [aba, filtros, meuClubeId, idsDaLiga],
+  )
+  const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
+
+  const alemDoFim = Boolean(dados?.alemDoFim)
+  useEffect(() => {
+    if (alemDoFim) mudarPagina(1)
+  }, [alemDoFim, mudarPagina])
+
+  if (carregando || alemDoFim) return <Carregando />
+  if (erro) return <Erro erro={erro} aoTentar={recarregar} />
+
+  const { linhas, total } = dados
+  const paginas = Math.max(Math.ceil(total / POR_PAGINA), 1)
+  // Procura pelo id para a ficha mostrar sempre os dados mais recentes
+  const jogador = atualizando ? null : linhas.find((j) => j.id === selecionado)
+  const filtrado = Boolean(
+    filtros.nome.trim() || filtros.posicao || filtros.notaMin || filtros.notaMax || (aba === 'elencos' && (filtros.liga || filtros.clube)),
+  )
+
+  function concluir() {
+    fechar()
+    recarregar()
+    aoAtualizarBase()
+  }
+
+  function irPara(pagina) {
+    fechar()
+    mudarPagina(pagina)
+    window.scrollTo({ top: 0 })
+  }
+
+  return (
+    <>
+      <p className="mb-2 text-xs text-slate-500">
+        {total.toLocaleString('pt-BR')} {total === 1 ? 'resultado' : 'resultados'}
+      </p>
+
+      {linhas.length === 0 ? (
+        <Vazio>{filtrado ? 'Nenhum jogador encontrado com esse filtro.' : 'Nenhum jogador disponível no momento.'}</Vazio>
+      ) : (
+        <ul className="space-y-2">
+          {linhas.map((j) => (
+            <JogadorCard
+              key={j.id}
+              jogador={j}
+              aoAbrir={() => setSelecionado(j.id)}
+              detalhes={[
+                ...(j.clube_id ? [['Clube', porId.get(j.clube_id)?.nome ?? '—']] : []),
+                ['Idade', j.idade ?? '—'],
+                ['Valor', moeda(j.valor)],
+              ]}
+              etiqueta={j.contrato_tipo === 'emprestimo' ? 'Emprestado' : null}
+            />
+          ))}
+        </ul>
+      )}
+
+      {total > 0 && (
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <button type="button" disabled={filtros.pagina <= 1} onClick={() => irPara(filtros.pagina - 1)} className={botaoPagina}>
+            Anterior
+          </button>
+          <span className="text-sm text-slate-400">
+            Página {filtros.pagina} de {paginas}
+          </span>
+          <button type="button" disabled={filtros.pagina >= paginas} onClick={() => irPara(filtros.pagina + 1)} className={botaoPagina}>
+            Próxima
+          </button>
+        </div>
+      )}
+
+      {jogador && (
+        <FichaJogador
+          key={jogador.id}
+          jogador={jogador}
+          clube={porId.get(jogador.clube_id)}
+          meuClube={meuClube}
+          mercadoAberto={mercadoAberto}
+          parametros={parametros}
+          emprestados={emprestados}
+          aoFechar={fechar}
+          aoConcluir={concluir}
+        />
+      )}
+    </>
+  )
+}
 
 export default function Mercado() {
   const { usuario } = useAuth()
   const [aba, setAba] = useState('livres')
-  const [busca, setBusca] = useState('')
-  const [posicao, setPosicao] = useState('')
-  const [liga, setLiga] = useState('') // '' = todas as ligas
-  const [selecionado, setSelecionado] = useState(null)
-  const fechar = useCallback(() => setSelecionado(null), [])
+  const [texto, setTexto] = useState(textoVazio)
+  const [filtros, setFiltros] = useState(filtrosVazios)
 
-  const buscar = useCallback(async () => {
-    const [{ porId, meuClube }, parametros, ligas, livres, elencos] = await Promise.all([
+  // Dados que não dependem dos filtros
+  const buscarBase = useCallback(async () => {
+    const [{ clubes, porId, meuClube }, parametros, ligas] = await Promise.all([
       buscarClubes(usuario.id),
       buscarParametros(),
       supabase.from('ligas_reais').select('id, nome, mercado_aberto').order('nome').then(exigir),
-      supabase.from('agentes_livres').select('*').order('nota', { ascending: false }).order('nome').then(exigir),
-      supabase.from('elenco_atual').select('*').order('nota', { ascending: false }).order('nome').then(exigir),
     ])
+
+    let emprestados = 0
+    if (meuClube) {
+      const { count, error } = await supabase
+        .from('elenco_atual')
+        .select('id', { count: 'exact', head: true })
+        .eq('clube_id', meuClube.id)
+        .eq('contrato_tipo', 'emprestimo')
+      if (error) throw error
+      emprestados = count ?? 0
+    }
 
     return {
       data: {
+        clubes,
         porId,
         meuClube,
         parametros,
         ligas,
-        livres,
-        // Todos os clubes, menos o meu
-        elencos: elencos.filter((j) => j.clube_id !== meuClube?.id),
-        emprestados: elencos.filter((j) => j.clube_id === meuClube?.id && j.contrato_tipo === 'emprestimo').length,
+        emprestados,
         mercadoAberto: Boolean(ligas.find((l) => l.id === meuClube?.liga_real_id)?.mercado_aberto),
       },
     }
   }, [usuario.id])
 
-  const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
+  const { dados, erro, carregando, recarregar } = useConsulta(buscarBase)
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFiltros((atuais) => {
+        const mudou = Object.keys(textoVazio).some((chave) => atuais[chave] !== texto[chave])
+        return mudou ? { ...atuais, ...texto, pagina: 1 } : atuais
+      })
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [texto])
+
+  const mudarPagina = useCallback((pagina) => setFiltros((atuais) => ({ ...atuais, pagina })), [])
+
+  // Mudou qualquer filtro, volta para a página 1
+  const filtrar = (mudancas) => setFiltros((atuais) => ({ ...atuais, ...mudancas, pagina: 1 }))
+  const digitar = (chave) => (e) => setTexto((atual) => ({ ...atual, [chave]: e.target.value }))
 
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const { porId, meuClube, parametros, mercadoAberto, emprestados, ligas } = dados
-  const lista = dados[aba]
-  const termo = normalizar(busca.trim())
-  // O filtro de liga só vale na aba Elencos: agente livre não tem clube
-  const ligaFiltrada = aba === 'elencos' && liga ? Number(liga) : null
-  const jogadores = lista.filter(
-    (j) =>
-      (!ligaFiltrada || porId.get(j.clube_id)?.liga_real_id === ligaFiltrada) &&
-      (!posicao || j.posicao === posicao) &&
-      (!termo || normalizar(j.nome).includes(termo)),
-  )
-  // Procura pelo id para a ficha mostrar sempre os dados mais recentes
-  const jogador = atualizando ? null : lista.find((j) => j.id === selecionado)
-
-  function concluir() {
-    fechar()
-    recarregar()
-  }
+  const { clubes, meuClube, mercadoAberto, ligas } = dados
+  const clubesDoSeletor = clubes
+    .filter((c) => c.id !== meuClube?.id && (!filtros.liga || c.liga_real_id === Number(filtros.liga)))
+    .sort((a, b) => a.nome.localeCompare(b.nome))
 
   return (
     <section>
@@ -92,68 +251,52 @@ export default function Mercado() {
           ['elencos', 'Elencos'],
         ]}
         ativa={aba}
-        aoMudar={setAba}
+        aoMudar={(nova) => {
+          setAba(nova)
+          filtrar({})
+        }}
       />
 
-      <div className="mb-3 flex gap-2">
-        <input
-          type="search"
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar por nome"
-          aria-label="Buscar por nome"
-          className={`${campo} min-w-0 flex-1`}
-        />
-        <select value={posicao} onChange={(e) => setPosicao(e.target.value)} aria-label="Filtrar por posição" className={campo}>
-          <option value="">Todas</option>
-          {ordemPosicoes.map((p) => (
-            <option key={p} value={p}>{p}</option>
-          ))}
-        </select>
+      <div className="mb-3 space-y-2">
+        <div className="flex gap-2">
+          <input type="search" value={texto.nome} onChange={digitar('nome')} placeholder="Buscar por nome" aria-label="Buscar por nome" className={`${campo} min-w-0 flex-1`} />
+          <select value={filtros.posicao} onChange={(e) => filtrar({ posicao: e.target.value })} aria-label="Filtrar por posição" className={campo}>
+            <option value="">Todas</option>
+            {ordemPosicoes.map((p) => (
+              <option key={p} value={p}>{p}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="grid grid-cols-[1fr_1fr_1.6fr] gap-2">
+          <input type="number" inputMode="numeric" min={0} max={99} value={texto.notaMin} onChange={digitar('notaMin')} placeholder="Nota mín." aria-label="Nota mínima" className={`${campo} min-w-0`} />
+          <input type="number" inputMode="numeric" min={0} max={99} value={texto.notaMax} onChange={digitar('notaMax')} placeholder="Nota máx." aria-label="Nota máxima" className={`${campo} min-w-0`} />
+          <select value={filtros.ordem} onChange={(e) => filtrar({ ordem: e.target.value })} aria-label="Ordenar por" className={`${campo} min-w-0`}>
+            {Object.entries(ordenacoes).map(([chave, [rotulo]]) => (
+              <option key={chave} value={chave}>{rotulo}</option>
+            ))}
+          </select>
+        </div>
+
+        {aba === 'elencos' && (
+          <div className="grid grid-cols-2 gap-2">
+            <select value={filtros.liga} onChange={(e) => filtrar({ liga: e.target.value, clube: '' })} aria-label="Filtrar por liga" className={`${campo} min-w-0`}>
+              <option value="">Todas as ligas</option>
+              {ligas.map((l) => (
+                <option key={l.id} value={l.id}>{l.nome}</option>
+              ))}
+            </select>
+            <select value={filtros.clube} onChange={(e) => filtrar({ clube: e.target.value })} aria-label="Filtrar por clube" className={`${campo} min-w-0`}>
+              <option value="">Todos os clubes</option>
+              {clubesDoSeletor.map((c) => (
+                <option key={c.id} value={c.id}>{c.nome}</option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
-      {aba === 'elencos' && (
-        <select value={liga} onChange={(e) => setLiga(e.target.value)} aria-label="Filtrar por liga" className={`${campo} mb-3 w-full`}>
-          <option value="">Todas as ligas</option>
-          {ligas.map((l) => (
-            <option key={l.id} value={l.id}>{l.nome}</option>
-          ))}
-        </select>
-      )}
-
-      {jogadores.length === 0 ? (
-        <Vazio>{lista.length ? 'Nenhum jogador encontrado com esse filtro.' : 'Nenhum jogador disponível no momento.'}</Vazio>
-      ) : (
-        <ul className="space-y-2">
-          {jogadores.map((j) => (
-            <JogadorCard
-              key={j.id}
-              jogador={j}
-              aoAbrir={() => setSelecionado(j.id)}
-              detalhes={[
-                ...(j.clube_id ? [['Clube', porId.get(j.clube_id)?.nome ?? '—']] : []),
-                ['Idade', j.idade ?? '—'],
-                ['Valor', moeda(j.valor)],
-              ]}
-              etiqueta={j.contrato_tipo === 'emprestimo' ? 'Emprestado' : null}
-            />
-          ))}
-        </ul>
-      )}
-
-      {jogador && (
-        <FichaJogador
-          key={jogador.id}
-          jogador={jogador}
-          clube={porId.get(jogador.clube_id)}
-          meuClube={meuClube}
-          mercadoAberto={mercadoAberto}
-          parametros={parametros}
-          emprestados={emprestados}
-          aoFechar={fechar}
-          aoConcluir={concluir}
-        />
-      )}
+      <Lista key={aba} aba={aba} filtros={filtros} base={dados} mudarPagina={mudarPagina} aoAtualizarBase={recarregar} />
     </section>
   )
 }

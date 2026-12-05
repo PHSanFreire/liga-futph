@@ -6,7 +6,7 @@ import Noticias from '../components/Noticias.jsx'
 import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
-import { horarioBahia, jogada } from '../lib/partidas.js'
+import { buscarCalendario, horarioBahia, jogada } from '../lib/partidas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
@@ -14,9 +14,13 @@ const ordemEmCampo = ['GK', 'LB', 'CB', 'RB', 'CM', 'LW', 'ST', 'RW']
 
 const zerado = { jogos: 0, vitorias: 0, empates: 0, derrotas: 0, saldo_gols: 0, gols_pro: 0, pontos: 0 }
 
-function montarTabela(clubes, linhas) {
+// Disputa a temporada quem tem partida nela. Não usa clubes.compete: quem compra um clube
+// no meio da temporada já fica com compete=true, mas só entra no calendário da próxima.
+function montarTabela(clubes, linhas, partidas) {
   const porClube = new Map(linhas.map((l) => [l.clube_id, l]))
+  const naTemporada = new Set([...porClube.keys(), ...partidas.flatMap((p) => [p.mandante_id, p.visitante_id])])
   return clubes
+    .filter((c) => naTemporada.has(c.id))
     .map((c) => ({ ...zerado, ...porClube.get(c.id), id: c.id, nome: c.nome, rating: c.rating }))
     .sort(
       (a, b) =>
@@ -187,18 +191,10 @@ export default function Liga() {
     ])
     const [classificacao, partidas, escalacao] = await Promise.all([
       temporada ? supabase.from('classificacao').select('*').eq('temporada_id', temporada.id).then(exigir) : [],
-      temporada
-        ? supabase
-            .from('partidas')
-            .select('id, rodada, mandante_id, visitante_id, gols_mandante, gols_visitante, status, agendada_para')
-            .eq('temporada_id', temporada.id)
-            .order('agendada_para')
-            .order('id')
-            .then(exigir)
-        : [],
+      temporada ? buscarCalendario(temporada.id) : [],
       meuClube ? buscarEscalacao(meuClube.id) : null,
     ])
-    return { data: { porId, meuClube, temporada, tabela: montarTabela(clubes, classificacao), partidas, escalacao } }
+    return { data: { porId, meuClube, temporada, tabela: montarTabela(clubes, classificacao, partidas), partidas, escalacao } }
   }, [usuario.id])
 
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
@@ -236,8 +232,19 @@ export default function Liga() {
         aoMudar={setAba}
       />
 
-      {aba === 'tabela' &&
-        (temporada ? <Tabela linhas={tabela} meuClubeId={meuClube?.id} /> : <Vazio>Não há temporada ativa.</Vazio>)}
+      {aba === 'tabela' && !temporada && <Vazio>Não há temporada ativa.</Vazio>}
+      {aba === 'tabela' && temporada && (
+        <>
+          {meuClube && !tabela.some((l) => l.id === meuClube.id) && (
+            <p className="mb-3 text-xs text-amber-300">O {meuClube.nome} não tem jogos nesta temporada.</p>
+          )}
+          {tabela.length === 0 ? (
+            <Vazio>Nenhum clube com jogos nesta temporada.</Vazio>
+          ) : (
+            <Tabela linhas={tabela} meuClubeId={meuClube?.id} />
+          )}
+        </>
+      )}
       {aba === 'jogos' && (
         <Jogos partidas={partidas} nomes={porId} meuClubeId={meuClube?.id} escolhida={rodada} aoEscolher={setRodada} />
       )}

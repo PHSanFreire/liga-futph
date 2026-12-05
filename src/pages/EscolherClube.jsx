@@ -1,16 +1,15 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
-import CampoValor from '../components/CampoValor.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
-import FolhaInferior from '../components/FolhaInferior.jsx'
+import ModalLance from '../components/ModalLance.jsx'
+import ResumoLeilao from '../components/ResumoLeilao.jsx'
 import { useAuth } from '../contexts/auth.js'
-import { useAcao } from '../hooks/useAcao.js'
+import { useLeiloes } from '../contexts/leiloes.js'
 import { useAgora, useIntervalo } from '../hooks/useIntervalo.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
 import { moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
-import { contagemRegressiva, lerValor } from '../lib/valores.js'
 
 // Soma o valor dos jogadores de cada clube (em blocos: o Supabase limita as linhas)
 async function buscarValoresDeElenco() {
@@ -24,47 +23,6 @@ async function buscarValoresDeElenco() {
   }
 }
 
-function Lance({ clube, minimo, carteira, aoFechar, aoConcluir }) {
-  const { ocupado, executar } = useAcao()
-  const [texto, setTexto] = useState(() => String(minimo))
-  const valor = lerValor(texto)
-
-  let motivo = null
-  if (valor === null) motivo = 'Informe um valor.'
-  else if (valor < minimo) motivo = `O lance mínimo é ${moeda(minimo)}.`
-  else if (valor > carteira) motivo = 'O lance é maior que o saldo da sua carteira.'
-
-  function enviar(e) {
-    e.preventDefault()
-    if (motivo) return
-    if (!window.confirm(`Dar um lance de ${moeda(valor)} pelo ${clube.nome}?`)) return
-    executar('dar_lance_clube', { p_clube: clube.id, p_valor: valor }, 'Lance registrado!', aoConcluir)
-  }
-
-  return (
-    <FolhaInferior titulo={`Lance: ${clube.nome}`} aoFechar={aoFechar}>
-      <form onSubmit={enviar} className="space-y-3">
-        <p className="text-sm text-slate-400">
-          Sua carteira: <span className="font-semibold text-emerald-400">{moeda(carteira)}</span> · mínimo {moeda(minimo)}
-        </p>
-        <CampoValor rotulo="Valor do lance" valor={texto} aoMudar={setTexto} />
-        <p className="rounded-lg bg-slate-900 p-3 text-xs text-slate-400">
-          Se você vencer, o valor pago pelo clube desaparece. O que sobrar da sua carteira vira o caixa do clube.
-        </p>
-        {valor !== null && !motivo && <p className="text-sm">Caixa do clube se vencer: {moeda(carteira - valor)}</p>}
-        {motivo && <p role="alert" className="text-sm text-amber-300">{motivo}</p>}
-        <button
-          type="submit"
-          disabled={ocupado || Boolean(motivo)}
-          className="w-full rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {ocupado ? 'Aguarde…' : 'Dar lance'}
-        </button>
-      </form>
-    </FolhaInferior>
-  )
-}
-
 export default function EscolherClube() {
   const { usuario } = useAuth()
   const [selecionado, setSelecionado] = useState(null)
@@ -72,12 +30,11 @@ export default function EscolherClube() {
   const agora = useAgora(1000)
 
   const buscar = useCallback(async () => {
-    const [{ meuClube }, carteira, clubes, ligas, leiloes, incremento] = await Promise.all([
+    const [{ meuClube }, carteira, clubes, ligas, incremento] = await Promise.all([
       buscarClubes(usuario.id),
       supabase.from('carteiras').select('saldo').eq('perfil_id', usuario.id).maybeSingle().then(exigir),
       supabase.from('clubes').select('id, nome, liga_real_id, preco_base').eq('tipo', 'maquina').eq('ativo', true).order('preco_base').order('nome').then(exigir),
       supabase.from('ligas_reais').select('id, nome').then(exigir),
-      supabase.from('leiloes_clube').select('id, clube_id, lider_id, valor_atual, expira_em, perfis!lider_id(apelido)').eq('status', 'aberto').then(exigir),
       supabase.from('parametros').select('valor').eq('chave', 'leilao_incremento_min').maybeSingle().then(exigir),
     ])
     return {
@@ -86,20 +43,27 @@ export default function EscolherClube() {
         carteira: Number(carteira?.saldo ?? 0),
         clubes,
         ligas: new Map(ligas.map((l) => [l.id, l.nome])),
-        leiloes: new Map(leiloes.map((l) => [l.clube_id, l])),
         incremento: Number(incremento?.valor ?? 0),
       },
     }
   }, [usuario.id])
 
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
+  const abertos = useLeiloes()
   const elencos = useConsulta(buscarValoresDeElenco)
   useIntervalo(recarregar, 15000)
 
-  if (carregando) return <Carregando />
-  if (erro) return <Erro erro={erro} aoTentar={recarregar} />
+  function atualizarTudo() {
+    recarregar()
+    abertos.recarregar()
+  }
 
-  const { meuClube, carteira, clubes, ligas, leiloes, incremento } = dados
+  if (carregando || abertos.carregando) return <Carregando />
+  // Sem a lista de leilões o lance mínimo ficaria errado, então trata como erro da tela
+  if (erro || abertos.erro) return <Erro erro={erro ?? abertos.erro} aoTentar={atualizarTudo} />
+
+  const { meuClube, carteira, clubes, ligas, incremento } = dados
+  const leiloes = new Map(abertos.leiloes.map((l) => [l.clube_id, l]))
 
   if (meuClube) {
     return (
@@ -123,15 +87,15 @@ export default function EscolherClube() {
 
   function concluir() {
     fechar()
-    recarregar()
+    atualizarTudo()
   }
 
   return (
     <section>
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">Escolher clube</h2>
-        <button type="button" disabled={atualizando} onClick={recarregar} className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm disabled:opacity-50">
-          {atualizando ? 'Atualizando…' : 'Atualizar'}
+        <button type="button" disabled={atualizando || abertos.atualizando} onClick={atualizarTudo} className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm disabled:opacity-50">
+          {atualizando || abertos.atualizando ? 'Atualizando…' : 'Atualizar'}
         </button>
       </div>
 
@@ -166,11 +130,8 @@ export default function EscolherClube() {
                   </span>
                 </p>
                 {leilao && (
-                  <p className="mt-2 rounded-lg bg-slate-950 p-2 text-xs">
-                    Líder: <span className="font-semibold">{lidero ? 'você' : (leilao.perfis?.apelido ?? '—')}</span> · lance {moeda(leilao.valor_atual)}
-                    <span className="block text-amber-300 tabular-nums">
-                      {encerrando ? 'Encerrando (pode levar até 5 minutos)' : `Termina em ${contagemRegressiva(leilao.expira_em, agora)}`}
-                    </span>
+                  <p className="mt-2 rounded-lg bg-slate-950 p-2">
+                    <ResumoLeilao leilao={leilao} usuarioId={usuario.id} agora={agora} />
                   </p>
                 )}
                 <button
@@ -188,7 +149,7 @@ export default function EscolherClube() {
       )}
 
       {clube && (
-        <Lance key={clube.id} clube={clube} minimo={minimoDe(clube)} carteira={carteira} aoFechar={fechar} aoConcluir={concluir} />
+        <ModalLance key={clube.id} clube={clube} minimo={minimoDe(clube)} carteira={carteira} aoFechar={fechar} aoConcluir={concluir} />
       )}
     </section>
   )

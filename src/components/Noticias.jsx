@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { tempoRelativo } from '../lib/valores.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
+import LeiloesAbertos from './LeiloesAbertos.jsx'
 
 const icones = {
   proposta: '📝',
@@ -21,7 +22,7 @@ const buscarNoticias = () =>
     .order('id', { ascending: false })
     .limit(50)
 
-export default function Noticias() {
+function Feed() {
   const { dados, erro, carregando, recarregar } = useConsulta(buscarNoticias)
   const agora = useAgora(30000)
   useIntervalo(recarregar, 30000)
@@ -42,5 +43,15 @@ export default function Noticias() {
         </li>
       ))}
     </ul>
+  )
+}
+
+export default function Noticias() {
+  return (
+    <>
+      <LeiloesAbertos />
+      <h3 className="mb-2 font-semibold">Últimas notícias</h3>
+      <Feed />
+    </>
   )
 }
