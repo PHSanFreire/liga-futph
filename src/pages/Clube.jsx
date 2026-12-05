@@ -1,11 +1,13 @@
 import { useCallback } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import ArtilheirosClube from '../components/ArtilheirosClube.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import HistoricoClube from '../components/HistoricoClube.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
 import UltimosResultados from '../components/UltimosResultados.jsx'
 import { useLiga } from '../contexts/liga.js'
 import { AVISO_SALARIO, moeda, textoContrato, textoRetorno } from '../lib/formato.js'
+import { buscarArtilhariaDoClube } from '../lib/gols.js'
 import { buscarResultados, ultimosResultados } from '../lib/partidas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
@@ -34,6 +36,14 @@ export default function Clube() {
 
   const { dados, erro, carregando, recarregar } = useConsulta(buscar)
 
+  // Uma busca só: alimenta o top 5 e o G/A de cada jogador do elenco
+  const buscarNumeros = useCallback(async () => ({ data: await buscarArtilhariaDoClube(Number(id) || -1) }), [id])
+  const artilharia = useConsulta(buscarNumeros)
+  const porJogador = new Map((artilharia.dados ?? []).map((l) => [l.jogador_id, l]))
+  // Enquanto não carregou (ou se falhou), não mostra zeros que podem ser falsos
+  const numeros = (jogadorId) =>
+    artilharia.dados ? [['G/A', `${porJogador.get(jogadorId)?.gols ?? 0}/${porJogador.get(jogadorId)?.assistencias ?? 0}`]] : []
+
   let conteudo
   if (carregando) conteudo = <Carregando />
   else if (erro) conteudo = <Erro erro={erro} aoTentar={recarregar} />
@@ -60,6 +70,8 @@ export default function Clube() {
           )}
         </div>
 
+        <ArtilheirosClube consulta={artilharia} />
+
         <HistoricoClube clubeId={clube.id} />
 
         <h3 className="mt-5 mb-2 font-semibold">Elenco ({elenco.length})</h3>
@@ -73,6 +85,7 @@ export default function Clube() {
                 key={jogador.id}
                 jogador={jogador}
                 detalhes={[
+                  ...numeros(jogador.id),
                   jogador.contrato_tipo === 'emprestimo'
                     ? ['Empréstimo', `retorna ${textoRetorno(jogador.contrato_fim, hoje)}`]
                     : ['Contrato', textoContrato(jogador.contrato_fim, hoje)],

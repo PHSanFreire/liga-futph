@@ -15,6 +15,7 @@ import {
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Atributos from './Atributos.jsx'
+import CarreiraJogador from './CarreiraJogador.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 
@@ -339,6 +340,7 @@ export default function FichaJogador({ jogador, clube, meuClube, mercadoAberto, 
 
       <div className="space-y-1">
         <Linha rotulo="Valor de mercado" valor={moeda(jogador.valor)} />
+        <CarreiraJogador jogadorId={jogador.id} />
         {jogador.clube_id && (
           <>
             <Linha rotulo={AVISO_SALARIO} valor={`${moeda(jogador.salario_mensal)}/mês`} />

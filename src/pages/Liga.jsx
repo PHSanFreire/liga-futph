@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
+import Artilharia from '../components/Artilharia.jsx'
 import Campeoes from '../components/Campeoes.jsx'
 import Classificacao from '../components/Classificacao.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
@@ -12,7 +13,9 @@ import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useCompeticao } from '../hooks/useCompeticao.js'
 import { useTemporada } from '../hooks/useTemporada.js'
+import { limparCache } from '../lib/cache.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
+import { buscarArtilharia } from '../lib/gols.js'
 import { buscarCalendario } from '../lib/partidas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
@@ -133,17 +136,28 @@ export default function Liga() {
 
   const jogos = useConsulta(buscarCompeticao)
 
+  const [ordem, setOrdem] = useState('gols')
+  const naArtilharia = aba === 'artilharia'
+  const buscarGoleadores = useCallback(async () => {
+    if (!naArtilharia || !pronta) return { data: null }
+    return { data: await buscarArtilharia(temporadaId, nivel, grupo) }
+  }, [naArtilharia, pronta, temporadaId, nivel, grupo])
+  const goleadores = useConsulta(buscarGoleadores)
+
   const { recarregar: recarregarBase } = base
   const { recarregar: recarregarDivisoes } = divisoes
   const { recarregar: recarregarMinha } = minha
   const { recarregar: recarregarJogos } = jogos
+  const { recarregar: recarregarGoleadores } = goleadores
   const recarregar = useCallback(() => {
     recarregarBase()
     recarregarDivisoes()
     recarregarMinha()
     recarregarJogos()
-  }, [recarregarBase, recarregarDivisoes, recarregarMinha, recarregarJogos])
-  const atualizando = base.atualizando || divisoes.atualizando || minha.atualizando || jogos.atualizando
+    recarregarGoleadores()
+  }, [recarregarBase, recarregarDivisoes, recarregarMinha, recarregarJogos, recarregarGoleadores])
+  const atualizando =
+    base.atualizando || divisoes.atualizando || minha.atualizando || jogos.atualizando || goleadores.atualizando
 
   // Temporada encerrada não muda: não precisa ficar atualizando
   const encerrada = temporada?.fase === 'encerrada'
@@ -159,7 +173,19 @@ export default function Liga() {
   const { porId, meuClube, temporadas, escalacao } = base.dados
   const chave = `${temporadaId}-${nivel}-${grupo}`
 
-  const naCompeticao = aba === 'tabela' || aba === 'jogos'
+  // "Atualizar" ignora o cache de 60s
+  function atualizarAgora() {
+    limparCache()
+    recarregar()
+  }
+
+  function conteudoArtilharia() {
+    if (minha.erro || goleadores.erro) return <Erro erro={minha.erro ?? goleadores.erro} aoTentar={recarregar} />
+    if (goleadores.carregando || !goleadores.dados) return <Carregando />
+    return <Artilharia listas={goleadores.dados} ordem={ordem} aoMudarOrdem={setOrdem} meuClubeId={meuClube?.id} />
+  }
+
+  const naCompeticao = aba === 'tabela' || aba === 'jogos' || naArtilharia
   const ativa = temporadas.find((t) => t.ativa)
   const nomeNoTopo = naCompeticao ? temporada?.nome : ativa?.nome
 
@@ -171,7 +197,9 @@ export default function Liga() {
     return (
       <>
         <SeletorCompeticao divisoes={divisoes.dados} competicao={competicao} />
-        {minha.erro || jogos.erro ? (
+        {naArtilharia ? (
+          conteudoArtilharia()
+        ) : minha.erro || jogos.erro ? (
           <Erro erro={minha.erro ?? jogos.erro} aoTentar={recarregar} />
         ) : jogos.carregando || !jogos.dados ? (
           <Carregando />
@@ -197,7 +225,7 @@ export default function Liga() {
           <h2 className="text-xl font-semibold">Liga</h2>
           <p className="text-xs text-slate-500">{nomeNoTopo ?? 'Sem temporada ativa'}</p>
         </div>
-        <button type="button" disabled={atualizando} onClick={recarregar} className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm disabled:opacity-50">
+        <button type="button" disabled={atualizando} onClick={atualizarAgora} className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm disabled:opacity-50">
           {atualizando ? 'Atualizando…' : 'Atualizar'}
         </button>
       </div>
@@ -206,6 +234,7 @@ export default function Liga() {
         opcoes={[
           ['tabela', 'Tabela'],
           ['jogos', 'Jogos'],
+          ['artilharia', 'Artilharia'],
           ['campeoes', 'Campeões'],
           ['time', 'Meu time'],
           ['noticias', 'Notícias'],

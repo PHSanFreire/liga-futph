@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom'
 import { nomeGrupo } from '../lib/formato.js'
+import { buscarArtilheirosD1 } from '../lib/gols.js'
 import { buscarTitulos, buscarVices } from '../lib/titulos.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 
 async function buscarCampeoes() {
   const [titulos, vices] = await Promise.all([buscarTitulos(), buscarVices()])
-  return { data: { titulos, vices } }
+  const artilheiros = await buscarArtilheirosD1([...new Set(titulos.map((t) => t.temporada_id))])
+  return { data: { titulos, vices, artilheiros } }
 }
 
 // Os títulos já chegam ordenados: temporada (mais nova primeiro), divisão, grupo
@@ -39,12 +41,18 @@ export default function Campeoes({ nomes, meuClubeId }) {
         const campeao = t.titulos.find((x) => x.nivel === 1)
         const outros = t.titulos.filter((x) => x.nivel !== 1)
         const vice = vicePorTemporada.get(t.id)
+        const artilheiros = dados.artilheiros.get(t.id)
 
         return (
           <li key={t.id} className="rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm">
             <h3 className="text-xs font-semibold text-slate-500">{t.nome}</h3>
             <p className="mt-1">🏆 {campeao ? clube(campeao.clube_id) : '—'}</p>
             <p className="text-xs text-slate-400">Vice: {vice ? clube(vice) : '—'}</p>
+            {artilheiros && (
+              <p className="text-xs break-words text-slate-400">
+                ⚽ Artilheiro D1: {artilheiros.map((a) => a.jogador).join(', ')} ({artilheiros[0].gols} gols)
+              </p>
+            )}
             {outros.length > 0 && (
               <details className="mt-2">
                 <summary className="cursor-pointer text-xs text-emerald-400">Campeões das outras divisões</summary>
