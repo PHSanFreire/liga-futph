@@ -11,6 +11,35 @@ export function moeda(valor) {
   return `${numero.format(Number(valor))} ₵`
 }
 
+const rotulosLancamento = {
+  compra_jogador: 'Compra',
+  venda_jogador: 'Venda',
+  imposto_transferencia: 'Imposto',
+  taxa_emprestimo: 'Empréstimo',
+  salario: 'Salários',
+  saldo_inicial: 'Caixa inicial',
+  ajuste_admin: 'Ajuste do admin',
+  bilheteria: 'Bilheteria',
+  direitos_tv: 'Direitos de TV',
+  patrocinio: 'Patrocínio',
+  premio: 'Prêmio de partida',
+  premio_final: 'Prêmio final da temporada',
+  taxa_inscricao: 'Inscrição',
+  manutencao: 'Manutenção',
+  leilao_clube: 'Leilão de clube',
+}
+
+// Campo "tipo" de lancamentos; tipo desconhecido aparece como veio do banco
+export function rotuloLancamento(tipo) {
+  return rotulosLancamento[tipo] ?? tipo
+}
+
+// Data e hora completas do banco -> "dd/mm/aaaa hh:mm" no fuso do aparelho
+export function dataHora(instante) {
+  if (!instante) return '—'
+  return new Date(instante).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', '')
+}
+
 // "2026-12-31" -> "31/12/2026" (sem passar por Date, para não mudar o dia pelo fuso)
 export function data(iso) {
   if (!iso) return '—'

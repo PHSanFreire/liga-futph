@@ -1,11 +1,15 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import Abas from '../components/Abas.jsx'
 import ArtilheirosClube from '../components/ArtilheirosClube.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
+import FinancasClube from '../components/FinancasClube.jsx'
 import HistoricoClube from '../components/HistoricoClube.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
 import UltimosResultados from '../components/UltimosResultados.jsx'
+import { useAuth } from '../contexts/auth.js'
 import { useLiga } from '../contexts/liga.js'
+import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import { AVISO_SALARIO, moeda, textoContrato, textoRetorno } from '../lib/formato.js'
 import { buscarArtilhariaDoClube } from '../lib/gols.js'
 import { buscarResultados, ultimosResultados } from '../lib/partidas.js'
@@ -15,10 +19,13 @@ import { useConsulta } from '../lib/useConsulta.js'
 export default function Clube() {
   const { id } = useParams()
   const { hoje } = useLiga()
+  const { usuario } = useAuth()
+  const { admin } = useEhAdmin()
+  const [aba, setAba] = useState('geral')
 
   const buscar = useCallback(async () => {
     const [clube, elenco, partidas, nomes] = await Promise.all([
-      supabase.from('clubes').select('id, nome, saldo, rating').eq('id', id).maybeSingle(),
+      supabase.from('clubes').select('id, nome, saldo, rating, dono_id').eq('id', id).maybeSingle(),
       supabase.from('elenco_atual').select('*').eq('clube_id', id).order('nota', { ascending: false }).order('nome'),
       buscarResultados(Number(id) || -1),
       supabase.from('clubes').select('id, nome'),
@@ -50,6 +57,9 @@ export default function Clube() {
   else if (!dados.clube) conteudo = <Vazio>Clube não encontrado.</Vazio>
   else {
     const { clube, elenco, resultados, nomes } = dados
+    // Só decide o que aparece; quem barra de verdade é a função financas_clube no banco
+    const podeVerFinancas = clube.dono_id === usuario.id || admin
+    const naFinancas = podeVerFinancas && aba === 'financas'
     conteudo = (
       <>
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
@@ -60,40 +70,59 @@ export default function Clube() {
           </p>
         </div>
 
-        <h3 className="mt-5 mb-2 font-semibold">Últimos 5 resultados</h3>
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
-          <UltimosResultados resultados={resultados} />
-          {resultados.length > 0 && (
-            <p className="mt-2 text-xs text-slate-500">
-              Do mais recente ao mais antigo, contra: {resultados.map((r) => nomes.get(r.adversarioId) ?? '—').join(', ')}
-            </p>
-          )}
-        </div>
+        {podeVerFinancas && (
+          <div className="mt-3">
+            <Abas
+              opcoes={[
+                ['geral', 'Visão geral'],
+                ['financas', 'Finanças'],
+              ]}
+              ativa={aba}
+              aoMudar={setAba}
+            />
+          </div>
+        )}
 
-        <ArtilheirosClube consulta={artilharia} />
-
-        <HistoricoClube clubeId={clube.id} />
-
-        <h3 className="mt-5 mb-2 font-semibold">Elenco ({elenco.length})</h3>
-        <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>
-        {elenco.length === 0 ? (
-          <Vazio>Este clube não tem jogadores.</Vazio>
+        {naFinancas ? (
+          <FinancasClube key={clube.id} clubeId={clube.id} />
         ) : (
-          <ul className="space-y-2">
-            {elenco.map((jogador) => (
-              <JogadorCard
-                key={jogador.id}
-                jogador={jogador}
-                detalhes={[
-                  ...numeros(jogador.id),
-                  jogador.contrato_tipo === 'emprestimo'
-                    ? ['Empréstimo', `retorna ${textoRetorno(jogador.contrato_fim, hoje)}`]
-                    : ['Contrato', textoContrato(jogador.contrato_fim, hoje)],
-                  ['Salário', `${moeda(jogador.salario_mensal)}/mês`],
-                ]}
-              />
-            ))}
-          </ul>
+          <>
+            <h3 className="mt-5 mb-2 font-semibold">Últimos 5 resultados</h3>
+            <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
+              <UltimosResultados resultados={resultados} />
+              {resultados.length > 0 && (
+                <p className="mt-2 text-xs text-slate-500">
+                  Do mais recente ao mais antigo, contra: {resultados.map((r) => nomes.get(r.adversarioId) ?? '—').join(', ')}
+                </p>
+              )}
+            </div>
+
+            <ArtilheirosClube consulta={artilharia} />
+
+            <HistoricoClube clubeId={clube.id} />
+
+            <h3 className="mt-5 mb-2 font-semibold">Elenco ({elenco.length})</h3>
+            <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>
+            {elenco.length === 0 ? (
+              <Vazio>Este clube não tem jogadores.</Vazio>
+            ) : (
+              <ul className="space-y-2">
+                {elenco.map((jogador) => (
+                  <JogadorCard
+                    key={jogador.id}
+                    jogador={jogador}
+                    detalhes={[
+                      ...numeros(jogador.id),
+                      jogador.contrato_tipo === 'emprestimo'
+                        ? ['Empréstimo', `retorna ${textoRetorno(jogador.contrato_fim, hoje)}`]
+                        : ['Contrato', textoContrato(jogador.contrato_fim, hoje)],
+                      ['Salário', `${moeda(jogador.salario_mensal)}/mês`],
+                    ]}
+                  />
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </>
     )

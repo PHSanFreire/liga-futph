@@ -4,29 +4,11 @@ import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useToast } from '../contexts/toast.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
-import { AVISO_SALARIO, data, dataLocal, DIAS_LIGA_POR_DIA_REAL, moeda, somarDias, diasEntre } from '../lib/formato.js'
+import { AVISO_SALARIO, data, dataLocal, DIAS_LIGA_POR_DIA_REAL, moeda, rotuloLancamento, somarDias, diasEntre } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
 const POR_PAGINA = 30
-
-const rotulosTipo = {
-  compra_jogador: 'Compra',
-  venda_jogador: 'Venda',
-  imposto_transferencia: 'Imposto',
-  taxa_emprestimo: 'Empréstimo',
-  salario: 'Folha salarial',
-  saldo_inicial: 'Crédito inicial',
-  ajuste_admin: 'Ajuste',
-  patrocinio: 'Patrocínio',
-  bilheteria: 'Bilheteria',
-  direitos_tv: 'Direitos de TV',
-  premio_final: 'Premiação final',
-  premio: 'Prêmio',
-  taxa_inscricao: 'Inscrição',
-  manutencao: 'Manutenção',
-  leilao_clube: 'Leilão de clube',
-}
 
 const DIAS_ENTRE_FOLHAS = 28
 
@@ -132,7 +114,7 @@ function Extrato({ clubeId, primeiraPagina }) {
       <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
         {itens.map((l) => {
           const entrada = Number(l.valor) > 0
-          const rotulo = rotulosTipo[l.tipo] ?? l.tipo
+          const rotulo = rotuloLancamento(l.tipo)
           return (
             <li key={l.id} className="flex items-center justify-between gap-3 p-3">
               <div className="min-w-0">
