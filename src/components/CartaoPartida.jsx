@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { horarioBahia, jogada } from '../lib/partidas.js'
+import { dataHoraJogo, jogada } from '../lib/partidas.js'
 import GolsDaPartida from './GolsDaPartida.jsx'
+
+const situacoes = { cancelada: 'Cancelado', wo: 'W.O.' }
 
 // Partida simulada: o toque abre e fecha os gols
 export default function CartaoPartida({ partida: p, nomes, meuClubeId }) {
@@ -27,10 +29,9 @@ export default function CartaoPartida({ partida: p, nomes, meuClubeId }) {
           <span className="mt-1 block text-center text-xs font-medium break-words text-emerald-400">(pen. {nome(p.vencedor_penaltis_id)})</span>
         )}
         <span className="mt-1 block text-center text-xs text-slate-500">
-          {p.status === 'agendada' && horarioBahia(p.agendada_para)}
-          {p.status === 'simulada' && `Encerrado ${aberto ? '▲' : '▼'}`}
-          {p.status === 'wo' && <span className="font-semibold text-amber-300">W.O.</span>}
-          {p.status === 'cancelada' && 'Cancelado'}
+          {dataHoraJogo(p.agendada_para)}
+          {situacoes[p.status] && <span className="font-semibold text-amber-300"> · {situacoes[p.status]}</span>}
+          {expansivel && <span aria-hidden="true"> {aberto ? '▲' : '▼'}</span>}
         </span>
       </Resumo>
       {expansivel && aberto && (

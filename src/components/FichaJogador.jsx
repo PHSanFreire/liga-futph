@@ -2,16 +2,7 @@ import { useCallback, useState } from 'react'
 import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { imposto } from '../lib/dados.js'
-import {
-  AVISO_SALARIO,
-  DIAS_POR_MES,
-  estaProtegido,
-  formatarPrazoComReal,
-  moeda,
-  textoContrato,
-  textoProtecao,
-  textoRetorno,
-} from '../lib/formato.js'
+import { AVISO_SALARIO, DIAS_POR_MES, estaProtegido, formatarPrazo, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Atributos from './Atributos.jsx'
@@ -92,7 +83,7 @@ function CamposContrato({ contrato, rotuloSalario = 'Salário oferecido /mês' }
       />
       <Campo
         rotulo="Duração (meses)"
-        dica={`= ${formatarPrazoComReal(meses * DIAS_POR_MES)} · de 6 a 60 meses`}
+        dica={`= ${formatarPrazo(meses * DIAS_POR_MES)} · de 6 a 60 meses`}
         value={meses}
         onChange={(e) => setMeses(e.target.value)}
         inputMode="numeric"
@@ -233,7 +224,7 @@ function FormEmprestimo({ jogador, meuClube, pct, maxEmprestimos, emprestados, a
       <p className="text-xs text-slate-400">Clubes máquina pedem cerca de 5% do valor de mercado por ano de empréstimo</p>
       <Campo
         rotulo="Duração (meses)"
-        dica={`= ${formatarPrazoComReal(dias)} · de 1 a 12 meses`}
+        dica={`= ${formatarPrazo(dias)} · de 1 a 12 meses`}
         value={meses}
         onChange={(e) => setMeses(e.target.value)}
         inputMode="numeric"

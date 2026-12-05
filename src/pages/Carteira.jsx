@@ -4,20 +4,19 @@ import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useToast } from '../contexts/toast.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
-import { AVISO_SALARIO, data, dataLocal, DIAS_LIGA_POR_DIA_REAL, moeda, rotuloLancamento, somarDias, diasEntre } from '../lib/formato.js'
+import { AVISO_SALARIO, data, dataLocal, moeda, rotuloLancamento, somarMes, diasEntre } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
 const POR_PAGINA = 30
 
-const DIAS_ENTRE_FOLHAS = 28
-
 // Mesma conta da cobrança no banco: o que o clube paga do próprio elenco
 // (emprestados recebidos só no percentual combinado) mais a parte que sobra
 // para ele nos jogadores que emprestou.
 async function proximaFolha(clubeId) {
-  const [relogio, contratos] = await Promise.all([
-    supabase.from('liga_relogio').select('epoch_real, epoch_liga, ultima_cobranca').eq('id', 1).single().then(exigir),
+  const [relogio, hoje, contratos] = await Promise.all([
+    supabase.from('liga_relogio').select('ultima_cobranca').eq('id', 1).single().then(exigir),
+    supabase.rpc('data_liga').then(exigir),
     supabase
       .from('contratos')
       .select('clube_id, clube_dono_id, tipo, salario_mensal, pct_salario_destino')
@@ -35,20 +34,10 @@ async function proximaFolha(clubeId) {
     if (emprestimo && c.clube_dono_id === clubeId) total += salario * (1 - parteDestino)
   }
 
-  const dataFolha = somarDias(relogio.ultima_cobranca, DIAS_ENTRE_FOLHAS)
-  // Instante real em que a liga chega nessa data
-  const instante =
-    Date.parse(relogio.epoch_real) + (diasEntre(relogio.epoch_liga, dataFolha) / DIAS_LIGA_POR_DIA_REAL) * 86400000
+  // A folha é cobrada um mês depois da última, no calendário da liga
+  const dataFolha = somarMes(relogio.ultima_cobranca)
 
-  return { data: dataFolha, total: Math.round(total * 100) / 100, faltaMs: instante - Date.now() }
-}
-
-function tempoAteFolha(ms) {
-  if (ms <= 0) return 'a qualquer momento'
-  const horas = ms / 3600000
-  if (horas < 1) return 'em menos de 1 hora'
-  if (horas < 48) return `em ≈ ${Math.round(horas)} h`
-  return `em ≈ ${Math.round(horas / 24)} dias reais`
+  return { data: dataFolha, total: Math.round(total * 100) / 100, faltam: diasEntre(hoje, dataFolha) }
 }
 
 async function buscarPagina(clubeId, inicio) {
@@ -176,7 +165,10 @@ export default function Carteira() {
       <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
         <p className="text-sm">
           <span className="font-semibold">{data(folha.data)}</span>
-          <span className="text-slate-400"> (data da liga) · {tempoAteFolha(folha.faltaMs)}</span>
+          <span className="text-slate-400">
+            {' '}
+            (data da liga){folha.faltam > 0 && ` · faltam ${folha.faltam} ${folha.faltam === 1 ? 'dia' : 'dias'} da liga`}
+          </span>
         </p>
         <p className="mt-1 font-semibold break-words text-red-400">{moeda(folha.total)}</p>
         <p className="mt-1 text-xs text-slate-500">Valor estimado com os contratos ativos hoje.</p>

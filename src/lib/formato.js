@@ -58,13 +58,10 @@ export function estaProtegido(protegidoAte, hojeLiga) {
   return Boolean(protegidoAte) && (!hojeLiga || hojeLiga < protegidoAte)
 }
 
-// Relógio da liga: 1 dia real = 14 dias da liga
-export const DIAS_LIGA_POR_DIA_REAL = 14
-
-// 1 mês da liga = 28 dias da liga (2 dias reais); 1 ano = 12 meses
+// 1 mês de contrato = 28 dias da liga; 1 ano = 12 meses
 export const DIAS_POR_MES = 28
 
-export const AVISO_SALARIO = 'Salário por mês da liga (a cada 2 dias reais)'
+export const AVISO_SALARIO = 'Salário por mês, cobrado na virada do mês da liga'
 
 export function mesesDeDias(dias) {
   return Math.round(Number(dias) / DIAS_POR_MES)
@@ -84,13 +81,6 @@ export function formatarPrazo(dias) {
   return partes.join(' e ')
 }
 
-// 672 -> "2 anos (≈ 48 dias reais)"
-export function formatarPrazoComReal(dias) {
-  if (Number(dias) <= 0) return formatarPrazo(dias)
-  const reais = Math.max(mesesDeDias(dias) * 2, 1)
-  return `${formatarPrazo(dias)} (≈ ${reais} ${reais === 1 ? 'dia real' : 'dias reais'})`
-}
-
 // "termina em 05/12/2027 (faltam 1 ano)". hoje é a data da liga (pode ser null)
 export function textoContrato(fim, hoje) {
   if (!fim) return '—'
@@ -101,17 +91,17 @@ export function textoContrato(fim, hoje) {
   return `termina em ${data(fim)} (${['1 mês', '1 ano', 'menos de 1 mês'].includes(prazo) ? 'falta' : 'faltam'} ${prazo})`
 }
 
-// Fim de empréstimo, com o equivalente em dias reais
+// Fim de empréstimo, com o prazo que falta
 export function textoRetorno(fim, hoje) {
   if (!fim) return '—'
   if (!hoje) return `em ${data(fim)}`
-  return `em ${data(fim)} (prazo: ${formatarPrazoComReal(diasEntre(hoje, fim))})`
+  return `em ${data(fim)} (prazo: ${formatarPrazo(diasEntre(hoje, fim))})`
 }
 
 export function textoProtecao(protegidoAte, hoje) {
   if (!hoje) return `Protegido até ${data(protegidoAte)}`
   const dias = diasEntre(hoje, protegidoAte)
-  return `Protegido por ${dias < DIAS_POR_MES ? '' : 'mais '}${formatarPrazoComReal(dias)}`
+  return `Protegido por ${dias < DIAS_POR_MES ? '' : 'mais '}${formatarPrazo(dias)}`
 }
 
 // Dias entre duas datas "aaaa-mm-dd" (Date.parse trata as duas como UTC)
@@ -121,6 +111,13 @@ export function diasEntre(de, ate) {
 
 export function somarDias(iso, dias) {
   return new Date(Date.parse(iso) + dias * 86400000).toISOString().slice(0, 10)
+}
+
+// Mesmo dia no mês seguinte; se não existir (31/01), o último dia do mês, como no banco
+export function somarMes(iso) {
+  const [ano, mes, dia] = iso.slice(0, 10).split('-').map(Number)
+  const ultimo = new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate()
+  return new Date(Date.UTC(ano, mes, Math.min(dia, ultimo))).toISOString().slice(0, 10)
 }
 
 export function tempoRestante(expiraEm, agora) {

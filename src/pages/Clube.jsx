@@ -6,13 +6,14 @@ import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import FinancasClube from '../components/FinancasClube.jsx'
 import HistoricoClube from '../components/HistoricoClube.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
+import ProximosJogos from '../components/ProximosJogos.jsx'
 import UltimosResultados from '../components/UltimosResultados.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useLiga } from '../contexts/liga.js'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import { AVISO_SALARIO, moeda, textoContrato, textoRetorno } from '../lib/formato.js'
 import { buscarArtilhariaDoClube } from '../lib/gols.js'
-import { buscarResultados, ultimosResultados } from '../lib/partidas.js'
+import { buscarResultados, dataHoraJogo, ultimosResultados } from '../lib/partidas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
@@ -87,13 +88,19 @@ export default function Clube() {
           <FinancasClube key={clube.id} clubeId={clube.id} />
         ) : (
           <>
+            <ProximosJogos clubeId={clube.id} nomes={nomes} />
+
             <h3 className="mt-5 mb-2 font-semibold">Últimos 5 resultados</h3>
             <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
               <UltimosResultados resultados={resultados} />
               {resultados.length > 0 && (
-                <p className="mt-2 text-xs text-slate-500">
-                  Do mais recente ao mais antigo, contra: {resultados.map((r) => nomes.get(r.adversarioId) ?? '—').join(', ')}
-                </p>
+                <ul className="mt-2 space-y-1 text-xs text-slate-500">
+                  {resultados.map((r) => (
+                    <li key={r.id}>
+                      {dataHoraJogo(r.quando)} · contra {nomes.get(r.adversarioId) ?? '—'}
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
 

@@ -1,12 +1,16 @@
 import { useRef, useState } from 'react'
+import { useLiga } from '../../contexts/liga.js'
 import { useToast } from '../../contexts/toast.js'
+import { limparCache } from '../../lib/cache.js'
 import { exigir } from '../../lib/dados.js'
 import { traduzirErro } from '../../lib/erros.js'
-import { limparCache } from '../../lib/cache.js'
+import { data } from '../../lib/formato.js'
 import { supabase } from '../../lib/supabase.js'
-import { botao, Secao } from './comum.jsx'
+import { botao, campo, Secao } from './comum.jsx'
 
 const fases = { grupos: 'Fase de grupos', playoffs: 'Playoffs', encerrada: 'Encerrada' }
+const ATALHOS = [1, 7, 10, 30]
+const MAXIMO = 120
 
 async function buscarSituacao() {
   const temporada = exigir(
@@ -24,53 +28,71 @@ async function buscarSituacao() {
   return { data: { temporada, agendadas: count } }
 }
 
-// Fora do componente: continua valendo se o admin sair da tela e voltar no meio da simulação
-let simulando = false
+// Fora do componente: continua valendo se o admin sair da tela e voltar no meio do avanço
+let avancando = false
+
+const textoDias = (n) => `${n} ${n === 1 ? 'dia' : 'dias'}`
 
 function Painel({ temporada, agendadas, recarregar, atualizando }) {
   const avisar = useToast()
+  const { atualizar: atualizarData } = useLiga()
+  const [texto, setTexto] = useState('')
   const [progresso, setProgresso] = useState(null)
   const [resultado, setResultado] = useState(null)
   const emAndamento = useRef(false)
 
-  async function simular(rodadas) {
+  const digitado = Number(texto)
+  const valido = Number.isInteger(digitado) && digitado >= 1 && digitado <= MAXIMO
+
+  async function avancar(dias) {
     if (emAndamento.current) return
-    if (simulando) {
-      avisar('Já existe uma simulação em andamento.', 'erro')
+    if (avancando) {
+      avisar('Já existe um avanço em andamento.', 'erro')
       return
     }
-    const pergunta = rodadas === 1 ? 'Simular a próxima rodada agora?' : `Simular ${rodadas} rodadas agora?`
-    if (!window.confirm(`${pergunta} Vale para todas as divisões e não dá para desfazer.`)) return
+    if (!window.confirm(`Avançar ${textoDias(dias)} no calendário da liga? Não dá para desfazer.`)) return
 
     emAndamento.current = true
-    simulando = true
+    avancando = true
     setResultado(null)
-    let total = 0
+    let feitos = 0
+    let partidas = 0
+    let dataAtual = null
     try {
-      // Uma rodada por chamada: o banco corta chamadas com mais de 8s, e várias rodadas
-      // juntas passariam disso (e nada seria salvo)
-      for (let i = 1; i <= rodadas; i++) {
-        setProgresso(rodadas === 1 ? 'Simulando…' : `Simulando rodada ${i} de ${rodadas}…`)
-        total += Number(exigir(await supabase.rpc('admin_adiantar_rodada', { p_rodadas: 1 })))
+      // Um dia por chamada: o banco corta chamadas com mais de 8s, e vários dias de
+      // jogos juntos passariam disso (e nada seria salvo)
+      while (feitos < dias) {
+        setProgresso(`Avançando… dia ${feitos + 1} de ${dias}`)
+        const resposta = exigir(await supabase.rpc('admin_avancar_dias', { p_dias: 1 }))
+        feitos++
+        partidas += Number(resposta.partidas_simuladas)
+        dataAtual = resposta.data_liga
       }
-      const mensagem = `${total} jogos simulados.`
+      const mensagem = `${partidas} partidas simuladas, data agora ${data(dataAtual)}.`
       setResultado({ mensagem })
       avisar(mensagem)
     } catch (e) {
-      const mensagem = `${traduzirErro(e)} (${total} jogos simulados antes do erro)`
+      const salvo = feitos ? ` Antes do erro: ${textoDias(feitos)}, ${partidas} partidas simuladas, data ${data(dataAtual)}.` : ''
+      const mensagem = `${traduzirErro(e)}${salvo}`
       setResultado({ mensagem, falhou: true })
       avisar(mensagem, 'erro')
     } finally {
-      emAndamento.current = false
-      simulando = false
-      setProgresso(null)
+      // Também depois de erro: parte dos dias pode ter sido salva
       limparCache()
-      // Também depois de erro: parte das rodadas pode ter sido salva
+      await atualizarData()
+      emAndamento.current = false
+      avancando = false
+      setProgresso(null)
       recarregar()
     }
   }
 
-  const bloqueado = progresso !== null || atualizando || !temporada
+  const bloqueado = progresso !== null || atualizando
+
+  function enviar(e) {
+    e.preventDefault()
+    if (valido && !bloqueado) avancar(digitado)
+  }
 
   return (
     <>
@@ -79,12 +101,34 @@ function Painel({ temporada, agendadas, recarregar, atualizando }) {
           ? `${temporada.nome} · ${fases[temporada.fase] ?? temporada.fase} · ${agendadas} partidas agendadas`
           : 'Não há temporada ativa.'}
       </p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" disabled={bloqueado} onClick={() => simular(1)} className={botao}>Simular próxima rodada</button>
-        <button type="button" disabled={bloqueado} onClick={() => simular(5)} className={botao}>Simular 5 rodadas</button>
+
+      <div className="mt-3 grid grid-cols-4 gap-2">
+        {ATALHOS.map((n) => (
+          <button key={n} type="button" disabled={bloqueado} onClick={() => avancar(n)} className={botao}>
+            {textoDias(n)}
+          </button>
+        ))}
       </div>
+
+      <form onSubmit={enviar} className="mt-2 flex items-end gap-2">
+        <label className="min-w-0 flex-1 text-xs text-slate-400">
+          Quantos dias (1 a {MAXIMO})
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={MAXIMO}
+            step={1}
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            className={campo}
+          />
+        </label>
+        <button type="submit" disabled={bloqueado || !valido} className={`${botao} py-3`}>Avançar</button>
+      </form>
+
       <div aria-live="polite">
-        {progresso && <p className="mt-2 text-xs text-amber-300">{progresso}</p>}
+        {progresso && <p className="mt-2 text-xs text-amber-300">{progresso} (não feche o app)</p>}
         {resultado && (
           <p className={`mt-2 text-xs break-words ${resultado.falhou ? 'text-red-300' : 'text-emerald-400'}`}>{resultado.mensagem}</p>
         )}
@@ -93,11 +137,14 @@ function Painel({ temporada, agendadas, recarregar, atualizando }) {
   )
 }
 
-// A tela Liga busca os dados de novo sempre que é aberta, então já mostra os resultados novos
 export default function AdiantarJogos() {
+  const { hoje, falhou } = useLiga()
+
   return (
     <div className="mb-3 rounded-xl border border-slate-800 bg-slate-900 p-3">
-      <h3 className="font-semibold">Adiantar jogos</h3>
+      <h3 className="font-semibold">Avançar dias</h3>
+      <p className="mt-2 text-xs text-slate-400">Data atual da liga</p>
+      <p className="text-3xl font-bold text-emerald-400 tabular-nums">{hoje ? data(hoje) : falhou ? 'indisponível' : '…'}</p>
       <Secao consulta={buscarSituacao}>
         {(dados, recarregar, atualizando) => <Painel {...dados} recarregar={recarregar} atualizando={atualizando} />}
       </Secao>

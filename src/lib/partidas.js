@@ -3,17 +3,36 @@ import { supabase } from './supabase.js'
 
 export const jogada = (p) => p.status === 'simulada' || p.status === 'wo'
 
-const formatoHorario = new Intl.DateTimeFormat('pt-BR', {
+const formatoJogo = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Bahia',
+  weekday: 'short',
   day: '2-digit',
   month: '2-digit',
   hour: '2-digit',
   minute: '2-digit',
 })
 
-// "05/12 14:00" no horário da Bahia
-export function horarioBahia(instante) {
-  return instante ? formatoHorario.format(new Date(instante)).replace(',', '') : 'A definir'
+function partesDoJogo(instante) {
+  const p = Object.fromEntries(formatoJogo.formatToParts(new Date(instante)).map((x) => [x.type, x.value]))
+  return { dia: `${p.weekday.replace('.', '')} ${p.day}/${p.month}`, hora: `${p.hour}:${p.minute}` }
+}
+
+// "sáb 15/08 · 18:00" no horário da Bahia
+export function dataHoraJogo(instante) {
+  if (!instante) return 'Data a definir'
+  const { dia, hora } = partesDoJogo(instante)
+  return `${dia} · ${hora}`
+}
+
+// Para uma lista já em ordem de data: [["sáb 15/08", partidas], ...]
+export function agruparPorDia(partidas) {
+  const dias = new Map()
+  for (const p of partidas) {
+    const dia = p.agendada_para ? partesDoJogo(p.agendada_para).dia : 'Data a definir'
+    if (!dias.has(dia)) dias.set(dia, [])
+    dias.get(dia).push(p)
+  }
+  return [...dias]
 }
 
 const BLOCO = 1000 // limite de linhas por consulta no Supabase
@@ -33,12 +52,30 @@ export async function buscarEmBlocos(montarConsulta, chave = (linha) => linha.id
   }
 }
 
+const colunasDoCartao =
+  'id, rodada, fase, mandante_id, visitante_id, gols_mandante, gols_visitante, vencedor_penaltis_id, status, data_jogo, agendada_para'
+
+// Os próximos jogos de um clube a partir da data da liga
+export async function buscarProximos(clubeId, hoje) {
+  return exigir(
+    await supabase
+      .from('partidas')
+      .select(colunasDoCartao)
+      .eq('status', 'agendada')
+      .gte('data_jogo', hoje)
+      .or(`mandante_id.eq.${clubeId},visitante_id.eq.${clubeId}`)
+      .order('agendada_para')
+      .order('id')
+      .limit(5),
+  )
+}
+
 // Calendário de um grupo (divisão + grupo) numa temporada, incluindo o playoff dele
 export function buscarCalendario(temporadaId, nivel, grupo) {
   return buscarEmBlocos(() =>
     supabase
       .from('partidas')
-      .select('id, rodada, fase, mandante_id, visitante_id, gols_mandante, gols_visitante, vencedor_penaltis_id, status, agendada_para')
+      .select(colunasDoCartao)
       .eq('temporada_id', temporadaId)
       .eq('nivel', nivel)
       .eq('grupo', grupo)
@@ -76,6 +113,7 @@ export function ultimosResultados(partidas, clubeId) {
         letra: pro > contra ? 'V' : pro < contra ? 'D' : 'E',
         placar: `${pro ?? '–'}x${contra ?? '–'}`,
         adversarioId: emCasa ? p.visitante_id : p.mandante_id,
+        quando: p.agendada_para,
         wo: p.status === 'wo',
       }
     })

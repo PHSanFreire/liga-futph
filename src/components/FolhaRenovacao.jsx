@@ -1,17 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
-import {
-  AVISO_SALARIO,
-  data,
-  DIAS_POR_MES,
-  diasEntre,
-  formatarPrazoComReal,
-  mesesDeDias,
-  moeda,
-  somarDias,
-  textoContrato,
-} from '../lib/formato.js'
+import { AVISO_SALARIO, data, DIAS_POR_MES, diasEntre, formatarPrazo, mesesDeDias, moeda, somarDias, textoContrato } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro } from './Estado.jsx'
@@ -79,7 +69,7 @@ function Formulario({ jogador, piso, hoje, aoConcluir }) {
         <input type="number" inputMode="numeric" min={MINIMO} max={MAXIMO} step={1} disabled={noTeto} value={meses} onChange={(e) => setMeses(e.target.value)} className={`${campo} disabled:opacity-40`} />
         {!motivo && (
           <span className="mt-1 block text-xs text-slate-500">
-            = {formatarPrazoComReal(dias)} · novo fim: {data(somarDias(hoje, dias))}
+            = {formatarPrazo(dias)} · novo fim: {data(somarDias(hoje, dias))}
           </span>
         )}
       </label>

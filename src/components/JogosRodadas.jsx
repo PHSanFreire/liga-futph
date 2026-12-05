@@ -1,5 +1,6 @@
-import CartaoPartida from './CartaoPartida.jsx'
+import { useLiga } from '../contexts/liga.js'
 import { Vazio } from './Estado.jsx'
+import PartidasPorDia from './PartidasPorDia.jsx'
 
 const PLAYOFF = 'playoff'
 
@@ -7,13 +8,17 @@ const PLAYOFF = 'playoff'
 const chaveDa = (p) => (p.fase === PLAYOFF ? PLAYOFF : String(p.rodada))
 
 export default function JogosRodadas({ partidas, nomes, meuClubeId, escolhida, aoEscolher }) {
+  const { hoje } = useLiga()
   if (partidas.length === 0) return <Vazio>Nenhuma partida nesta competição.</Vazio>
 
+  // A lista chega em ordem de data; a ordenação por rodada mantém isso dentro de cada uma
   const ordenadas = [...partidas].sort(
     (a, b) => (a.fase === PLAYOFF) - (b.fase === PLAYOFF) || a.rodada - b.rodada,
   )
   const rodadas = [...new Set(ordenadas.map(chaveDa))]
-  const inicial = ordenadas.find((p) => p.status === 'agendada') ?? ordenadas.at(-1)
+  // Abre na rodada do próximo jogo a partir da data da liga
+  const agendadas = ordenadas.filter((p) => p.status === 'agendada')
+  const inicial = agendadas.find((p) => !hoje || p.data_jogo >= hoje) ?? agendadas[0] ?? ordenadas.at(-1)
   const rodada = rodadas.includes(escolhida) ? escolhida : chaveDa(inicial)
   const indice = rodadas.indexOf(rodada)
   const seta = 'rounded-lg border border-slate-700 px-4 py-2 disabled:opacity-30'
@@ -35,14 +40,8 @@ export default function JogosRodadas({ partidas, nomes, meuClubeId, escolhida, a
         <button type="button" aria-label="Próxima rodada" disabled={indice >= rodadas.length - 1} onClick={() => aoEscolher(rodadas[indice + 1])} className={seta}>›</button>
       </div>
 
-      <ul className="space-y-2">
-        {ordenadas
-          .filter((p) => chaveDa(p) === rodada)
-          .map((p) => (
-            <CartaoPartida key={p.id} partida={p} nomes={nomes} meuClubeId={meuClubeId} />
-          ))}
-      </ul>
-      <p className="mt-3 text-xs text-slate-500">Horários da Bahia. O resultado pode demorar até 5 minutos.</p>
+      <PartidasPorDia partidas={ordenadas.filter((p) => chaveDa(p) === rodada)} nomes={nomes} meuClubeId={meuClubeId} />
+      <p className="mt-3 text-xs text-slate-500">Datas da liga, horário da Bahia. Os jogos acontecem quando o calendário avança.</p>
     </>
   )
 }
