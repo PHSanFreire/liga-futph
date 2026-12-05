@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
+import AdiantarJogos from './admin/AdiantarJogos.jsx'
 import { Carregando } from '../components/Estado.jsx'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import Clubes from './admin/Clubes.jsx'
@@ -27,6 +28,7 @@ export default function Admin() {
   return (
     <section>
       <h2 className="mb-3 text-xl font-semibold">Admin</h2>
+      <AdiantarJogos />
       <Abas opcoes={Object.entries(secoes).map(([chave, [rotulo]]) => [chave, rotulo])} ativa={aba} aoMudar={setAba} />
       <Secao />
     </section>

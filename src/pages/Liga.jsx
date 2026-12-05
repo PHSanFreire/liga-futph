@@ -1,32 +1,23 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
+import Classificacao from '../components/Classificacao.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
+import JogosRodadas from '../components/JogosRodadas.jsx'
 import Noticias from '../components/Noticias.jsx'
+import SeletorCompeticao from '../components/SeletorCompeticao.jsx'
 import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
+import { useCompeticao } from '../hooks/useCompeticao.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
-import { buscarCalendario, horarioBahia, jogada } from '../lib/partidas.js'
+import { buscarCalendario } from '../lib/partidas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
 const ordemEmCampo = ['GK', 'LB', 'CB', 'RB', 'CM', 'LW', 'ST', 'RW']
 
-const zerado = { jogos: 0, vitorias: 0, empates: 0, derrotas: 0, saldo_gols: 0, gols_pro: 0, pontos: 0 }
-
-// Disputa a temporada quem tem partida nela. Não usa clubes.compete: quem compra um clube
-// no meio da temporada já fica com compete=true, mas só entra no calendário da próxima.
-function montarTabela(clubes, linhas, partidas) {
-  const porClube = new Map(linhas.map((l) => [l.clube_id, l]))
-  const naTemporada = new Set([...porClube.keys(), ...partidas.flatMap((p) => [p.mandante_id, p.visitante_id])])
-  return clubes
-    .filter((c) => naTemporada.has(c.id))
-    .map((c) => ({ ...zerado, ...porClube.get(c.id), id: c.id, nome: c.nome, rating: c.rating }))
-    .sort(
-      (a, b) =>
-        b.pontos - a.pontos || b.saldo_gols - a.saldo_gols || b.gols_pro - a.gols_pro || a.nome.localeCompare(b.nome),
-    )
-}
+const buscarDivisoes = () =>
+  supabase.from('divisoes').select('nivel, nome, grupos, sobe_direto, sobe_playoff, cai').order('nivel')
 
 async function buscarEscalacao(clubeId) {
   const [escalacao, titulares] = await Promise.all([
@@ -48,103 +39,6 @@ async function buscarEscalacao(clubeId) {
       .map((t) => ({ ...t, jogador: porId.get(t.jogador_id) }))
       .sort((a, b) => posicaoNaOrdem(a.posicao_slot) - posicaoNaOrdem(b.posicao_slot) || a.slot - b.slot),
   }
-}
-
-function Tabela({ linhas, meuClubeId }) {
-  return (
-    <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
-      <table className="w-full text-xs tabular-nums">
-        <thead className="text-slate-500">
-          <tr>
-            <th className="px-1.5 py-2 text-center font-medium">#</th>
-            <th className="px-1 py-2 text-left font-medium">Clube</th>
-            {['J', 'V', 'E', 'D', 'SG', 'Pts', 'Rating'].map((t) => (
-              <th key={t} className="px-1 py-2 text-center font-medium">{t}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {linhas.map((l, i) => (
-            <tr key={l.id} className={`border-t border-slate-800 ${l.id === meuClubeId ? 'bg-sky-950/70 font-semibold' : ''}`}>
-              <td className="px-1.5 py-2.5 text-center">
-                <span className={`inline-block size-5 rounded leading-5 ${i === 0 ? 'bg-emerald-500 font-bold text-slate-950' : 'text-slate-400'}`}>
-                  {i + 1}
-                </span>
-              </td>
-              <td className="max-w-28 truncate px-1 py-2.5">{l.nome}</td>
-              {[l.jogos, l.vitorias, l.empates, l.derrotas, l.saldo_gols].map((v, n) => (
-                <td key={n} className="px-1 py-2.5 text-center text-slate-300">{v}</td>
-              ))}
-              <td className="px-1 py-2.5 text-center font-bold text-emerald-400">{l.pontos}</td>
-              <td className="px-1 py-2.5 text-center text-slate-400">{l.rating}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-// Rodada do próximo jogo agendado; se não houver, a última disputada
-function rodadaInicial(partidas) {
-  const proximo = partidas.find((p) => p.status === 'agendada')
-  if (proximo) return proximo.rodada
-  const ultima = partidas.filter(jogada).at(-1)
-  return ultima?.rodada ?? partidas[0]?.rodada
-}
-
-function Jogos({ partidas, nomes, meuClubeId, escolhida, aoEscolher }) {
-  if (partidas.length === 0) return <Vazio>Nenhuma partida nesta temporada.</Vazio>
-
-  const rodadas = [...new Set(partidas.map((p) => p.rodada))].sort((a, b) => a - b)
-  const rodada = rodadas.includes(escolhida) ? escolhida : rodadaInicial(partidas)
-  const indice = rodadas.indexOf(rodada)
-  const seta = 'rounded-lg border border-slate-700 px-4 py-2 disabled:opacity-30'
-
-  return (
-    <>
-      <div className="mb-3 flex items-center gap-2">
-        <button type="button" aria-label="Rodada anterior" disabled={indice <= 0} onClick={() => aoEscolher(rodadas[indice - 1])} className={seta}>‹</button>
-        <select
-          value={rodada}
-          onChange={(e) => aoEscolher(Number(e.target.value))}
-          aria-label="Rodada"
-          className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-center text-base"
-        >
-          {rodadas.map((r) => (
-            <option key={r} value={r}>Rodada {r}</option>
-          ))}
-        </select>
-        <button type="button" aria-label="Próxima rodada" disabled={indice >= rodadas.length - 1} onClick={() => aoEscolher(rodadas[indice + 1])} className={seta}>›</button>
-      </div>
-
-      <ul className="space-y-2">
-        {partidas
-          .filter((p) => p.rodada === rodada)
-          .map((p) => {
-            const meu = p.mandante_id === meuClubeId || p.visitante_id === meuClubeId
-            return (
-              <li key={p.id} className={`rounded-xl border p-3 ${meu ? 'border-sky-700 bg-sky-950/60' : 'border-slate-800 bg-slate-900'}`}>
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-sm">
-                  <span className="truncate text-right font-medium">{nomes.get(p.mandante_id)?.nome ?? '—'}</span>
-                  <span className="min-w-16 text-center font-bold tabular-nums">
-                    {jogada(p) ? `${p.gols_mandante ?? '–'} x ${p.gols_visitante ?? '–'}` : 'x'}
-                  </span>
-                  <span className="truncate font-medium">{nomes.get(p.visitante_id)?.nome ?? '—'}</span>
-                </div>
-                <p className="mt-1 text-center text-xs text-slate-500">
-                  {p.status === 'agendada' && horarioBahia(p.agendada_para)}
-                  {p.status === 'simulada' && 'Encerrado'}
-                  {p.status === 'wo' && <span className="font-semibold text-amber-300">W.O.</span>}
-                  {p.status === 'cancelada' && 'Cancelado'}
-                </p>
-              </li>
-            )
-          })}
-      </ul>
-      <p className="mt-3 text-xs text-slate-500">Horários da Bahia. O resultado pode demorar até 5 minutos.</p>
-    </>
-  )
 }
 
 function MeuTime({ escalacao }) {
@@ -178,36 +72,102 @@ function MeuTime({ escalacao }) {
 
 export default function Liga() {
   const { usuario } = useAuth()
-  // A aba fica no endereço para dar para abrir as notícias direto (/liga?aba=noticias)
+  // Aba, divisão e grupo ficam no endereço (/liga?aba=jogos&div=3&grupo=2)
   const [busca, setBusca] = useSearchParams()
   const aba = busca.get('aba') ?? 'tabela'
-  const setAba = (nova) => setBusca({ aba: nova }, { replace: true })
-  const [rodada, setRodada] = useState(null)
+  const setAba = (nova) =>
+    setBusca(
+      (atual) => {
+        const novo = new URLSearchParams(atual)
+        novo.set('aba', nova)
+        return novo
+      },
+      { replace: true },
+    )
+  // A rodada escolhida só vale para a competição em que foi escolhida
+  const [escolha, setEscolha] = useState({ competicao: null, rodada: null })
 
-  const buscar = useCallback(async () => {
-    const [{ clubes, porId, meuClube }, temporada] = await Promise.all([
+  const buscarBase = useCallback(async () => {
+    const [{ porId, meuClube }, temporada] = await Promise.all([
       buscarClubes(usuario.id),
       supabase.from('temporadas').select('id, nome').eq('ativa', true).order('id', { ascending: false }).limit(1).maybeSingle().then(exigir),
     ])
-    const [classificacao, partidas, escalacao] = await Promise.all([
-      temporada ? supabase.from('classificacao').select('*').eq('temporada_id', temporada.id).then(exigir) : [],
-      temporada ? buscarCalendario(temporada.id) : [],
-      meuClube ? buscarEscalacao(meuClube.id) : null,
-    ])
-    return { data: { porId, meuClube, temporada, tabela: montarTabela(clubes, classificacao, partidas), partidas, escalacao } }
+    const escalacao = meuClube ? await buscarEscalacao(meuClube.id) : null
+    return { data: { porId, meuClube, temporada, escalacao } }
   }, [usuario.id])
 
-  const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
+  const base = useConsulta(buscarBase)
+  // Separada da base: se falhar, "Meu time" e "Notícias" continuam funcionando
+  const divisoes = useConsulta(buscarDivisoes)
+  const competicao = useCompeticao(divisoes.dados, base.dados?.meuClube)
+
+  const temporadaId = base.dados?.temporada?.id
+  const { nivel, grupo } = competicao
+  const pronta = Boolean(temporadaId) && nivel !== null
+
+  // Sempre filtrado por temporada + divisão + grupo, para não bater no limite de 1000 linhas
+  const buscarCompeticao = useCallback(async () => {
+    if (!pronta) return { data: null }
+    const doGrupo = (tabela, colunas) =>
+      supabase.from(tabela).select(colunas).eq('temporada_id', temporadaId).eq('nivel', nivel).eq('grupo', grupo).then(exigir)
+    const [inscritos, linhas, partidas] = await Promise.all([
+      doGrupo('temporada_clubes', 'clube_id'),
+      doGrupo('classificacao', '*'),
+      buscarCalendario(temporadaId, nivel, grupo),
+    ])
+    return { data: { inscritos, linhas, partidas } }
+  }, [pronta, temporadaId, nivel, grupo])
+
+  const jogos = useConsulta(buscarCompeticao)
+
+  const { recarregar: recarregarBase } = base
+  const { recarregar: recarregarDivisoes } = divisoes
+  const { recarregar: recarregarJogos } = jogos
+  const recarregar = useCallback(() => {
+    recarregarBase()
+    recarregarDivisoes()
+    recarregarJogos()
+  }, [recarregarBase, recarregarDivisoes, recarregarJogos])
+  const atualizando = base.atualizando || divisoes.atualizando || jogos.atualizando
 
   useEffect(() => {
     const timer = setInterval(recarregar, 60000)
     return () => clearInterval(timer)
   }, [recarregar])
 
-  if (carregando) return <Carregando />
-  if (erro) return <Erro erro={erro} aoTentar={recarregar} />
+  if (base.carregando) return <Carregando />
+  if (base.erro) return <Erro erro={base.erro} aoTentar={recarregar} />
 
-  const { porId, meuClube, temporada, tabela, partidas, escalacao } = dados
+  const { porId, meuClube, temporada, escalacao } = base.dados
+  const chave = `${temporadaId}-${nivel}-${grupo}`
+
+  function conteudoCompeticao() {
+    if (!temporada) return <Vazio>Não há temporada ativa.</Vazio>
+    if (divisoes.carregando) return <Carregando />
+    if (divisoes.erro) return <Erro erro={divisoes.erro} aoTentar={recarregar} />
+    if (!competicao.divisao) return <Vazio>Nenhuma divisão cadastrada.</Vazio>
+
+    return (
+      <>
+        <SeletorCompeticao divisoes={divisoes.dados} competicao={competicao} />
+        {jogos.erro ? (
+          <Erro erro={jogos.erro} aoTentar={recarregar} />
+        ) : jogos.carregando || !jogos.dados ? (
+          <Carregando />
+        ) : aba === 'tabela' ? (
+          <Classificacao divisao={competicao.divisao} {...jogos.dados} nomes={porId} meuClubeId={meuClube?.id} />
+        ) : (
+          <JogosRodadas
+            partidas={jogos.dados.partidas}
+            nomes={porId}
+            meuClubeId={meuClube?.id}
+            escolhida={escolha.competicao === chave ? escolha.rodada : null}
+            aoEscolher={(rodada) => setEscolha({ competicao: chave, rodada })}
+          />
+        )}
+      </>
+    )
+  }
 
   return (
     <section>
@@ -232,22 +192,7 @@ export default function Liga() {
         aoMudar={setAba}
       />
 
-      {aba === 'tabela' && !temporada && <Vazio>Não há temporada ativa.</Vazio>}
-      {aba === 'tabela' && temporada && (
-        <>
-          {meuClube && !tabela.some((l) => l.id === meuClube.id) && (
-            <p className="mb-3 text-xs text-amber-300">O {meuClube.nome} não tem jogos nesta temporada.</p>
-          )}
-          {tabela.length === 0 ? (
-            <Vazio>Nenhum clube com jogos nesta temporada.</Vazio>
-          ) : (
-            <Tabela linhas={tabela} meuClubeId={meuClube?.id} />
-          )}
-        </>
-      )}
-      {aba === 'jogos' && (
-        <Jogos partidas={partidas} nomes={porId} meuClubeId={meuClube?.id} escolhida={rodada} aoEscolher={setRodada} />
-      )}
+      {(aba === 'tabela' || aba === 'jogos') && conteudoCompeticao()}
       {aba === 'noticias' && <Noticias />}
       {aba === 'time' && (escalacao ? <MeuTime escalacao={escalacao} /> : <SemClube />)}
     </section>

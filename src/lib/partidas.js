@@ -33,13 +33,15 @@ async function buscarEmBlocos(montarConsulta) {
   }
 }
 
-// Calendário completo de uma temporada, na ordem dos jogos
-export function buscarCalendario(temporadaId) {
+// Calendário de um grupo (divisão + grupo) numa temporada, incluindo o playoff dele
+export function buscarCalendario(temporadaId, nivel, grupo) {
   return buscarEmBlocos(() =>
     supabase
       .from('partidas')
-      .select('id, rodada, mandante_id, visitante_id, gols_mandante, gols_visitante, status, agendada_para')
+      .select('id, rodada, fase, mandante_id, visitante_id, gols_mandante, gols_visitante, vencedor_penaltis_id, status, agendada_para')
       .eq('temporada_id', temporadaId)
+      .eq('nivel', nivel)
+      .eq('grupo', grupo)
       .order('agendada_para')
       .order('id'),
   )
