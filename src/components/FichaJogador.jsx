@@ -1,7 +1,17 @@
 import { useCallback, useState } from 'react'
+import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { imposto } from '../lib/dados.js'
-import { data, estaProtegido, moeda } from '../lib/formato.js'
+import {
+  AVISO_SALARIO,
+  DIAS_POR_MES,
+  estaProtegido,
+  formatarPrazoComReal,
+  moeda,
+  textoContrato,
+  textoProtecao,
+  textoRetorno,
+} from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Atributos from './Atributos.jsx'
@@ -62,23 +72,33 @@ function ValorDeMercado({ jogador }) {
 // Estado comum de salário e duração
 function useContrato(piso) {
   const [salario, setSalario] = useState(String(piso))
-  const [dias, setDias] = useState('365')
-  return { piso, salario, setSalario, dias, setDias, valores: { p_salario: Number(salario), p_dias: Number(dias) } }
+  const [meses, setMeses] = useState('24')
+  const valores = { p_salario: Number(salario), p_dias: Number(meses) * DIAS_POR_MES }
+  return { piso, salario, setSalario, meses, setMeses, valores }
 }
 
-function CamposContrato({ contrato }) {
-  const { piso, salario, setSalario, dias, setDias } = contrato
+function CamposContrato({ contrato, rotuloSalario = 'Salário oferecido /mês' }) {
+  const { piso, salario, setSalario, meses, setMeses } = contrato
   return (
     <>
       <Campo
-        rotulo="Salário mensal"
+        rotulo={rotuloSalario}
         dica={`Mínimo ${moeda(piso)} · digitado: ${moeda(salario)}`}
         value={salario}
         onChange={(e) => setSalario(e.target.value)}
         min={piso}
         step="any"
       />
-      <Campo rotulo="Duração (dias)" dica="De 30 a 1825" value={dias} onChange={(e) => setDias(e.target.value)} min={30} max={1825} step={1} />
+      <Campo
+        rotulo="Duração (meses)"
+        dica={`= ${formatarPrazoComReal(meses * DIAS_POR_MES)} · de 6 a 60 meses`}
+        value={meses}
+        onChange={(e) => setMeses(e.target.value)}
+        inputMode="numeric"
+        min={6}
+        max={60}
+        step={1}
+      />
     </>
   )
 }
@@ -98,7 +118,7 @@ function FormContratar({ jogador, piso, meuClube, acao, aoConcluir }) {
 
   return (
     <form onSubmit={enviar} className="space-y-3">
-      <CamposContrato contrato={contrato} />
+      <CamposContrato contrato={contrato} rotuloSalario={AVISO_SALARIO} />
       <button type="submit" disabled={acao.ocupado} className={botao}>
         {acao.ocupado ? 'Aguarde…' : 'Contratar'}
       </button>
@@ -137,7 +157,8 @@ function FormProposta({ jogador, piso, meuClube, pct, acao, aoConcluir }) {
 
 function FormMulta({ jogador, piso, meuClube, pct, acao, aoConcluir }) {
   const contrato = useContrato(piso)
-  const protegido = estaProtegido(jogador.protegido_ate)
+  const { hoje } = useLiga()
+  const protegido = estaProtegido(jogador.protegido_ate, hoje)
   const multa = jogador.multa_rescisoria
 
   function enviar(e) {
@@ -159,7 +180,7 @@ function FormMulta({ jogador, piso, meuClube, pct, acao, aoConcluir }) {
       <Custo rotulo="Multa" valor={multa} pct={pct} saldo={meuClube.saldo} />
       <CamposContrato contrato={contrato} />
       <button type="submit" disabled={acao.ocupado || protegido || !cobre(multa, pct, meuClube.saldo)} className={botao}>
-        {acao.ocupado ? 'Aguarde…' : protegido ? `Protegido até ${data(jogador.protegido_ate)}` : 'Pagar multa'}
+        {acao.ocupado ? 'Aguarde…' : !protegido ? 'Pagar multa' : hoje ? textoProtecao(jogador.protegido_ate, hoje) : 'Aguardando a data da liga'}
       </button>
     </form>
   )
@@ -173,7 +194,9 @@ function taxaSugerida(valorDeMercado, dias) {
 }
 
 function FormEmprestimo({ jogador, meuClube, pct, maxEmprestimos, emprestados, acao, aoConcluir }) {
-  const [dias, setDias] = useState('90')
+  const { hoje } = useLiga()
+  const [meses, setMeses] = useState('6')
+  const dias = Number(meses) * DIAS_POR_MES // o banco trabalha em dias
   // null = o usuário não mexeu, então a taxa acompanha a duração
   const [taxaDigitada, setTaxaDigitada] = useState(null)
   const taxa = taxaDigitada ?? String(taxaSugerida(jogador.valor, dias))
@@ -190,7 +213,7 @@ function FormEmprestimo({ jogador, meuClube, pct, maxEmprestimos, emprestados, a
         p_jogador: jogador.id,
         p_clube_destino: meuClube.id,
         p_taxa: Number(taxa),
-        p_dias: Number(dias),
+        p_dias: dias,
         p_pct_salario: Number(pctSalario),
         p_opcao_compra: comOpcao ? Number(opcao) : null,
       },
@@ -208,14 +231,18 @@ function FormEmprestimo({ jogador, meuClube, pct, maxEmprestimos, emprestados, a
       <Campo rotulo="Taxa do empréstimo" dica={moeda(taxa)} value={taxa} onChange={(e) => setTaxaDigitada(e.target.value)} min={0} step="any" />
       <p className="text-xs text-slate-400">Clubes máquina pedem cerca de 5% do valor de mercado por ano de empréstimo</p>
       <Campo
-        rotulo="Duração (dias)"
-        dica={`De 30 a 365, sem passar do contrato atual (${data(jogador.contrato_fim)})`}
-        value={dias}
-        onChange={(e) => setDias(e.target.value)}
-        min={30}
-        max={365}
+        rotulo="Duração (meses)"
+        dica={`= ${formatarPrazoComReal(dias)} · de 1 a 12 meses`}
+        value={meses}
+        onChange={(e) => setMeses(e.target.value)}
+        inputMode="numeric"
+        min={1}
+        max={12}
         step={1}
       />
+      <p className="text-xs text-slate-500">
+        Não pode passar do contrato atual do jogador, que {textoContrato(jogador.contrato_fim, hoje)}.
+      </p>
       <Campo rotulo="% do salário que meu clube paga" value={pctSalario} onChange={(e) => setPctSalario(e.target.value)} min={0} max={100} step="any" />
       <label className="flex items-center gap-2 text-sm text-slate-300">
         <input type="checkbox" checked={comOpcao} onChange={(e) => setComOpcao(e.target.checked)} className="size-5 accent-emerald-500" />
@@ -279,7 +306,8 @@ function Acoes({ jogador, meuClube, parametros, emprestados, aoConcluir }) {
 }
 
 export default function FichaJogador({ jogador, clube, meuClube, mercadoAberto, parametros, emprestados, aoFechar, aoConcluir }) {
-  const protegido = estaProtegido(jogador.protegido_ate)
+  const { hoje } = useLiga()
+  const protegido = estaProtegido(jogador.protegido_ate, hoje)
   let acoes = null
 
   if (jogador.contrato_tipo === 'emprestimo' && jogador.clube_id !== meuClube?.id) {
@@ -313,10 +341,14 @@ export default function FichaJogador({ jogador, clube, meuClube, mercadoAberto, 
         <Linha rotulo="Valor de mercado" valor={moeda(jogador.valor)} />
         {jogador.clube_id && (
           <>
-            <Linha rotulo="Salário mensal" valor={moeda(jogador.salario_mensal)} />
+            <Linha rotulo={AVISO_SALARIO} valor={`${moeda(jogador.salario_mensal)}/mês`} />
             <Linha rotulo="Multa rescisória" valor={moeda(jogador.multa_rescisoria)} />
-            <Linha rotulo="Contrato até" valor={data(jogador.contrato_fim)} />
-            {protegido && <Linha rotulo="Protegido até" valor={data(jogador.protegido_ate)} />}
+            {jogador.contrato_tipo === 'emprestimo' ? (
+              <Linha rotulo="Empréstimo" valor={`retorna ${textoRetorno(jogador.contrato_fim, hoje)}`} />
+            ) : (
+              <Linha rotulo="Contrato" valor={textoContrato(jogador.contrato_fim, hoje)} />
+            )}
+            {protegido && <p className="text-sm text-amber-300">{textoProtecao(jogador.protegido_ate, hoje)}</p>}
           </>
         )}
       </div>

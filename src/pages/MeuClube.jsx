@@ -1,11 +1,22 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
+import FolhaRenovacao from '../components/FolhaRenovacao.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
 import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
+import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { buscarClubes, buscarParametros, exigir, imposto } from '../lib/dados.js'
-import { data, estaProtegido, moeda } from '../lib/formato.js'
+import {
+  AVISO_SALARIO,
+  diasEntre,
+  estaProtegido,
+  formatarPrazoComReal,
+  moeda,
+  textoContrato,
+  textoProtecao,
+  textoRetorno,
+} from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
@@ -40,9 +51,28 @@ async function buscarCedidos(clubeId) {
     .sort((a, b) => b.nota - a.nota || a.nome.localeCompare(b.nome))
 }
 
+// Alerta quando faltam 2 meses (56 dias) ou menos
+const AVISO_VENCIMENTO = 56
+
+function AlertaContrato({ fim, hoje, emprestimo }) {
+  if (!hoje || !fim) return null
+  const faltam = diasEntre(hoje, fim)
+  if (faltam > AVISO_VENCIMENTO) return null
+  return (
+    <p className="rounded-lg border border-amber-800 bg-amber-950/50 px-3 py-2 text-xs font-medium text-amber-300">
+      {faltam > 0
+        ? `${emprestimo ? 'Empréstimo termina' : 'Contrato vence'} em ${formatarPrazoComReal(faltam)}`
+        : 'Contrato vencido'}
+    </p>
+  )
+}
+
 export default function MeuClube() {
   const { usuario } = useAuth()
   const { ocupado, executar } = useAcao()
+  const [renovando, setRenovando] = useState(null)
+  const fecharRenovacao = useCallback(() => setRenovando(null), [])
+  const { hoje } = useLiga()
 
   const buscar = useCallback(async () => {
     const [{ meuClube, porId }, parametros] = await Promise.all([buscarClubes(usuario.id), buscarParametros()])
@@ -60,6 +90,13 @@ export default function MeuClube() {
 
   const { meuClube, porId, parametros, elenco, cedidos } = dados
   if (!meuClube) return <SemClube />
+
+  const jogadorRenovando = elenco.find((j) => j.id === renovando)
+
+  function concluirRenovacao() {
+    fecharRenovacao()
+    recarregar()
+  }
 
   function exercer(jogador) {
     const total = Number(jogador.opcao_compra) + imposto(jogador.opcao_compra, parametros.taxa_transferencia_pct)
@@ -96,33 +133,55 @@ export default function MeuClube() {
       </div>
 
       <h3 className="mt-5 mb-2 font-semibold">Elenco ({elenco.length})</h3>
+      <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>
       {elenco.length === 0 ? (
         <Vazio>Seu clube não tem jogadores.</Vazio>
       ) : (
         <ul className="space-y-2">
           {elenco.map((j) => {
             const emprestado = j.contrato_tipo === 'emprestimo'
+            const temOpcao = emprestado && j.opcao_compra != null
+            const vencendo = Boolean(hoje && j.contrato_fim) && diasEntre(hoje, j.contrato_fim) <= AVISO_VENCIMENTO
             return (
               <JogadorCard
                 key={j.id}
                 jogador={j}
                 detalhes={[
-                  ['Contrato até', data(j.contrato_fim)],
-                  ['Salário mensal', moeda(j.salario_mensal)],
+                  emprestado
+                    ? ['Empréstimo', `retorna ${textoRetorno(j.contrato_fim, hoje)}`]
+                    : ['Contrato', textoContrato(j.contrato_fim, hoje)],
+                  ['Salário', `${moeda(j.salario_mensal)}/mês`],
                   ['Multa', moeda(j.multa_rescisoria)],
-                  ...(estaProtegido(j.protegido_ate) ? [['Protegido até', data(j.protegido_ate)]] : []),
+                  ...(estaProtegido(j.protegido_ate, hoje) ? [['', textoProtecao(j.protegido_ate, hoje)]] : []),
                 ]}
                 etiqueta={emprestado ? `Emprestado de ${porId.get(j.clube_dono_id)?.nome ?? 'outro clube'}` : null}
                 rodape={
-                  emprestado && j.opcao_compra != null ? (
-                    <button
-                      type="button"
-                      disabled={ocupado || atualizando}
-                      onClick={() => exercer(j)}
-                      className="w-full rounded-lg bg-emerald-500 px-3 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-50"
-                    >
-                      {ocupado ? 'Aguarde…' : `Exercer opção de compra (${moeda(j.opcao_compra)} + imposto)`}
-                    </button>
+                  temOpcao || vencendo || !emprestado ? (
+                    <div className="space-y-2">
+                      {vencendo && <AlertaContrato fim={j.contrato_fim} hoje={hoje} emprestimo={emprestado} />}
+                      {!emprestado && (
+                        <button
+                          type="button"
+                          disabled={atualizando}
+                          onClick={() => setRenovando(j.id)}
+                          className={`w-full rounded-lg px-3 py-2.5 text-sm font-semibold disabled:opacity-50 ${
+                            vencendo ? 'bg-amber-400 text-slate-950' : 'border border-slate-700 text-slate-300'
+                          }`}
+                        >
+                          Renovar contrato
+                        </button>
+                      )}
+                      {temOpcao && (
+                        <button
+                          type="button"
+                          disabled={ocupado || atualizando}
+                          onClick={() => exercer(j)}
+                          className="w-full rounded-lg bg-emerald-500 px-3 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-50"
+                        >
+                          {ocupado ? 'Aguarde…' : `Exercer opção de compra (${moeda(j.opcao_compra)} + imposto)`}
+                        </button>
+                      )}
+                    </div>
                   ) : null
                 }
               />
@@ -142,12 +201,16 @@ export default function MeuClube() {
                 <p className="flex flex-wrap gap-x-3 text-xs text-slate-400">
                   <span className="font-semibold text-slate-300">{j.posicao}</span>
                   <span>Clube: {porId.get(j.destinoId)?.nome ?? '—'}</span>
-                  <span>Retorna em: {data(j.retorno)}</span>
+                  <span>Retorna {textoRetorno(j.retorno, hoje)}</span>
                 </p>
               </li>
             ))}
           </ul>
         </>
+      )}
+
+      {jogadorRenovando && (
+        <FolhaRenovacao key={jogadorRenovando.id} jogador={jogadorRenovando} aoFechar={fecharRenovacao} aoConcluir={concluirRenovacao} />
       )}
     </section>
   )

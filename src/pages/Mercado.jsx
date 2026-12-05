@@ -22,32 +22,28 @@ export default function Mercado() {
   const [aba, setAba] = useState('livres')
   const [busca, setBusca] = useState('')
   const [posicao, setPosicao] = useState('')
+  const [liga, setLiga] = useState('') // '' = todas as ligas
   const [selecionado, setSelecionado] = useState(null)
   const fechar = useCallback(() => setSelecionado(null), [])
 
   const buscar = useCallback(async () => {
-    const [{ clubes, porId, meuClube }, parametros, ligas, livres, elencos] = await Promise.all([
+    const [{ porId, meuClube }, parametros, ligas, livres, elencos] = await Promise.all([
       buscarClubes(usuario.id),
       buscarParametros(),
-      supabase.from('ligas_reais').select('id, mercado_aberto').then(exigir),
+      supabase.from('ligas_reais').select('id, nome, mercado_aberto').order('nome').then(exigir),
       supabase.from('agentes_livres').select('*').order('nota', { ascending: false }).order('nome').then(exigir),
       supabase.from('elenco_atual').select('*').order('nota', { ascending: false }).order('nome').then(exigir),
     ])
-
-    // Com clube: só os outros clubes da minha liga. Sem clube: todos, só para olhar.
-    const visiveis = new Set(
-      clubes
-        .filter((c) => !meuClube || (c.id !== meuClube.id && c.liga_real_id === meuClube.liga_real_id))
-        .map((c) => c.id),
-    )
 
     return {
       data: {
         porId,
         meuClube,
         parametros,
+        ligas,
         livres,
-        elencos: elencos.filter((j) => visiveis.has(j.clube_id)),
+        // Todos os clubes, menos o meu
+        elencos: elencos.filter((j) => j.clube_id !== meuClube?.id),
         emprestados: elencos.filter((j) => j.clube_id === meuClube?.id && j.contrato_tipo === 'emprestimo').length,
         mercadoAberto: Boolean(ligas.find((l) => l.id === meuClube?.liga_real_id)?.mercado_aberto),
       },
@@ -59,10 +55,17 @@ export default function Mercado() {
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const { porId, meuClube, parametros, mercadoAberto, emprestados } = dados
+  const { porId, meuClube, parametros, mercadoAberto, emprestados, ligas } = dados
   const lista = dados[aba]
   const termo = normalizar(busca.trim())
-  const jogadores = lista.filter((j) => (!posicao || j.posicao === posicao) && (!termo || normalizar(j.nome).includes(termo)))
+  // O filtro de liga só vale na aba Elencos: agente livre não tem clube
+  const ligaFiltrada = aba === 'elencos' && liga ? Number(liga) : null
+  const jogadores = lista.filter(
+    (j) =>
+      (!ligaFiltrada || porId.get(j.clube_id)?.liga_real_id === ligaFiltrada) &&
+      (!posicao || j.posicao === posicao) &&
+      (!termo || normalizar(j.nome).includes(termo)),
+  )
   // Procura pelo id para a ficha mostrar sempre os dados mais recentes
   const jogador = atualizando ? null : lista.find((j) => j.id === selecionado)
 
@@ -108,6 +111,15 @@ export default function Mercado() {
           ))}
         </select>
       </div>
+
+      {aba === 'elencos' && (
+        <select value={liga} onChange={(e) => setLiga(e.target.value)} aria-label="Filtrar por liga" className={`${campo} mb-3 w-full`}>
+          <option value="">Todas as ligas</option>
+          {ligas.map((l) => (
+            <option key={l.id} value={l.id}>{l.nome}</option>
+          ))}
+        </select>
+      )}
 
       {jogadores.length === 0 ? (
         <Vazio>{lista.length ? 'Nenhum jogador encontrado com esse filtro.' : 'Nenhum jogador disponível no momento.'}</Vazio>

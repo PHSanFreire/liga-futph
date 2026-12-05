@@ -2,21 +2,32 @@ import { useCallback } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
-import { data, moeda } from '../lib/formato.js'
+import UltimosResultados from '../components/UltimosResultados.jsx'
+import { useLiga } from '../contexts/liga.js'
+import { AVISO_SALARIO, moeda, textoContrato, textoRetorno } from '../lib/formato.js'
+import { buscarResultados, ultimosResultados } from '../lib/partidas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
 export default function Clube() {
   const { id } = useParams()
+  const { hoje } = useLiga()
 
   const buscar = useCallback(async () => {
-    const [clube, elenco] = await Promise.all([
+    const [clube, elenco, partidas, nomes] = await Promise.all([
       supabase.from('clubes').select('id, nome, saldo, rating').eq('id', id).maybeSingle(),
       supabase.from('elenco_atual').select('*').eq('clube_id', id).order('nota', { ascending: false }).order('nome'),
+      buscarResultados(Number(id) || -1),
+      supabase.from('clubes').select('id, nome'),
     ])
     return {
-      data: { clube: clube.data, elenco: elenco.data },
-      error: clube.error ?? elenco.error,
+      data: {
+        clube: clube.data,
+        elenco: elenco.data,
+        resultados: ultimosResultados(partidas, Number(id)),
+        nomes: new Map((nomes.data ?? []).map((c) => [c.id, c.nome])),
+      },
+      error: clube.error ?? elenco.error ?? nomes.error,
     }
   }, [id])
 
@@ -27,7 +38,7 @@ export default function Clube() {
   else if (erro) conteudo = <Erro erro={erro} aoTentar={recarregar} />
   else if (!dados.clube) conteudo = <Vazio>Clube não encontrado.</Vazio>
   else {
-    const { clube, elenco } = dados
+    const { clube, elenco, resultados, nomes } = dados
     conteudo = (
       <>
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
@@ -38,7 +49,18 @@ export default function Clube() {
           </p>
         </div>
 
+        <h3 className="mt-5 mb-2 font-semibold">Últimos 5 resultados</h3>
+        <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
+          <UltimosResultados resultados={resultados} />
+          {resultados.length > 0 && (
+            <p className="mt-2 text-xs text-slate-500">
+              Do mais recente ao mais antigo, contra: {resultados.map((r) => nomes.get(r.adversarioId) ?? '—').join(', ')}
+            </p>
+          )}
+        </div>
+
         <h3 className="mt-5 mb-2 font-semibold">Elenco ({elenco.length})</h3>
+        <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>
         {elenco.length === 0 ? (
           <Vazio>Este clube não tem jogadores.</Vazio>
         ) : (
@@ -48,8 +70,10 @@ export default function Clube() {
                 key={jogador.id}
                 jogador={jogador}
                 detalhes={[
-                  ['Contrato até', data(jogador.contrato_fim)],
-                  ['Salário mensal', moeda(jogador.salario_mensal)],
+                  jogador.contrato_tipo === 'emprestimo'
+                    ? ['Empréstimo', `retorna ${textoRetorno(jogador.contrato_fim, hoje)}`]
+                    : ['Contrato', textoContrato(jogador.contrato_fim, hoje)],
+                  ['Salário', `${moeda(jogador.salario_mensal)}/mês`],
                 ]}
               />
             ))}

@@ -1,9 +1,12 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import RotaProtegida from './components/RotaProtegida.jsx'
+import Admin from './pages/Admin.jsx'
 import Carteira from './pages/Carteira.jsx'
 import Clube from './pages/Clube.jsx'
 import Clubes from './pages/Clubes.jsx'
+import EscolherClube from './pages/EscolherClube.jsx'
+import Liga from './pages/Liga.jsx'
 import Login from './pages/Login.jsx'
 import Mercado from './pages/Mercado.jsx'
 import MeuClube from './pages/MeuClube.jsx'
@@ -19,6 +22,9 @@ export default function App() {
           <Route path="/meu-clube" element={<MeuClube />} />
           <Route path="/clubes" element={<Clubes />} />
           <Route path="/clubes/:id" element={<Clube />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="/escolher-clube" element={<EscolherClube />} />
+          <Route path="/liga" element={<Liga />} />
           <Route path="/mercado" element={<Mercado />} />
           <Route path="/propostas" element={<Propostas />} />
           <Route path="/carteira" element={<Carteira />} />

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useToast } from '../contexts/toast.js'
+import { traduzirErro } from '../lib/erros.js'
 import { supabase } from '../lib/supabase.js'
 
 // Única forma de o app alterar dados: chamando funções do banco (rpc).
@@ -20,7 +21,7 @@ export function useAcao() {
       avisar(mensagemSucesso)
       aoConcluir?.()
     } catch (e) {
-      avisar(e.message, 'erro')
+      avisar(traduzirErro(e), 'erro')
     } finally {
       emAndamento.current = false
       setOcupado(false)

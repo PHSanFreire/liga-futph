@@ -5,7 +5,7 @@ import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { buscarClubes, buscarParametros, exigir, imposto } from '../lib/dados.js'
-import { dataLocal, moeda, tempoRestante } from '../lib/formato.js'
+import { AVISO_SALARIO, dataLocal, formatarPrazo, formatarPrazoComReal, moeda, tempoRestante } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
@@ -56,8 +56,8 @@ function Cartao({ item, nome, outraParte, avisoMaquina, enviada, agora, ocupado,
 
       <p className="mt-2 text-sm text-slate-300">
         {emprestimo
-          ? `Taxa ${moeda(item.taxa)} · ${item.dias} dias · destino paga ${Number(item.pct_salario_destino)}% do salário · opção de compra: ${item.opcao_compra == null ? 'não' : moeda(item.opcao_compra)}`
-          : `Valor ${moeda(item.valor)} · salário ${moeda(item.salario_mensal)} · ${item.duracao_dias} dias`}
+          ? `Taxa ${moeda(item.taxa)} · ${formatarPrazoComReal(item.dias)} · destino paga ${Number(item.pct_salario_destino)}% do salário · opção de compra: ${item.opcao_compra == null ? 'não' : moeda(item.opcao_compra)}`
+          : `Valor ${moeda(item.valor)} · salário ${moeda(item.salario_mensal)}/mês · contrato de ${formatarPrazo(item.duracao_dias)}`}
       </p>
       <p className="mt-1 text-xs text-slate-500">
         {rotulosStatus[item.status] ?? item.status} · {dataLocal(item.criado_em)}
@@ -136,7 +136,7 @@ export default function Propostas() {
     const nome = nomes.get(item.jogador_id) ?? 'o jogador'
     if (aceitar) {
       const pergunta = emprestimo
-        ? `Emprestar ${nome} por ${item.dias} dias, recebendo ${moeda(item.taxa)} de taxa?`
+        ? `Emprestar ${nome} por ${formatarPrazoComReal(item.dias)}, recebendo ${moeda(item.taxa)} de taxa?`
         : `Vender ${nome} por ${moeda(item.valor)}? O comprador paga ainda ${moeda(imposto(item.valor, parametros.taxa_transferencia_pct))} de imposto.`
       if (!window.confirm(pergunta)) return
     }
@@ -193,6 +193,8 @@ export default function Propostas() {
         ativa={aba}
         aoMudar={setAba}
       />
+
+      <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>
 
       {pendentes.length === 0 ? <Vazio>Nenhuma proposta pendente.</Vazio> : <ul className="space-y-2">{pendentes.map(cartao)}</ul>}
 

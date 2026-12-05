@@ -23,8 +23,8 @@ export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, 
           <span className="flex flex-wrap gap-x-3 text-xs text-slate-400">
             <span className="font-semibold text-slate-300">{jogador.posicao}</span>
             {detalhes.map(([rotulo, valor]) => (
-              <span key={rotulo}>
-                {rotulo}: {valor}
+              <span key={rotulo || valor}>
+                {rotulo ? `${rotulo}: ${valor}` : valor}
               </span>
             ))}
           </span>
