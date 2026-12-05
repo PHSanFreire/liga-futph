@@ -6,6 +6,8 @@ import Clube from './pages/Clube.jsx'
 import Clubes from './pages/Clubes.jsx'
 import Login from './pages/Login.jsx'
 import Mercado from './pages/Mercado.jsx'
+import MeuClube from './pages/MeuClube.jsx'
+import Propostas from './pages/Propostas.jsx'
 
 export default function App() {
   return (
@@ -14,9 +16,11 @@ export default function App() {
       <Route element={<RotaProtegida />}>
         <Route element={<Layout />}>
           <Route path="/" element={<Navigate to="/clubes" replace />} />
+          <Route path="/meu-clube" element={<MeuClube />} />
           <Route path="/clubes" element={<Clubes />} />
           <Route path="/clubes/:id" element={<Clube />} />
           <Route path="/mercado" element={<Mercado />} />
+          <Route path="/propostas" element={<Propostas />} />
           <Route path="/carteira" element={<Carteira />} />
         </Route>
       </Route>

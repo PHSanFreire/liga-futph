@@ -1,20 +1,24 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../contexts/auth.js'
+import { useToast } from '../contexts/toast.js'
 
 const abas = [
+  { para: '/meu-clube', rotulo: 'Meu Clube', icone: '⭐' },
   { para: '/clubes', rotulo: 'Clubes', icone: '🛡️' },
   { para: '/mercado', rotulo: 'Mercado', icone: '🔁' },
+  { para: '/propostas', rotulo: 'Propostas', icone: '📨' },
   { para: '/carteira', rotulo: 'Carteira', icone: '💰' },
 ]
 
 export default function Layout() {
   const { usuario, sair } = useAuth()
+  const avisar = useToast()
 
   async function aoSair() {
     try {
       await sair()
     } catch (e) {
-      window.alert(`Não foi possível sair: ${e.message}`)
+      avisar(`Não foi possível sair: ${e.message}`, 'erro')
     }
   }
 

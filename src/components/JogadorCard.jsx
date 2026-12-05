@@ -1,44 +1,18 @@
 import { useState } from 'react'
+import Atributos from './Atributos.jsx'
 
-const atributos = [
-  ['ritmo', 'Ritmo'],
-  ['finalizacao', 'Finalização'],
-  ['passe', 'Passe'],
-  ['drible', 'Drible'],
-  ['defesa', 'Defesa'],
-  ['fisico', 'Físico'],
-]
-
-function corDaBarra(valor) {
-  if (valor >= 80) return 'bg-emerald-400'
-  if (valor >= 65) return 'bg-lime-400'
-  if (valor >= 50) return 'bg-amber-400'
-  return 'bg-red-400'
-}
-
-function Barra({ rotulo, valor }) {
-  const largura = Math.max(0, Math.min(100, valor ?? 0))
-  return (
-    <div className="flex items-center gap-2 text-xs">
-      <span className="w-20 shrink-0 text-slate-400">{rotulo}</span>
-      <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-800">
-        <div className={`h-full rounded-full ${corDaBarra(largura)}`} style={{ width: `${largura}%` }} />
-      </div>
-      <span className="w-7 text-right font-semibold tabular-nums">{valor ?? '—'}</span>
-    </div>
-  )
-}
-
-// detalhes: lista de [rótulo, valor] exibida abaixo do nome
-export default function JogadorCard({ jogador, detalhes = [], acao }) {
+// detalhes: lista de [rótulo, valor] abaixo do nome
+// aoAbrir: se informado, o toque abre a ficha em vez de expandir os atributos
+// etiqueta: texto de destaque; rodape: conteúdo sempre visível no fim do cartão
+export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, aoAbrir }) {
   const [aberto, setAberto] = useState(false)
 
   return (
     <li className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
       <button
         type="button"
-        onClick={() => setAberto((a) => !a)}
-        aria-expanded={aberto}
+        onClick={aoAbrir ?? (() => setAberto((a) => !a))}
+        aria-expanded={aoAbrir ? undefined : aberto}
         className="flex w-full items-center gap-3 p-3 text-left"
       >
         <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-lg font-bold text-emerald-400">
@@ -54,18 +28,19 @@ export default function JogadorCard({ jogador, detalhes = [], acao }) {
               </span>
             ))}
           </span>
+          {etiqueta && (
+            <span className="mt-1 inline-block rounded bg-sky-950 px-2 py-0.5 text-xs font-medium text-sky-300">{etiqueta}</span>
+          )}
         </span>
-        <span aria-hidden="true" className="text-slate-500">{aberto ? '▲' : '▼'}</span>
+        <span aria-hidden="true" className="text-slate-500">{aoAbrir ? '›' : aberto ? '▲' : '▼'}</span>
       </button>
 
       {aberto && (
-        <div className="space-y-2 border-t border-slate-800 p-3">
-          {atributos.map(([campo, rotulo]) => (
-            <Barra key={campo} rotulo={rotulo} valor={jogador[campo]} />
-          ))}
-          {acao}
+        <div className="border-t border-slate-800 p-3">
+          <Atributos jogador={jogador} />
         </div>
       )}
+      {rodape && <div className="border-t border-slate-800 p-3">{rodape}</div>}
     </li>
   )
 }

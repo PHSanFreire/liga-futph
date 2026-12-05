@@ -1,102 +1,96 @@
 import { useCallback, useState } from 'react'
+import Abas from '../components/Abas.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
+import FichaJogador from '../components/FichaJogador.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
+import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
+import { buscarClubes, buscarParametros, exigir } from '../lib/dados.js'
 import { moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
 const ordemPosicoes = ['GK', 'RB', 'CB', 'LB', 'CDM', 'CM', 'CAM', 'RM', 'LM', 'RW', 'LW', 'ST']
 
-const buscarLivres = () =>
-  supabase.from('agentes_livres').select('*').order('nota', { ascending: false }).order('nome')
-
 // Ignora acentos e maiúsculas: "joao" encontra "João"
 const normalizar = (texto) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
 const campo = 'rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base outline-none focus:border-emerald-400'
-
-function BotaoProposta() {
-  return (
-    <button type="button" disabled className="mt-2 w-full cursor-not-allowed rounded-lg bg-slate-800 py-2.5 text-sm font-medium text-slate-500">
-      Fazer proposta (em breve)
-    </button>
-  )
-}
-
-function Lista({ consulta, busca, posicao }) {
-  const { dados, erro, carregando, recarregar } = useConsulta(consulta)
-
-  if (carregando) return <Carregando />
-  if (erro) return <Erro erro={erro} aoTentar={recarregar} />
-
-  const termo = normalizar(busca.trim())
-  const jogadores = dados.filter(
-    (j) => (!posicao || j.posicao === posicao) && (!termo || normalizar(j.nome).includes(termo)),
-  )
-
-  if (!jogadores.length) {
-    return <Vazio>{dados.length ? 'Nenhum jogador encontrado com esse filtro.' : 'Nenhum jogador disponível no momento.'}</Vazio>
-  }
-
-  return (
-    <ul className="space-y-2">
-      {jogadores.map((j) => (
-        <JogadorCard
-          key={j.id}
-          jogador={j}
-          detalhes={[
-            ...(j.clube ? [['Clube', j.clube]] : []),
-            ['Idade', j.idade ?? '—'],
-            ['Valor', moeda(j.valor)],
-          ]}
-          acao={<BotaoProposta />}
-        />
-      ))}
-    </ul>
-  )
-}
 
 export default function Mercado() {
   const { usuario } = useAuth()
   const [aba, setAba] = useState('livres')
   const [busca, setBusca] = useState('')
   const [posicao, setPosicao] = useState('')
+  const [selecionado, setSelecionado] = useState(null)
+  const fechar = useCallback(() => setSelecionado(null), [])
 
-  // Jogadores contratados por clubes que não são do usuário logado
-  const buscarElencos = useCallback(async () => {
-    const [clubes, elenco] = await Promise.all([
-      supabase.from('clubes').select('id, nome, dono_id'),
-      supabase.from('elenco_atual').select('*').order('nota', { ascending: false }).order('nome'),
+  const buscar = useCallback(async () => {
+    const [{ clubes, porId, meuClube }, parametros, ligas, livres, elencos] = await Promise.all([
+      buscarClubes(usuario.id),
+      buscarParametros(),
+      supabase.from('ligas_reais').select('id, mercado_aberto').then(exigir),
+      supabase.from('agentes_livres').select('*').order('nota', { ascending: false }).order('nome').then(exigir),
+      supabase.from('elenco_atual').select('*').order('nota', { ascending: false }).order('nome').then(exigir),
     ])
-    const error = clubes.error ?? elenco.error
-    if (error) return { data: null, error }
 
-    const outros = new Map(clubes.data.filter((c) => c.dono_id !== usuario.id).map((c) => [c.id, c.nome]))
-    const data = elenco.data.filter((j) => outros.has(j.clube_id)).map((j) => ({ ...j, clube: outros.get(j.clube_id) }))
-    return { data, error: null }
+    // Com clube: só os outros clubes da minha liga. Sem clube: todos, só para olhar.
+    const visiveis = new Set(
+      clubes
+        .filter((c) => !meuClube || (c.id !== meuClube.id && c.liga_real_id === meuClube.liga_real_id))
+        .map((c) => c.id),
+    )
+
+    return {
+      data: {
+        porId,
+        meuClube,
+        parametros,
+        livres,
+        elencos: elencos.filter((j) => visiveis.has(j.clube_id)),
+        emprestados: elencos.filter((j) => j.clube_id === meuClube?.id && j.contrato_tipo === 'emprestimo').length,
+        mercadoAberto: Boolean(ligas.find((l) => l.id === meuClube?.liga_real_id)?.mercado_aberto),
+      },
+    }
   }, [usuario.id])
+
+  const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
+
+  if (carregando) return <Carregando />
+  if (erro) return <Erro erro={erro} aoTentar={recarregar} />
+
+  const { porId, meuClube, parametros, mercadoAberto, emprestados } = dados
+  const lista = dados[aba]
+  const termo = normalizar(busca.trim())
+  const jogadores = lista.filter((j) => (!posicao || j.posicao === posicao) && (!termo || normalizar(j.nome).includes(termo)))
+  // Procura pelo id para a ficha mostrar sempre os dados mais recentes
+  const jogador = atualizando ? null : lista.find((j) => j.id === selecionado)
+
+  function concluir() {
+    fechar()
+    recarregar()
+  }
 
   return (
     <section>
       <h2 className="mb-3 text-xl font-semibold">Mercado</h2>
 
-      <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-900 p-1">
-        {[
+      {!meuClube && <SemClube />}
+      {meuClube && (
+        <p className="mb-3 text-sm text-slate-400">
+          Saldo <span className="font-semibold text-emerald-400">{moeda(meuClube.saldo)}</span>
+          {!mercadoAberto && <span className="text-amber-300"> · Mercado fechado</span>}
+        </p>
+      )}
+
+      <Abas
+        opcoes={[
           ['livres', 'Agentes livres'],
           ['elencos', 'Elencos'],
-        ].map(([chave, rotulo]) => (
-          <button
-            key={chave}
-            type="button"
-            onClick={() => setAba(chave)}
-            aria-pressed={aba === chave}
-            className={`rounded-lg py-2 text-sm font-medium ${aba === chave ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'}`}
-          >
-            {rotulo}
-          </button>
-        ))}
-      </div>
+        ]}
+        ativa={aba}
+        aoMudar={setAba}
+      />
 
       <div className="mb-3 flex gap-2">
         <input
@@ -115,7 +109,39 @@ export default function Mercado() {
         </select>
       </div>
 
-      <Lista key={aba} consulta={aba === 'livres' ? buscarLivres : buscarElencos} busca={busca} posicao={posicao} />
+      {jogadores.length === 0 ? (
+        <Vazio>{lista.length ? 'Nenhum jogador encontrado com esse filtro.' : 'Nenhum jogador disponível no momento.'}</Vazio>
+      ) : (
+        <ul className="space-y-2">
+          {jogadores.map((j) => (
+            <JogadorCard
+              key={j.id}
+              jogador={j}
+              aoAbrir={() => setSelecionado(j.id)}
+              detalhes={[
+                ...(j.clube_id ? [['Clube', porId.get(j.clube_id)?.nome ?? '—']] : []),
+                ['Idade', j.idade ?? '—'],
+                ['Valor', moeda(j.valor)],
+              ]}
+              etiqueta={j.contrato_tipo === 'emprestimo' ? 'Emprestado' : null}
+            />
+          ))}
+        </ul>
+      )}
+
+      {jogador && (
+        <FichaJogador
+          key={jogador.id}
+          jogador={jogador}
+          clube={porId.get(jogador.clube_id)}
+          meuClube={meuClube}
+          mercadoAberto={mercadoAberto}
+          parametros={parametros}
+          emprestados={emprestados}
+          aoFechar={fechar}
+          aoConcluir={concluir}
+        />
+      )}
     </section>
   )
 }
