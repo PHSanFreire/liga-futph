@@ -3,7 +3,7 @@ import { useToast } from '../contexts/toast.js'
 import { comCache, limparCache } from '../lib/cache.js'
 import { exigir } from '../lib/dados.js'
 import { traduzirErro } from '../lib/erros.js'
-import { dataHora, moeda, rotuloLancamento } from '../lib/formato.js'
+import { data, moeda, nomeMes, rotuloLancamento } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
@@ -32,6 +32,58 @@ function Valor({ valor }) {
 
 const lista = 'divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900'
 
+function Quadro({ rotulo, valor }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900 p-3">
+      <span className="text-xs text-slate-400">{rotulo}</span>
+      <Valor valor={valor} />
+    </div>
+  )
+}
+
+// porMes: [{ mes: 'AAAA-MM', tipo, total }] no calendário da liga
+function MesDaLiga({ porMes }) {
+  const [escolhido, setEscolhido] = useState(null)
+  const meses = [...new Set(porMes.map((l) => l.mes))].sort().reverse()
+  if (meses.length === 0) return null
+
+  const mes = meses.includes(escolhido) ? escolhido : meses[0]
+  const linhas = porMes.filter((l) => l.mes === mes).sort((a, b) => Math.abs(b.total) - Math.abs(a.total))
+  // Soma em centavos para não acumular erro de decimal
+  const somar = (filtro) => linhas.reduce((soma, l) => (filtro(Number(l.total)) ? soma + Math.round(Number(l.total) * 100) : soma), 0) / 100
+
+  return (
+    <>
+      <h3 className="mt-5 mb-2 font-semibold">Mês da liga</h3>
+      <select
+        value={mes}
+        onChange={(e) => setEscolhido(e.target.value)}
+        aria-label="Mês da liga"
+        className="mb-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base"
+      >
+        {meses.map((m) => (
+          <option key={m} value={m}>{nomeMes(m)}</option>
+        ))}
+      </select>
+
+      <div className="space-y-2">
+        <Quadro rotulo="Receitas" valor={somar((v) => v > 0)} />
+        <Quadro rotulo="Despesas" valor={somar((v) => v < 0)} />
+        <Quadro rotulo="Resultado do mês" valor={somar(() => true)} />
+      </div>
+
+      <ul className={`mt-2 ${lista}`}>
+        {linhas.map((l) => (
+          <li key={l.tipo} className="flex items-center justify-between gap-3 p-3">
+            <span className="min-w-0 text-sm break-words">{rotuloLancamento(l.tipo)}</span>
+            <Valor valor={l.total} />
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
 export default function FinancasClube({ clubeId }) {
   const avisar = useToast()
   // Abrir a aba sempre descarta o que estava guardado
@@ -51,7 +103,7 @@ export default function FinancasClube({ clubeId }) {
     return <Erro erro={erro} aoTentar={recarregar} />
   }
 
-  const { saldo, por_tipo: porTipo, extrato } = ampliado?.dados ?? dados
+  const { saldo, por_tipo: porTipo, por_mes: porMes, extrato } = ampliado?.dados ?? dados
   const limite = ampliado?.limite ?? LIMITES[0]
   const proximo = LIMITES.find((l) => l > limite)
 
@@ -73,7 +125,9 @@ export default function FinancasClube({ clubeId }) {
         <p className={`mt-1 text-3xl font-bold break-words ${Number(saldo) < 0 ? 'text-red-400' : 'text-emerald-400'}`}>{moeda(saldo)}</p>
       </div>
 
-      <h3 className="mt-5 mb-2 font-semibold">Resumo por fonte</h3>
+      <MesDaLiga porMes={porMes ?? []} />
+
+      <h3 className="mt-5 mb-2 font-semibold">Resumo por fonte (desde o início)</h3>
       {porTipo.length === 0 ? (
         <Vazio>Nenhum lançamento ainda.</Vazio>
       ) : (
@@ -101,7 +155,7 @@ export default function FinancasClube({ clubeId }) {
                 <div className="min-w-0">
                   <p className="text-sm font-medium break-words">{rotuloLancamento(l.tipo)}</p>
                   {l.descricao && <p className="text-xs break-words text-slate-400">{l.descricao}</p>}
-                  <p className="text-xs text-slate-500">{dataHora(l.criado_em)}</p>
+                  <p className="text-xs text-slate-500">{data(l.data_liga)}</p>
                 </div>
                 <Valor valor={l.valor} />
               </li>

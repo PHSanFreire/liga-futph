@@ -34,12 +34,6 @@ export function rotuloLancamento(tipo) {
   return rotulosLancamento[tipo] ?? tipo
 }
 
-// Data e hora completas do banco -> "dd/mm/aaaa hh:mm" no fuso do aparelho
-export function dataHora(instante) {
-  if (!instante) return '—'
-  return new Date(instante).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', '')
-}
-
 // "2026-12-31" -> "31/12/2026" (sem passar por Date, para não mudar o dia pelo fuso)
 export function data(iso) {
   if (!iso) return '—'
@@ -107,6 +101,14 @@ export function textoProtecao(protegidoAte, hoje) {
 // Dias entre duas datas "aaaa-mm-dd" (Date.parse trata as duas como UTC)
 export function diasEntre(de, ate) {
   return Math.round((Date.parse(ate) - Date.parse(de)) / 86400000)
+}
+
+const formatoMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+// "2026-08" -> "Agosto de 2026"
+export function nomeMes(mes) {
+  const texto = formatoMes.format(new Date(`${mes}-01T00:00:00Z`))
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
 }
 
 export function somarDias(iso, dias) {
