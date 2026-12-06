@@ -58,13 +58,13 @@ function MeuTime({ clubeId, escalacao }) {
     async () => ({ data: await buscarDisponibilidade(escalacao.titulares.map((t) => t.jogador_id)) }),
     [escalacao],
   )
-  const disponibilidade = useConsulta(buscar)
+  const disponibilidade = useConsulta(buscar, { manter: true })
   const fora = disponibilidade.dados?.fora ?? new Map()
 
   return (
     <>
       <TrocasAutomaticas key={clubeId} clubeId={clubeId} versao={escalacao} />
-      {disponibilidade.erro && (
+      {disponibilidade.erro && !disponibilidade.dados && (
         <p className="mb-3 rounded-xl border border-amber-800 bg-amber-950/50 p-3 text-xs text-amber-300">
           Não foi possível carregar lesões e suspensões.
         </p>
@@ -131,7 +131,8 @@ export default function Liga() {
     return { data: { porId, meuClube, temporadas, escalacao } }
   }, [usuario.id])
 
-  const base = useConsulta(buscarBase)
+  // Uma atualização automática que falhe não derruba a tela: ficam os dados anteriores
+  const base = useConsulta(buscarBase, { manter: true })
   // Separada da base: se falhar, "Meu time" e "Notícias" continuam funcionando
   const divisoes = useConsulta(buscarDivisoes)
   const { temporada, escolher: escolherTemporada } = useTemporada(base.dados?.temporadas)
@@ -220,7 +221,7 @@ export default function Liga() {
   }, [encerrada, recarregar])
 
   if (base.carregando) return <Carregando />
-  if (base.erro) return <Erro erro={base.erro} aoTentar={recarregar} />
+  if (base.erro && !base.dados) return <Erro erro={base.erro} aoTentar={recarregar} />
 
   const { porId, meuClube, temporadas, escalacao } = base.dados
   const chave = `${temporadaId}-${nivel}-${grupo}`

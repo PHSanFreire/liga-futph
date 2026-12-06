@@ -45,16 +45,11 @@ async function buscarTrocas(clubeId) {
 
 // versao: muda quando a tela recarrega a escalação, para buscar as trocas de novo
 export default function TrocasAutomaticas({ clubeId, versao }) {
-  const buscar = useCallback(async () => ({ data: await buscarTrocas(clubeId) }), [clubeId])
-  const { dados, recarregar } = useConsulta(buscar)
+  // "versao" entra só para refazer a busca; a lista antiga fica até chegar a nova
+  const buscar = useCallback(async () => ({ data: await buscarTrocas(clubeId), versao }), [clubeId, versao])
+  const { dados } = useConsulta(buscar, { manter: true })
   // Lido só ao abrir a tela: o selo "Nova" continua durante toda esta visita
   const [vista] = useState(() => lerVista(clubeId))
-
-  // Recarrega mantendo a lista na tela, sem piscar
-  useEffect(() => {
-    const timer = setTimeout(recarregar, 0)
-    return () => clearTimeout(timer)
-  }, [versao, recarregar])
 
   const maisRecente = dados?.[0]?.id
   useEffect(() => {
