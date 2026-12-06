@@ -3,6 +3,7 @@ import Layout from './components/Layout.jsx'
 import RotaProtegida from './components/RotaProtegida.jsx'
 import Admin from './pages/Admin.jsx'
 import Carteira from './pages/Carteira.jsx'
+import Jogadores from './pages/Jogadores.jsx'
 import Clube from './pages/Clube.jsx'
 import Clubes from './pages/Clubes.jsx'
 import EscolherClube from './pages/EscolherClube.jsx'
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="/mercado" element={<Mercado />} />
           <Route path="/propostas" element={<Propostas />} />
           <Route path="/carteira" element={<Carteira />} />
+          <Route path="/jogadores" element={<Jogadores />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -16,6 +16,7 @@ const abas = [
   { para: '/mercado', rotulo: 'Mercado', icone: '🔁' },
   { para: '/propostas', rotulo: 'Propostas', icone: '📨' },
   { para: '/carteira', rotulo: 'Carteira', icone: '💰' },
+  { para: '/jogadores', rotulo: 'Jogadores', icone: '🔎' },
 ]
 
 // Telas estreitas: 4 itens principais + "Mais" (o resto vai na folha)
