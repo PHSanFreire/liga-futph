@@ -11,6 +11,7 @@ const colunasDaCopa = 'id, temporada_id, codigo, nome, etapa_atual, etapas, qual
 const rotulos = {
   grupos: 'Fase de grupos',
   previa: 'Fase prévia',
+  r256: 'Fase de abertura',
   r128: 'Primeira fase',
   r64: 'Segunda fase',
   r32: 'Terceira fase',

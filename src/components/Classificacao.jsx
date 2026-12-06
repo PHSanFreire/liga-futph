@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import CartaoPartida from './CartaoPartida.jsx'
 import { Vazio } from './Estado.jsx'
 import Resultado from './Resultado.jsx'
@@ -90,7 +91,7 @@ export default function Classificacao({ encerrada, divisao, inscritos, linhas, p
                       {encerrada && l.pos === 1 && (
                         <span role="img" aria-label="Campeão" className="shrink-0">👑</span>
                       )}
-                      <span className="truncate">{l.nome}</span>
+                      <Link to={`/clubes/${l.clube_id}`} className="truncate">{l.nome}</Link>
                       {encerrada && <Resultado resultado={l.resultado} />}
                     </span>
                   </td>

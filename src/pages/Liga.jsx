@@ -5,6 +5,7 @@ import Artilharia from '../components/Artilharia.jsx'
 import Campeoes from '../components/Campeoes.jsx'
 import Classificacao from '../components/Classificacao.jsx'
 import Copa from '../components/Copa.jsx'
+import Desfalques from '../components/Desfalques.jsx'
 import { SeloFora } from '../components/Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import JogosRodadas from '../components/JogosRodadas.jsx'
@@ -298,6 +299,7 @@ export default function Liga() {
           ['tabela', 'Tabela'],
           ['jogos', 'Jogos'],
           ['artilharia', 'Artilharia'],
+          ['desfalques', 'Desfalques'],
           ['campeoes', 'Campeões'],
           ['time', 'Meu time'],
           ['noticias', 'Notícias'],
@@ -313,6 +315,7 @@ export default function Liga() {
           {conteudoCompeticao()}
         </>
       )}
+      {aba === 'desfalques' && <Desfalques clubes={porId} versao={base.dados} meuClubeId={meuClube?.id} />}
       {aba === 'campeoes' && <Campeoes nomes={porId} meuClubeId={meuClube?.id} />}
       {aba === 'noticias' && <Noticias />}
       {aba === 'time' && (escalacao ? <MeuTime clubeId={meuClube.id} escalacao={escalacao} /> : <SemClube />)}

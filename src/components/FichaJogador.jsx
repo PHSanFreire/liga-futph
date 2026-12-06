@@ -9,6 +9,7 @@ import Atributos from './Atributos.jsx'
 import CarreiraJogador from './CarreiraJogador.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
+import NegociacaoLivre from './NegociacaoLivre.jsx'
 
 const botao = 'w-full rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40'
 
@@ -92,29 +93,6 @@ function CamposContrato({ contrato, rotuloSalario = 'Salário oferecido /mês' }
         step={1}
       />
     </>
-  )
-}
-
-function FormContratar({ jogador, piso, meuClube, acao, aoConcluir }) {
-  const contrato = useContrato(piso)
-
-  function enviar(e) {
-    e.preventDefault()
-    acao.executar(
-      'fazer_proposta',
-      { p_jogador: jogador.id, p_clube_destino: meuClube.id, p_valor: 0, ...contrato.valores },
-      `${jogador.nome} contratado!`,
-      aoConcluir,
-    )
-  }
-
-  return (
-    <form onSubmit={enviar} className="space-y-3">
-      <CamposContrato contrato={contrato} rotuloSalario={AVISO_SALARIO} />
-      <button type="submit" disabled={acao.ocupado} className={botao}>
-        {acao.ocupado ? 'Aguarde…' : 'Contratar'}
-      </button>
-    </form>
   )
 }
 
@@ -258,8 +236,7 @@ const opcoes = [
 ]
 
 // Busca o piso salarial antes de montar os formulários
-function Acoes({ jogador, meuClube, parametros, emprestados, aoConcluir }) {
-  const livre = !jogador.clube_id
+function AcoesComClube({ jogador, meuClube, parametros, emprestados, aoConcluir }) {
   const [opcao, setOpcao] = useState('proposta')
   const acao = useAcao()
   const buscarPiso = useCallback(() => supabase.rpc('piso_salarial', { p_jogador: jogador.id }), [jogador.id])
@@ -269,8 +246,6 @@ function Acoes({ jogador, meuClube, parametros, emprestados, aoConcluir }) {
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
   const comum = { jogador, meuClube, acao, aoConcluir, piso: Number(piso), pct: parametros.taxa_transferencia_pct }
-
-  if (livre) return <FormContratar {...comum} />
 
   return (
     <div>
@@ -295,6 +270,11 @@ function Acoes({ jogador, meuClube, parametros, emprestados, aoConcluir }) {
       {opcao === 'emprestimo' && <FormEmprestimo {...comum} maxEmprestimos={parametros.max_emprestimos} emprestados={emprestados} />}
     </div>
   )
+}
+
+// Agente livre negocia salário e luvas; quem tem clube segue por proposta, multa ou empréstimo
+function Acoes(props) {
+  return props.jogador.clube_id ? <AcoesComClube {...props} /> : <NegociacaoLivre {...props} />
 }
 
 export default function FichaJogador({ jogador, clube, meuClube, mercadoAberto, parametros, emprestados, aoFechar, aoConcluir }) {

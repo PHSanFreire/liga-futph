@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
 import ArtilheirosClube from '../components/ArtilheirosClube.jsx'
 import CompeticoesClube from '../components/CompeticoesClube.jsx'
+import { Situacao } from '../components/Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import FinancasClube from '../components/FinancasClube.jsx'
 import HistoricoClube from '../components/HistoricoClube.jsx'
@@ -14,6 +15,7 @@ import { useLiga } from '../contexts/liga.js'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import { useNomesLigas } from '../hooks/useNomesLigas.js'
 import { buscarCopasDoClube, comRotuloDeCopa } from '../lib/copas.js'
+import { buscarDisponibilidade } from '../lib/disponibilidade.js'
 import { AVISO_SALARIO, moeda, textoContrato, textoRetorno } from '../lib/formato.js'
 import { buscarArtilhariaDoClube } from '../lib/gols.js'
 import { buscarResultados, dataHoraJogo, ultimosResultados } from '../lib/partidas.js'
@@ -34,8 +36,11 @@ export default function Clube() {
       buscarResultados(Number(id) || -1).then(comRotuloDeCopa),
       supabase.from('clubes').select('id, nome'),
     ])
+    // Se a leitura de lesões falhar, o resto da página continua funcionando
+    const disponibilidade = await buscarDisponibilidade((elenco.data ?? []).map((j) => j.id)).catch(() => null)
     return {
       data: {
+        disponibilidade,
         clube: clube.data,
         elenco: elenco.data,
         resultados: ultimosResultados(partidas, Number(id)),
@@ -63,7 +68,10 @@ export default function Clube() {
   else if (erro) conteudo = <Erro erro={erro} aoTentar={recarregar} />
   else if (!dados.clube) conteudo = <Vazio>Clube não encontrado.</Vazio>
   else {
-    const { clube, elenco, resultados, nomes } = dados
+    const { clube, elenco, resultados, nomes, disponibilidade } = dados
+    const fora = [...(disponibilidade?.fora.values() ?? [])]
+    const lesionados = fora.filter((i) => i.motivo === 'lesao').length
+    const suspensos = fora.length - lesionados
     // Só decide o que aparece; quem barra de verdade é a função financas_clube no banco
     const podeVerFinancas = clube.dono_id === usuario.id || admin
     const naFinancas = podeVerFinancas && aba === 'financas'
@@ -76,6 +84,18 @@ export default function Clube() {
             Saldo <span className="font-semibold text-emerald-400">{moeda(clube.saldo)}</span> · Rating{' '}
             <span className="font-semibold text-slate-100">{clube.rating}</span>
           </p>
+          {disponibilidade ? (
+            <p className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
+              <span className="rounded bg-red-950 px-2 py-0.5 text-red-300">
+                {lesionados} {lesionados === 1 ? 'lesionado' : 'lesionados'}
+              </span>
+              <span className="rounded bg-amber-950 px-2 py-0.5 text-amber-300">
+                {suspensos} {suspensos === 1 ? 'suspenso' : 'suspensos'}
+              </span>
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-amber-300">Não foi possível carregar lesões e suspensões.</p>
+          )}
         </div>
 
         {podeVerFinancas && (
@@ -132,6 +152,12 @@ export default function Clube() {
                   <JogadorCard
                     key={jogador.id}
                     jogador={jogador}
+                    fora={disponibilidade?.fora.has(jogador.id)}
+                    situacao={
+                      disponibilidade && (
+                        <Situacao indisponivel={disponibilidade.fora.get(jogador.id)} cartoes={disponibilidade.cartoes.get(jogador.id)} />
+                      )
+                    }
                     detalhes={[
                       ...numeros(jogador.id),
                       jogador.contrato_tipo === 'emprestimo'
