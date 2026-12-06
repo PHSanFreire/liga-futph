@@ -42,20 +42,20 @@ function BarraInferior({ itens }) {
   return (
     <>
       {aberta && (
-        <div className="fixed inset-0 z-20 sm:hidden">
+        <div className="fixed inset-0 z-40 sm:hidden">
           <button type="button" aria-label="Fechar menu" onClick={() => setAberta(false)} className="absolute inset-0 bg-black/60" />
           <div
             role="dialog"
             aria-label="Mais telas"
-            className="absolute inset-x-0 bottom-0 mx-auto max-w-lg rounded-t-2xl border-t border-slate-700 bg-slate-900 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[70vh] max-w-lg flex-col rounded-t-2xl border-t border-slate-700 bg-slate-900 px-3 pt-3"
           >
-            <div className="mb-1 flex items-center justify-between px-2">
+            <div className="mb-1 flex shrink-0 items-center justify-between px-2">
               <h2 className="font-semibold">Mais</h2>
               <button type="button" aria-label="Fechar" onClick={() => setAberta(false)} className="size-12 text-xl text-slate-400">
                 ✕
               </button>
             </div>
-            <ul>
+            <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
               {extras.map((aba) => (
                 <li key={aba.para}>
                   <NavLink
