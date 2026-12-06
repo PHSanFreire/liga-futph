@@ -12,6 +12,7 @@ import Noticias from '../components/Noticias.jsx'
 import SeletorCompeticao from '../components/SeletorCompeticao.jsx'
 import SeletorTemporada from '../components/SeletorTemporada.jsx'
 import SemClube from '../components/SemClube.jsx'
+import TrocasAutomaticas from '../components/TrocasAutomaticas.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useCompeticao } from '../hooks/useCompeticao.js'
 import { useNomesLigas } from '../hooks/useNomesLigas.js'
@@ -52,7 +53,7 @@ async function buscarEscalacao(clubeId) {
   }
 }
 
-function MeuTime({ escalacao }) {
+function MeuTime({ clubeId, escalacao }) {
   const buscar = useCallback(
     async () => ({ data: await buscarDisponibilidade(escalacao.titulares.map((t) => t.jogador_id)) }),
     [escalacao],
@@ -62,6 +63,7 @@ function MeuTime({ escalacao }) {
 
   return (
     <>
+      <TrocasAutomaticas key={clubeId} clubeId={clubeId} versao={escalacao} />
       {disponibilidade.erro && (
         <p className="mb-3 rounded-xl border border-amber-800 bg-amber-950/50 p-3 text-xs text-amber-300">
           Não foi possível carregar lesões e suspensões.
@@ -312,7 +314,7 @@ export default function Liga() {
       )}
       {aba === 'campeoes' && <Campeoes nomes={porId} meuClubeId={meuClube?.id} />}
       {aba === 'noticias' && <Noticias />}
-      {aba === 'time' && (escalacao ? <MeuTime escalacao={escalacao} /> : <SemClube />)}
+      {aba === 'time' && (escalacao ? <MeuTime clubeId={meuClube.id} escalacao={escalacao} /> : <SemClube />)}
     </section>
   )
 }
