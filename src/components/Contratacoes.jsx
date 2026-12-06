@@ -5,6 +5,7 @@ import { moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
+import SectionTitle from '../components/ui/SectionTitle.jsx'
 
 const LIMITE_LIGA = 1000 // aba da Liga: carrega tudo e filtra no aparelho
 const LIMITE_CLUBE = 5 // retrato do clube
@@ -230,7 +231,7 @@ export function ContratacoesClube({ clubeId }) {
 
   return (
     <>
-      <h3 className="mt-5 mb-2 font-semibold">Contratações recentes</h3>
+      <SectionTitle>Contratações recentes</SectionTitle>
       {carregando ? (
         <Carregando />
       ) : !dados ? (

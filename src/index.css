@@ -1,9 +1,97 @@
 @import "tailwindcss";
 
+/* Fontes: Rajdhani para títulos e números, Inter no corpo */
+@import "@fontsource/rajdhani/500.css";
+@import "@fontsource/rajdhani/600.css";
+@import "@fontsource/rajdhani/700.css";
+@import "@fontsource-variable/inter";
+
+/*
+  Tema gamer. As telas antigas usam as cores slate/emerald/sky do Tailwind;
+  redefini-las aqui troca o visual de tudo de uma vez, sem mexer nas telas.
+  slate-950 fundo · 900 superfície · 800 e 700 bordas/relevos translúcidos
+  slate-100..500 texto (500/400 = muted) · emerald = verde neon · sky = ciano
+*/
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Rajdhani", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-slate-950: #05060f;
+  --color-slate-900: #0b0f1d;
+  --color-slate-800: rgb(127 139 176 / 0.16);
+  --color-slate-700: rgb(127 139 176 / 0.3);
+  --color-slate-600: rgb(127 139 176 / 0.45);
+  --color-slate-500: #6b7699;
+  --color-slate-400: #7f8bb0;
+  --color-slate-300: #aab4d6;
+  --color-slate-200: #cdd6f4;
+  --color-slate-100: #e6ecff;
+
+  --color-emerald-300: #5cf0b4;
+  --color-emerald-400: #00e08a;
+  --color-emerald-500: #00e08a;
+  --color-emerald-950: #032a1d;
+
+  --color-sky-300: #67e8f9;
+  --color-sky-400: #22d3ee;
+  --color-sky-500: #22d3ee;
+  --color-sky-950: #082f3d;
+
+  --color-superficie-2: #11172a;
+  --color-ouro: #fbbf24;
+
+  --shadow-glow: 0 0 0 1px rgb(0 224 138 / 0.5), 0 0 18px rgb(0 224 138 / 0.28);
+  --shadow-glow-suave: 0 0 14px rgb(0 224 138 / 0.22);
+}
+
 :root {
   color-scheme: dark;
+  /* Altura do cabeçalho fixo; o Layout atualiza. Serve para cabeçalhos de tabela grudarem abaixo dele */
+  --topo: 0px;
 }
 
 body {
   @apply bg-slate-950 text-slate-100 antialiased;
+  font-family: var(--font-sans);
+  background-image:
+    radial-gradient(60rem 30rem at 85% -10%, rgb(0 224 138 / 0.07), transparent 60%),
+    radial-gradient(50rem 28rem at -10% 0%, rgb(34 211 238 / 0.06), transparent 60%);
+  background-attachment: fixed;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+.tabular-nums,
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Números grandes e títulos curtos */
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Foco visível para quem navega pelo teclado */
+:focus-visible {
+  outline: 2px solid var(--color-emerald-400);
+  outline-offset: 2px;
+}
+
+/* Quem pediu menos movimento: sem transições nem animações (o spinner só fica mais lento) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-spin {
+    animation-duration: 2s !important;
+    animation-iteration-count: infinite !important;
+  }
 }

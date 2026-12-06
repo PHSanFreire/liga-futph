@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import Resultado from './Resultado.jsx'
+import SectionTitle from '../components/ui/SectionTitle.jsx'
 
 const caixa = 'rounded-xl border border-slate-800 bg-slate-900 p-3'
 
@@ -102,9 +103,9 @@ export default function HistoricoClube({ clubeId, copas }) {
 
   return (
     <>
-      <h3 className="mt-5 mb-2 font-semibold">Títulos ({total})</h3>
+      <SectionTitle>Títulos ({total})</SectionTitle>
       <Titulos clubeId={clubeId} titulos={dados.titulos} copas={copas} nomeLiga={nomeLiga} />
-      <h3 className="mt-5 mb-2 font-semibold">Histórico por temporada</h3>
+      <SectionTitle>Histórico por temporada</SectionTitle>
       <Historico linhas={dados.linhas} temporadas={dados.temporadas} nomeLiga={nomeLiga} />
     </>
   )

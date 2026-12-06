@@ -1,4 +1,5 @@
 import { traduzirErro } from '../lib/erros.js'
+import EmptyState from './ui/EmptyState.jsx'
 
 export function Carregando({ texto = 'Carregando…' }) {
   return (
@@ -24,5 +25,5 @@ export function Erro({ erro, aoTentar }) {
 }
 
 export function Vazio({ children }) {
-  return <p className="py-12 text-center text-sm text-slate-500">{children}</p>
+  return <EmptyState>{children}</EmptyState>
 }

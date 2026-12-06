@@ -1,4 +1,5 @@
 import { textoAmarelos, textoFora, textoGravidade } from '../lib/disponibilidade.js'
+import SectionTitle from '../components/ui/SectionTitle.jsx'
 
 export function SeloFora({ indisponivel }) {
   const cor = indisponivel.motivo === 'lesao' ? 'bg-red-950 text-red-300' : 'bg-amber-950 text-amber-300'
@@ -25,7 +26,7 @@ export function Enfermaria({ jogadores, fora }) {
 
   return (
     <>
-      <h3 className="mt-5 mb-2 font-semibold">Enfermaria ({lista.length})</h3>
+      <SectionTitle>Enfermaria ({lista.length})</SectionTitle>
       {lista.length === 0 ? (
         <p className="rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm text-slate-500">Todo o elenco está disponível.</p>
       ) : (

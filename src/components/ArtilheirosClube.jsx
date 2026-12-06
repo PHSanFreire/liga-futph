@@ -1,4 +1,5 @@
 import { Carregando, Erro } from './Estado.jsx'
+import SectionTitle from '../components/ui/SectionTitle.jsx'
 
 // consulta: resultado do useConsulta com a artilharia do clube (a mesma usada no elenco)
 export default function ArtilheirosClube({ consulta }) {
@@ -29,7 +30,7 @@ export default function ArtilheirosClube({ consulta }) {
 
   return (
     <>
-      <h3 className="mt-5 mb-2 font-semibold">Artilheiros do clube na temporada</h3>
+      <SectionTitle>Artilheiros do clube na temporada</SectionTitle>
       {conteudo}
       <p className="mt-1 text-xs text-slate-500">Conta só a fase de grupos.</p>
     </>

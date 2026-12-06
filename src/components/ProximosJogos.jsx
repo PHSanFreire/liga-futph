@@ -5,6 +5,7 @@ import { buscarProximos } from '../lib/partidas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro } from './Estado.jsx'
 import PartidasPorDia from './PartidasPorDia.jsx'
+import SectionTitle from '../components/ui/SectionTitle.jsx'
 
 const caixa = 'rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm text-slate-500'
 
@@ -26,7 +27,7 @@ export default function ProximosJogos({ clubeId, nomes }) {
 
   return (
     <>
-      <h3 className="mt-5 mb-2 font-semibold">Próximos jogos</h3>
+      <SectionTitle>Próximos jogos</SectionTitle>
       {conteudo}
     </>
   )

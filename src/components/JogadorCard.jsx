@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Atributos from './Atributos.jsx'
+import NotaBadge from './ui/NotaBadge.jsx'
 
 // detalhes: lista de [rótulo, valor] abaixo do nome
 // aoAbrir: se informado, o toque abre a ficha em vez de expandir os atributos
@@ -9,16 +10,14 @@ export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, 
   const [aberto, setAberto] = useState(false)
 
   return (
-    <li className={`overflow-hidden rounded-xl border bg-slate-900 ${fora ? 'border-red-800' : 'border-slate-800'}`}>
+    <li className={`overflow-hidden rounded-xl border bg-slate-900 transition-[border-color,box-shadow] duration-200 ${fora ? 'border-red-800' : 'border-slate-800 hover:border-emerald-400/50 hover:shadow-glow-suave'}`}>
       <button
         type="button"
         onClick={aoAbrir ?? (() => setAberto((a) => !a))}
         aria-expanded={aoAbrir ? undefined : aberto}
         className="flex w-full items-center gap-3 p-3 text-left"
       >
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-lg font-bold text-emerald-400">
-          {jogador.nota ?? '—'}
-        </span>
+        <NotaBadge nota={jogador.nota} />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{jogador.nome}</span>
           <span className="flex flex-wrap gap-x-3 text-xs text-slate-400">

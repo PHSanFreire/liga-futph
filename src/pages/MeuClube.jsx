@@ -13,6 +13,9 @@ import { buscarDisponibilidade } from '../lib/disponibilidade.js'
 import { AVISO_SALARIO, diasEntre, estaProtegido, formatarPrazo, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import Card from '../components/ui/Card.jsx'
+import SectionTitle from '../components/ui/SectionTitle.jsx'
+import Stat from '../components/ui/Stat.jsx'
 
 // Jogadores do meu clube que estão emprestados a outros
 async function buscarCedidos(clubeId) {
@@ -120,15 +123,17 @@ export default function MeuClube() {
   }
 
   return (
-    <section>
-      <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-        <h2 className="text-xl font-semibold">{meuClube.nome}</h2>
+    <section className="lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+      {/* No desktop o resumo fica ao lado do elenco e acompanha a rolagem */}
+      <div className="lg:sticky lg:top-[calc(var(--topo)+1rem)]">
+      <Card className="p-4">
+        <h2 className="text-2xl font-bold">{meuClube.nome}</h2>
         {meuClube.nivel && <p className="text-xs text-slate-400">{nomeLiga(meuClube.nivel, meuClube.grupo)}</p>}
-        <p className="mt-1 text-sm text-slate-400">
-          Saldo <span className="font-semibold text-emerald-400">{moeda(meuClube.saldo)}</span> · Rating{' '}
-          <span className="font-semibold text-slate-100">{meuClube.rating}</span>
-        </p>
-      </div>
+        <div className="mt-3 flex gap-6">
+          <Stat rotulo="Saldo" valor={moeda(meuClube.saldo)} destaque />
+          <Stat rotulo="Rating" valor={meuClube.rating} />
+        </div>
+      </Card>
 
       {disponibilidade ? (
         <Enfermaria jogadores={elenco} fora={disponibilidade.fora} />
@@ -137,13 +142,16 @@ export default function MeuClube() {
           Não foi possível carregar lesões e suspensões.
         </p>
       )}
+      </div>
 
-      <h3 className="mt-5 mb-2 font-semibold">Elenco ({elenco.length})</h3>
+      <div className="min-w-0">
+
+      <SectionTitle>Elenco ({elenco.length})</SectionTitle>
       <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>
       {elenco.length === 0 ? (
         <Vazio>Seu clube não tem jogadores.</Vazio>
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-2 xl:grid xl:grid-cols-2 xl:gap-3 xl:space-y-0">
           {elenco.map((j) => {
             const emprestado = j.contrato_tipo === 'emprestimo'
             const temOpcao = emprestado && j.opcao_compra != null
@@ -202,7 +210,7 @@ export default function MeuClube() {
 
       {cedidos.length > 0 && (
         <>
-          <h3 className="mt-6 mb-2 font-semibold">Emprestados a outros clubes ({cedidos.length})</h3>
+          <SectionTitle className="mt-6 mb-2">Emprestados a outros clubes ({cedidos.length})</SectionTitle>
           {/* Só informação: sem ações de venda, multa ou empréstimo */}
           <ul className="space-y-2">
             {cedidos.map((j) => (
@@ -218,6 +226,8 @@ export default function MeuClube() {
           </ul>
         </>
       )}
+
+      </div>
 
       {jogadorRenovando && (
         <FolhaRenovacao key={jogadorRenovando.id} jogador={jogadorRenovando} aoFechar={fecharRenovacao} aoConcluir={concluirRenovacao} />

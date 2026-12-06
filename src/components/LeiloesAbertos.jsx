@@ -3,6 +3,7 @@ import { useLeiloes } from '../contexts/leiloes.js'
 import { useAgora } from '../hooks/useIntervalo.js'
 import { Carregando, Erro } from './Estado.jsx'
 import ResumoLeilao from './ResumoLeilao.jsx'
+import SectionTitle from '../components/ui/SectionTitle.jsx'
 
 export default function LeiloesAbertos() {
   const { usuario } = useAuth()
@@ -28,7 +29,7 @@ export default function LeiloesAbertos() {
 
   return (
     <div className="mb-5">
-      <h3 className="mb-2 font-semibold">Leilões abertos</h3>
+      <SectionTitle className="mb-2">Leilões abertos</SectionTitle>
       {conteudo}
     </div>
   )

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Carregando, Erro } from './Estado.jsx'
+import SectionTitle from '../components/ui/SectionTitle.jsx'
 
 const caixa = 'rounded-xl border border-slate-800 bg-slate-900'
 
@@ -37,7 +38,7 @@ export default function CompeticoesClube({ consulta, liga, destinoLiga }) {
 
   return (
     <>
-      <h3 className="mt-5 mb-2 font-semibold">Competições</h3>
+      <SectionTitle>Competições</SectionTitle>
       {conteudo}
     </>
   )

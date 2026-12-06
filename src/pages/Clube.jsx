@@ -22,6 +22,9 @@ import { buscarArtilhariaDoClube } from '../lib/gols.js'
 import { buscarResultados, dataHoraJogo, ultimosResultados } from '../lib/partidas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import Card from '../components/ui/Card.jsx'
+import SectionTitle from '../components/ui/SectionTitle.jsx'
+import Stat from '../components/ui/Stat.jsx'
 
 export default function Clube() {
   const { id } = useParams()
@@ -78,13 +81,13 @@ export default function Clube() {
     const naFinancas = podeVerFinancas && aba === 'financas'
     conteudo = (
       <>
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-          <h2 className="text-xl font-semibold">{clube.nome}</h2>
+        <Card className="p-4">
+          <h2 className="text-2xl font-bold">{clube.nome}</h2>
           {clube.nivel && <p className="text-xs text-slate-400">{nomeLiga(clube.nivel, clube.grupo)}</p>}
-          <p className="mt-1 text-sm text-slate-400">
-            Saldo <span className="font-semibold text-emerald-400">{moeda(clube.saldo)}</span> · Rating{' '}
-            <span className="font-semibold text-slate-100">{clube.rating}</span>
-          </p>
+          <div className="mt-3 flex gap-6">
+            <Stat rotulo="Saldo" valor={moeda(clube.saldo)} destaque />
+            <Stat rotulo="Rating" valor={clube.rating} />
+          </div>
           {disponibilidade ? (
             <p className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
               <span className="rounded bg-red-950 px-2 py-0.5 text-red-300">
@@ -97,7 +100,7 @@ export default function Clube() {
           ) : (
             <p className="mt-2 text-xs text-amber-300">Não foi possível carregar lesões e suspensões.</p>
           )}
-        </div>
+        </Card>
 
         {podeVerFinancas && (
           <div className="mt-3">
@@ -124,7 +127,7 @@ export default function Clube() {
 
             <ProximosJogos clubeId={clube.id} nomes={nomes} />
 
-            <h3 className="mt-5 mb-2 font-semibold">Últimos 5 resultados</h3>
+            <SectionTitle>Últimos 5 resultados</SectionTitle>
             <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
               <UltimosResultados resultados={resultados} />
               {resultados.length > 0 && (
@@ -145,7 +148,7 @@ export default function Clube() {
 
             <HistoricoClube clubeId={clube.id} copas={copas.dados?.historico ?? []} />
 
-            <h3 className="mt-5 mb-2 font-semibold">Elenco ({elenco.length})</h3>
+            <SectionTitle>Elenco ({elenco.length})</SectionTitle>
             <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>
             {elenco.length === 0 ? (
               <Vazio>Este clube não tem jogadores.</Vazio>

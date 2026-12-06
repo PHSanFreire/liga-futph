@@ -4,6 +4,7 @@ import { useConsulta } from '../lib/useConsulta.js'
 import { tempoRelativo } from '../lib/valores.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import LeiloesAbertos from './LeiloesAbertos.jsx'
+import SectionTitle from '../components/ui/SectionTitle.jsx'
 
 const icones = {
   proposta: '📝',
@@ -50,7 +51,7 @@ export default function Noticias() {
   return (
     <>
       <LeiloesAbertos />
-      <h3 className="mb-2 font-semibold">Últimas notícias</h3>
+      <SectionTitle className="mb-2">Últimas notícias</SectionTitle>
       <Feed />
     </>
   )

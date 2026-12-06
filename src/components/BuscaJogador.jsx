@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Atributos from './Atributos.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
+import SectionTitle from '../components/ui/SectionTitle.jsx'
 
 const MINIMO_LETRAS = 2
 const ATRASO_MS = 300
@@ -93,7 +94,7 @@ function Historico({ jogadorId, aoVoltar }) {
         </div>
       </div>
 
-      <h3 className="mt-5 mb-2 font-semibold">Movimentações</h3>
+      <SectionTitle>Movimentações</SectionTitle>
       {movimentos.length === 0 ? (
         <Vazio>Sem transferências nesta temporada</Vazio>
       ) : (
@@ -123,7 +124,7 @@ function Historico({ jogadorId, aoVoltar }) {
 
       {lesoes.length > 0 && (
         <>
-          <h3 className="mt-5 mb-2 font-semibold">Lesões</h3>
+          <SectionTitle>Lesões</SectionTitle>
           <ul className="space-y-1 rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm text-slate-300">
             {lesoes.map((l, i) => (
               <li key={i}><Lesao l={l} /></li>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Erro, Vazio } from '../components/Estado.jsx'
+import Skeleton from '../components/ui/Skeleton.jsx'
 import { normalizar } from '../lib/busca.js'
 import { moeda } from '../lib/formato.js'
 import { buscarListaClubes, buscarValoresDeElenco } from '../lib/listaClubes.js'
@@ -134,15 +135,15 @@ function filtrar(indexados, termo) {
 
 function Esqueleto() {
   return (
-    <ul role="status" aria-label="Carregando clubes" className="animate-pulse space-y-2">
+    <ul role="status" aria-label="Carregando clubes" className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 xl:grid-cols-3">
       {Array.from({ length: 7 }, (_, i) => (
         <li key={i} className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4">
           <span className="min-w-0 flex-1 space-y-2">
-            <span className="block h-4 w-2/3 rounded bg-slate-800" />
-            <span className="block h-3 w-1/2 rounded bg-slate-800" />
-            <span className="block h-3 w-1/3 rounded bg-slate-800" />
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-3 w-1/2" />
+            <Skeleton className="h-3 w-1/3" />
           </span>
-          <span className="h-10 w-12 rounded bg-slate-800" />
+          <Skeleton className="h-10 w-12" />
         </li>
       ))}
     </ul>
@@ -160,16 +161,16 @@ function Destaque({ clube, ordem, valores }) {
         <span className="text-xs text-slate-500">elenco</span>
       </>
     )
-  return <><span className="block text-2xl font-bold">{clube.rating}</span><span className="text-xs text-slate-500">rating</span></>
+  return <><span className="font-display block text-2xl font-bold">{clube.rating}</span><span className="text-xs text-slate-500">rating</span></>
 }
 
 function Lista({ clubes, ordem, valores }) {
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 xl:grid-cols-3">
       {clubes.map((clube) => (
         // content-visibility: o navegador só desenha os cartões que estão perto da tela
         <li key={clube.id} className="[contain-intrinsic-size:auto_6rem] [content-visibility:auto]">
-          <Link to={`/clubes/${clube.id}`} className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 active:bg-slate-800">
+          <Link to={`/clubes/${clube.id}`} className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 transition-[border-color,box-shadow] duration-200 hover:border-emerald-400/50 hover:shadow-glow-suave active:bg-slate-800">
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
                 <span className="truncate font-medium">

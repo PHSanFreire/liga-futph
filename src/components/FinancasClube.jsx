@@ -7,6 +7,7 @@ import { data, moeda, nomeMes, rotuloLancamento } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
+import SectionTitle from '../components/ui/SectionTitle.jsx'
 
 // O banco devolve no máximo 200 lançamentos
 const LIMITES = [50, 100, 200]
@@ -54,7 +55,7 @@ function MesDaLiga({ porMes }) {
 
   return (
     <>
-      <h3 className="mt-5 mb-2 font-semibold">Mês da liga</h3>
+      <SectionTitle>Mês da liga</SectionTitle>
       <select
         value={mes}
         onChange={(e) => setEscolhido(e.target.value)}
@@ -127,7 +128,7 @@ export default function FinancasClube({ clubeId }) {
 
       <MesDaLiga porMes={porMes ?? []} />
 
-      <h3 className="mt-5 mb-2 font-semibold">Resumo por fonte (desde o início)</h3>
+      <SectionTitle>Resumo por fonte (desde o início)</SectionTitle>
       {porTipo.length === 0 ? (
         <Vazio>Nenhum lançamento ainda.</Vazio>
       ) : (
@@ -148,7 +149,7 @@ export default function FinancasClube({ clubeId }) {
 
       {extrato.length > 0 && (
         <>
-          <h3 className="mt-5 mb-2 font-semibold">Extrato</h3>
+          <SectionTitle>Extrato</SectionTitle>
           <ul className={lista}>
             {extrato.map((l) => (
               <li key={l.id} className="flex items-center justify-between gap-3 p-3">

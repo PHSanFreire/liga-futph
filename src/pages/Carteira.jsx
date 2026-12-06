@@ -7,6 +7,7 @@ import { buscarClubes, exigir } from '../lib/dados.js'
 import { AVISO_SALARIO, data, moeda, rotuloLancamento, somarMes, diasEntre } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import SectionTitle from '../components/ui/SectionTitle.jsx'
 
 const POR_PAGINA = 30
 
@@ -136,7 +137,7 @@ export default function Carteira() {
         </button>
       </div>
 
-      <h3 className="mt-5 mb-2 font-semibold">Próxima folha salarial</h3>
+      <SectionTitle>Próxima folha salarial</SectionTitle>
       <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
         <p className="text-sm">
           <span className="font-semibold">{data(folha.data)}</span>
@@ -150,7 +151,7 @@ export default function Carteira() {
         <p className="text-xs text-slate-500">{AVISO_SALARIO}.</p>
       </div>
 
-      <h3 className="mt-5 mb-2 font-semibold">Extrato</h3>
+      <SectionTitle>Extrato</SectionTitle>
       <Extrato key={versao} clubeId={meuClube.id} primeiraPagina={primeiraPagina} />
     </section>
   )

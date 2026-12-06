@@ -1,3 +1,4 @@
+import { Ellipsis, LogOut, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { LeiloesProvider } from '../contexts/LeiloesContext.jsx'
@@ -7,27 +8,59 @@ import { useAuth } from '../contexts/auth.js'
 import { useToast } from '../contexts/toast.js'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import { data } from '../lib/formato.js'
+import { estaNaRota, itensVisiveis } from '../lib/navegacao.js'
 import MeusLeiloes from './MeusLeiloes.jsx'
 
-const abas = [
-  { para: '/meu-clube', rotulo: 'Meu Clube', icone: '⭐' },
-  { para: '/clubes', rotulo: 'Clubes', icone: '🛡️' },
-  { para: '/liga', rotulo: 'Liga', icone: '🏆' },
-  { para: '/mercado', rotulo: 'Mercado', icone: '🔁' },
-  { para: '/propostas', rotulo: 'Propostas', icone: '📨' },
-  { para: '/carteira', rotulo: 'Carteira', icone: '💰' },
-  { para: '/jogadores', rotulo: 'Jogadores', icone: '🔎' },
-]
+function Logo({ className = '' }) {
+  return (
+    <span className={`font-display text-2xl leading-none font-bold tracking-wider uppercase ${className}`}>
+      Fut<span className="text-emerald-400 [text-shadow:0_0_14px_rgb(0_224_138/0.55)]">PH</span>
+    </span>
+  )
+}
 
-// Telas estreitas: 4 itens principais + "Mais" (o resto vai na folha)
-const PRINCIPAIS = ['/meu-clube', '/liga', '/mercado', '/propostas']
+// Desktop (lg+): menu fixo à esquerda
+function Sidebar({ itens }) {
+  return (
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-slate-800 bg-slate-900/80 backdrop-blur lg:flex">
+      <div className="px-6 pt-6 pb-5">
+        <Logo />
+        <p className="mt-1 text-[11px] tracking-widest text-slate-500 uppercase">Liga fictícia</p>
+      </div>
+      <nav aria-label="Principal" className="flex-1 space-y-1 overflow-y-auto px-3 pb-6">
+        {itens.map(({ para, rotulo, Icone }) => (
+          <NavLink
+            key={para}
+            to={para}
+            className={({ isActive }) =>
+              `relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-[background-color,color,box-shadow] duration-200 ${
+                isActive
+                  ? 'bg-emerald-400/10 text-emerald-400 shadow-glow-suave'
+                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                {isActive && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-full bg-emerald-400" />}
+                <Icone aria-hidden="true" className="size-5 shrink-0" />
+                {rotulo}
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
+    </aside>
+  )
+}
 
+// Celular (abaixo de lg): 4 itens principais + "Mais" com os demais
 function BarraInferior({ itens }) {
   const [aberta, setAberta] = useState(false)
   const { pathname } = useLocation()
-  const principais = PRINCIPAIS.map((p) => itens.find((i) => i.para === p)).filter(Boolean)
-  const extras = itens.filter((i) => !PRINCIPAIS.includes(i.para))
-  const dentroDoMais = extras.some((i) => pathname === i.para || pathname.startsWith(`${i.para}/`))
+  const principais = itens.filter((i) => i.principal)
+  const extras = itens.filter((i) => !i.principal)
+  const dentroDoMais = extras.some((i) => estaNaRota(i, pathname))
 
   useEffect(() => {
     if (!aberta) return
@@ -37,36 +70,40 @@ function BarraInferior({ itens }) {
   }, [aberta])
 
   const classeItem = (ativo) =>
-    `flex flex-col items-center gap-0.5 py-2.5 text-[11px] whitespace-nowrap ${ativo ? 'text-emerald-400' : 'text-slate-400'}`
+    `relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium whitespace-nowrap transition-colors duration-200 ${ativo ? 'text-emerald-400' : 'text-slate-400'}`
+
+  // Traço brilhante em cima do item ativo
+  const indicador = (ativo) =>
+    ativo && <span aria-hidden="true" className="absolute top-0 h-0.5 w-8 rounded-full bg-emerald-400 shadow-glow" />
 
   return (
     <>
       {aberta && (
-        <div className="fixed inset-0 z-40 sm:hidden">
-          <button type="button" aria-label="Fechar menu" onClick={() => setAberta(false)} className="absolute inset-0 bg-black/60" />
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <button type="button" aria-label="Fechar menu" onClick={() => setAberta(false)} className="absolute inset-0 bg-black/70" />
           <div
             role="dialog"
             aria-label="Mais telas"
-            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[70vh] max-w-lg flex-col rounded-t-2xl border-t border-slate-700 bg-slate-900 px-3 pt-3"
+            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[70vh] max-w-2xl flex-col rounded-t-2xl border-t border-emerald-400/30 bg-slate-900 px-3 pt-3"
           >
             <div className="mb-1 flex shrink-0 items-center justify-between px-2">
-              <h2 className="font-semibold">Mais</h2>
-              <button type="button" aria-label="Fechar" onClick={() => setAberta(false)} className="size-12 text-xl text-slate-400">
-                ✕
+              <h2 className="font-display text-lg font-bold tracking-wider uppercase">Mais</h2>
+              <button type="button" aria-label="Fechar" onClick={() => setAberta(false)} className="flex size-12 items-center justify-center text-slate-400">
+                <X aria-hidden="true" className="size-5" />
               </button>
             </div>
             <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-              {extras.map((aba) => (
-                <li key={aba.para}>
+              {extras.map(({ para, rotulo, Icone }) => (
+                <li key={para}>
                   <NavLink
-                    to={aba.para}
+                    to={para}
                     onClick={() => setAberta(false)}
                     className={({ isActive }) =>
-                      `flex min-h-12 items-center gap-3 rounded-lg px-3 text-base ${isActive ? 'bg-slate-800 text-emerald-400' : 'text-slate-200'}`
+                      `flex min-h-12 items-center gap-3 rounded-lg px-3 text-base ${isActive ? 'bg-emerald-400/10 text-emerald-400 shadow-glow-suave' : 'text-slate-200'}`
                     }
                   >
-                    <span aria-hidden="true" className="text-xl">{aba.icone}</span>
-                    {aba.rotulo}
+                    <Icone aria-hidden="true" className="size-5" />
+                    {rotulo}
                   </NavLink>
                 </li>
               ))}
@@ -75,14 +112,21 @@ function BarraInferior({ itens }) {
         </div>
       )}
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-900 pb-[env(safe-area-inset-bottom)]">
-        {/* Estreita: 4 principais + Mais */}
-        <ul className="mx-auto flex max-w-lg sm:hidden">
-          {principais.map((aba) => (
-            <li key={aba.para} className="min-w-0 flex-1">
-              <NavLink to={aba.para} onClick={() => setAberta(false)} className={({ isActive }) => classeItem(isActive)}>
-                <span aria-hidden="true" className="text-xl">{aba.icone}</span>
-                {aba.rotulo}
+      <nav
+        aria-label="Principal"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      >
+        <ul className="mx-auto flex max-w-2xl">
+          {principais.map(({ para, rotulo, Icone }) => (
+            <li key={para} className="min-w-0 flex-1">
+              <NavLink to={para} onClick={() => setAberta(false)} className={({ isActive }) => classeItem(isActive)}>
+                {({ isActive }) => (
+                  <>
+                    {indicador(isActive)}
+                    <Icone aria-hidden="true" className={`size-5 ${isActive ? 'drop-shadow-[0_0_6px_rgb(0_224_138/0.8)]' : ''}`} />
+                    {rotulo}
+                  </>
+                )}
               </NavLink>
             </li>
           ))}
@@ -93,21 +137,11 @@ function BarraInferior({ itens }) {
               aria-expanded={aberta}
               className={`w-full ${classeItem(aberta || dentroDoMais)}`}
             >
-              <span aria-hidden="true" className="text-xl">☰</span>
+              {indicador(aberta || dentroDoMais)}
+              <Ellipsis aria-hidden="true" className="size-5" />
               Mais
             </button>
           </li>
-        </ul>
-        {/* Larga: todos os itens, como antes */}
-        <ul className="mx-auto hidden max-w-lg sm:flex">
-          {itens.map((aba) => (
-            <li key={aba.para} className="min-w-0 flex-1">
-              <NavLink to={aba.para} className={({ isActive }) => classeItem(isActive)}>
-                <span aria-hidden="true" className="text-xl">{aba.icone}</span>
-                {aba.rotulo}
-              </NavLink>
-            </li>
-          ))}
         </ul>
       </nav>
     </>
@@ -116,14 +150,28 @@ function BarraInferior({ itens }) {
 
 function DataDaLiga() {
   const { hoje, falhou } = useLiga()
-  return <p className="text-xs text-slate-400">Liga: {hoje ? data(hoje) : falhou ? 'indisponível' : '…'}</p>
+  return (
+    <p className="text-xs text-slate-400">
+      Liga: <span className="font-display text-sm font-semibold text-slate-200 tabular-nums">{hoje ? data(hoje) : falhou ? 'indisponível' : '…'}</span>
+    </p>
+  )
+}
+
+// Guarda a altura do cabeçalho fixo em --topo, para cabeçalhos de tabela grudarem logo abaixo dele
+function medirTopo(el) {
+  if (!el) return undefined
+  const atualizar = () => document.documentElement.style.setProperty('--topo', `${el.offsetHeight}px`)
+  atualizar()
+  const observador = new ResizeObserver(atualizar)
+  observador.observe(el)
+  return () => observador.disconnect()
 }
 
 export default function Layout() {
   const { usuario, sair } = useAuth()
   const avisar = useToast()
   const { admin } = useEhAdmin()
-  const visiveis = admin ? [...abas, { para: '/admin', rotulo: 'Admin', icone: '⚙️' }] : abas
+  const itens = itensVisiveis(admin)
 
   async function aoSair() {
     try {
@@ -136,34 +184,41 @@ export default function Layout() {
   return (
     <LigaProvider>
       <LeiloesProvider>
-        <div className="mx-auto min-h-dvh max-w-lg">
-          <MeusLeiloes
-            fixo={(faixa) => (
-              <div className="sticky top-0 z-10">
-                <header className="flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/95 px-4 py-3 backdrop-blur">
-                  <div className="shrink-0">
-                    <h1 className="text-lg leading-tight font-bold">
-                      Liga <span className="text-emerald-400">FutPH</span>
-                    </h1>
-                    <DataDaLiga />
-                  </div>
-                  <div className="flex min-w-0 items-center gap-3 text-sm">
-                    <span className="truncate text-slate-400">{usuario?.user_metadata?.apelido ?? usuario?.email}</span>
-                    <button type="button" onClick={aoSair} className="shrink-0 rounded-lg border border-slate-700 px-3 py-1.5">
-                      Sair
-                    </button>
-                  </div>
-                </header>
-                {faixa}
-              </div>
-            )}
-          />
+        <div className="min-h-dvh lg:pl-60">
+          <Sidebar itens={itens} />
+          <div className="mx-auto min-h-dvh max-w-2xl lg:max-w-[1280px]">
+            <MeusLeiloes
+              fixo={(faixa) => (
+                <div ref={medirTopo} className="sticky top-0 z-10">
+                  <header className="flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/90 px-4 py-3 backdrop-blur lg:px-6">
+                    <div className="shrink-0">
+                      <h1 className="lg:hidden">
+                        <Logo />
+                      </h1>
+                      <DataDaLiga />
+                    </div>
+                    <div className="flex min-w-0 items-center gap-3 text-sm">
+                      <span className="truncate text-slate-400">{usuario?.user_metadata?.apelido ?? usuario?.email}</span>
+                      <button
+                        type="button"
+                        onClick={aoSair}
+                        className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-700 px-3 transition-colors hover:border-emerald-400/60 hover:text-emerald-400"
+                      >
+                        <LogOut aria-hidden="true" className="size-4" />
+                        Sair
+                      </button>
+                    </div>
+                  </header>
+                  {faixa}
+                </div>
+              )}
+            />
 
-          <main className="px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))]">
-            <Outlet />
-          </main>
-
-          <BarraInferior itens={visiveis} />
+            <main className="px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:px-6 lg:pb-10">
+              <Outlet />
+            </main>
+          </div>
+          <BarraInferior itens={itens} />
         </div>
       </LeiloesProvider>
     </LigaProvider>

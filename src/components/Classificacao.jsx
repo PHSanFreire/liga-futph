@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import CartaoPartida from './CartaoPartida.jsx'
 import { Vazio } from './Estado.jsx'
 import Resultado from './Resultado.jsx'
+import SectionTitle from '../components/ui/SectionTitle.jsx'
 
 const zerado = { jogos: 0, vitorias: 0, empates: 0, derrotas: 0, gols_pro: 0, gols_contra: 0, saldo_gols: 0, pontos: 0 }
 
@@ -61,9 +62,9 @@ export default function Classificacao({ encerrada, divisao, inscritos, linhas, p
 
   return (
     <>
-      <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
-        <table className="w-full text-[11px] tabular-nums">
-          <thead className="text-slate-500">
+      <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900 lg:overflow-visible">
+        <table className="w-full text-[11px] tabular-nums lg:text-sm">
+          <thead className="text-slate-500 [&_th]:bg-slate-900 lg:[&_th]:sticky lg:[&_th]:top-[var(--topo)] lg:[&_th]:z-[1]">
             <tr>
               <th className="py-2 pr-1 pl-2 text-center font-medium">Pos</th>
               <th className="px-1 py-2 text-left font-medium">Clube</th>
@@ -77,7 +78,7 @@ export default function Classificacao({ encerrada, divisao, inscritos, linhas, p
             {tabela.map((l, i) => {
               const zona = zonaDa(i + 1, tabela.length, divisao)
               return (
-                <tr key={l.clube_id} className={`border-t border-slate-800 ${l.clube_id === meuClubeId ? 'bg-sky-950/70 font-semibold' : ''}`}>
+                <tr key={l.clube_id} className={`border-t border-slate-800 transition-colors hover:bg-emerald-400/5 ${l.clube_id === meuClubeId ? 'bg-sky-950/70 font-semibold' : ''}`}>
                   <td className="relative py-2.5 pr-1 pl-2 text-center text-slate-400">
                     {zona && (
                       <span className={`absolute inset-y-0 left-0 w-1 ${zonas[zona].cor}`}>
@@ -121,7 +122,7 @@ export default function Classificacao({ encerrada, divisao, inscritos, linhas, p
 
       {playoff.length > 0 && (
         <>
-          <h3 className="mt-5 mb-2 font-semibold">Playoff</h3>
+          <SectionTitle>Playoff</SectionTitle>
           <ul className="space-y-2">
             {playoff.map((p) => (
               <CartaoPartida key={p.id} partida={p} nomes={nomes} meuClubeId={meuClubeId} />

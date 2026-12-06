@@ -32,9 +32,9 @@ export default function Artilharia({ listas, ordem, aoMudarOrdem, meuClubeId, va
       {linhas.length === 0 ? (
         <Vazio>{vazio[ordem] ?? vazioPadrao[ordem]}</Vazio>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
-          <table className="w-full table-fixed text-xs tabular-nums">
-            <thead className="text-slate-500">
+        <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900 lg:overflow-visible">
+          <table className="w-full table-fixed text-xs tabular-nums lg:text-sm">
+            <thead className="text-slate-500 [&_th]:bg-slate-900 lg:[&_th]:sticky lg:[&_th]:top-[var(--topo)] lg:[&_th]:z-[1]">
               <tr>
                 <th className="w-8 py-2 text-center font-medium">#</th>
                 <th className="px-1 py-2 text-left font-medium">Jogador</th>
@@ -46,7 +46,7 @@ export default function Artilharia({ listas, ordem, aoMudarOrdem, meuClubeId, va
             </thead>
             <tbody>
               {linhas.map((l) => (
-                <tr key={l.jogador_id} className={`border-t border-slate-800 ${l.clube_id === meuClubeId ? 'bg-sky-950/70 font-semibold' : ''}`}>
+                <tr key={l.jogador_id} className={`border-t border-slate-800 transition-colors hover:bg-emerald-400/5 ${l.clube_id === meuClubeId ? 'bg-sky-950/70 font-semibold' : ''}`}>
                   <td className="py-2 text-center text-slate-400">{l.pos}</td>
                   <td className="px-1 py-2">
                     <Link to={`/jogadores?jogador=${l.jogador_id}`} className="block truncate">{l.jogador}</Link>
