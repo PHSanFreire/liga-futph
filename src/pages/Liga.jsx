@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
 import AbaCopas from '../components/AbaCopas.jsx'
 import Artilharia from '../components/Artilharia.jsx'
 import Campeoes from '../components/Campeoes.jsx'
 import Classificacao from '../components/Classificacao.jsx'
 import Copa from '../components/Copa.jsx'
-import Contratacoes from '../components/Contratacoes.jsx'
-import BuscaJogador from '../components/BuscaJogador.jsx'
 import Desfalques from '../components/Desfalques.jsx'
 import { SeloFora } from '../components/Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
@@ -226,6 +224,10 @@ export default function Liga() {
     return () => clearInterval(timer)
   }, [encerrada, recarregar])
 
+  // Abas que mudaram de lugar: links antigos continuam funcionando
+  if (aba === 'contratacoes') return <Navigate to="/mercado?aba=negociacoes&sub=concluidas" replace />
+  if (aba === 'jogadores') return <Navigate to={busca.get('jogador') ? `/jogadores?jogador=${busca.get('jogador')}` : '/jogadores'} replace />
+
   if (base.carregando) return <Carregando />
   if (base.erro && !base.dados) return <Erro erro={base.erro} aoTentar={recarregar} />
 
@@ -306,8 +308,6 @@ export default function Liga() {
           ['artilharia', 'Artilharia'],
           ['copas', 'Copas'],
           ['desfalques', 'Desfalques'],
-          ['contratacoes', 'Contratações'],
-          ['jogadores', 'Jogadores'],
           ['campeoes', 'Campeões'],
           ['time', 'Meu time'],
           ['noticias', 'Notícias'],
@@ -335,8 +335,6 @@ export default function Liga() {
       )}
       {aba === 'copas' && !temporada && <Vazio>Nenhuma temporada cadastrada.</Vazio>}
       {aba === 'desfalques' && <Desfalques clubes={porId} versao={base.dados} meuClubeId={meuClube?.id} />}
-      {aba === 'contratacoes' && <Contratacoes versao={base.dados} meuClubeId={meuClube?.id} />}
-      {aba === 'jogadores' && <BuscaJogador />}
       {aba === 'campeoes' && <Campeoes nomes={porId} meuClubeId={meuClube?.id} />}
       {aba === 'noticias' && <Noticias />}
       {aba === 'time' && (escalacao ? <MeuTime clubeId={meuClube.id} escalacao={escalacao} /> : <SemClube />)}

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import FichaJogador from '../components/FichaJogador.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
+import Negociacoes from '../components/Negociacoes.jsx'
 import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { padraoNome } from '../lib/busca.js'
@@ -171,7 +173,21 @@ function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
 
 export default function Mercado() {
   const { usuario } = useAuth()
-  const [aba, setAba] = useState('livres')
+  // Aba na URL (?aba=negociacoes|livres|elencos); sem ela, Negociações
+  const [params, setParams] = useSearchParams()
+  const abaPedida = params.get('aba')
+  const aba = ['livres', 'elencos'].includes(abaPedida) ? abaPedida : 'negociacoes'
+  const setAba = (nova) =>
+    setParams(
+      (atual) => {
+        const novo = new URLSearchParams(atual)
+        novo.set('aba', nova)
+        // sub-aba e filtros da Negociações não valem nas outras abas
+        for (const k of ['sub', 'q', 'quem', 'ord']) novo.delete(k)
+        return novo
+      },
+      { replace: true },
+    )
   const [texto, setTexto] = useState(textoVazio)
   const [filtros, setFiltros] = useState(filtrosVazios)
 
@@ -247,6 +263,7 @@ export default function Mercado() {
 
       <Abas
         opcoes={[
+          ['negociacoes', 'Negociações'],
           ['livres', 'Agentes livres'],
           ['elencos', 'Elencos'],
         ]}
@@ -257,6 +274,10 @@ export default function Mercado() {
         }}
       />
 
+      {aba === 'negociacoes' ? (
+        <Negociacoes meuClube={meuClube} parametros={dados.parametros} versao={dados} />
+      ) : (
+        <>
       <div className="mb-3 space-y-2">
         <div className="flex gap-2">
           <input type="search" value={texto.nome} onChange={digitar('nome')} placeholder="Buscar por nome" aria-label="Buscar por nome" className={`${campo} min-w-0 flex-1`} />
@@ -297,6 +318,8 @@ export default function Mercado() {
       </div>
 
       <Lista key={aba} aba={aba} filtros={filtros} base={dados} mudarPagina={mudarPagina} aoAtualizarBase={recarregar} />
+        </>
+      )}
     </section>
   )
 }
