@@ -1,11 +1,13 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { normalizar } from '../lib/busca.js'
 import { moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 
-const LIMITE_INICIAL = 200
+const LIMITE_LIGA = 1000 // aba da Liga: carrega tudo e filtra no aparelho
+const LIMITE_CLUBE = 5 // retrato do clube
 const seletor = 'min-w-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base'
 
 const rotuloTipo = { agente_livre: 'Agente livre', transferencia: 'Transferência' }
@@ -15,33 +17,64 @@ const estiloPor = {
   proposta: 'bg-sky-950 text-sky-300',
 }
 
+// [chave, rótulo, campo numérico]; "recentes" ordena por data e id
+const ORDENS = [
+  ['recentes', 'Mais recentes', null],
+  ['valor', 'Maior valor pago', 'valor'],
+  ['salario', 'Maior salário', 'salario_mensal'],
+  ['luvas', 'Maiores luvas', 'luvas'],
+  ['nota', 'Maior nota', 'nota'],
+]
+
+const numero = (v) => Number(v ?? 0)
 // "2026-12-31" -> "31/12"
 const diaMes = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '—')
+
+const maisRecente = (a, b) => (b.data_liga ?? '').localeCompare(a.data_liga ?? '') || numero(b.transferencia_id) - numero(a.transferencia_id)
+
+function ordenar(lista, ordem, crescente) {
+  const campo = ORDENS.find(([k]) => k === ordem)[2]
+  const sinal = crescente ? -1 : 1 // o padrão de todas é maior/mais recente primeiro
+  return [...lista].sort((a, b) => {
+    const base = campo ? numero(b[campo]) - numero(a[campo]) || maisRecente(a, b) : maisRecente(a, b)
+    return sinal * base
+  })
+}
 
 function Selo({ children, classe }) {
   return <span className={`rounded px-2 py-0.5 text-xs font-semibold ${classe}`}>{children}</span>
 }
 
+const linkClube = 'underline decoration-slate-700 underline-offset-2'
+
 function Linha({ c, meuClubeId }) {
   const livre = c.tipo === 'agente_livre' || !c.clube_origem
   return (
-    <li>
-      <Link to={`/clubes/${c.clube_destino_id}`} className={`block p-3 ${c.clube_destino_id === meuClubeId ? 'bg-sky-950/60' : ''}`}>
-        <span className="flex items-baseline justify-between gap-3">
-          <span className="min-w-0 truncate text-sm font-medium">{c.jogador}</span>
-          <span className="shrink-0 text-xs text-slate-500">{diaMes(c.data_liga)}</span>
-        </span>
-        <span className="block truncate text-xs text-slate-400">
-          {c.posicao} · {c.nota} · {livre ? 'Livre' : c.clube_origem} → {c.clube_destino}
-        </span>
-        <span className="mt-1 flex flex-wrap gap-1.5">
-          <Selo classe="bg-slate-800 text-slate-300">{rotuloTipo[c.tipo] ?? c.tipo}</Selo>
-          <Selo classe={estiloPor[c.por] ?? 'bg-slate-800 text-slate-300'}>{c.por}</Selo>
-        </span>
-        <span className="mt-1 block truncate text-xs text-slate-500">
-          Salário {moeda(c.salario_mensal)}/mês · Luvas {moeda(c.luvas)}
-        </span>
-      </Link>
+    <li className={`p-3 ${c.clube_destino_id === meuClubeId ? 'bg-sky-950/60' : ''}`}>
+      <p className="flex items-baseline justify-between gap-3">
+        <Link to={`/jogadores?jogador=${c.jogador_id}`} className="min-w-0 truncate text-sm font-medium">
+          {c.jogador}
+        </Link>
+        <span className="shrink-0 text-xs text-slate-500">{diaMes(c.data_liga)}</span>
+      </p>
+      <p className="text-xs text-slate-400">
+        {c.posicao} · {c.nota} ·{' '}
+        {livre ? (
+          'Livre'
+        ) : (
+          <Link to={`/clubes/${c.clube_origem_id}`} className={linkClube}>{c.clube_origem}</Link>
+        )}{' '}
+        →{' '}
+        <Link to={`/clubes/${c.clube_destino_id}`} className={linkClube}>{c.clube_destino}</Link>
+      </p>
+      {c.liga_destino && <p className="text-[11px] text-slate-500">{c.liga_destino}</p>}
+      <p className="mt-1 flex flex-wrap gap-1.5">
+        <Selo classe="bg-slate-800 text-slate-300">{rotuloTipo[c.tipo] ?? c.tipo}</Selo>
+        <Selo classe={estiloPor[c.por] ?? 'bg-slate-800 text-slate-300'}>{c.por}</Selo>
+      </p>
+      <p className="mt-1 text-xs text-slate-500">
+        Valor {moeda(c.valor)} · Salário {moeda(c.salario_mensal)}/mês · Luvas {moeda(c.luvas)}
+      </p>
     </li>
   )
 }
@@ -67,72 +100,133 @@ function useContratacoes(limite, clubeId, versao) {
   return useConsulta(buscar, { manter: true })
 }
 
-// clubes: Map id -> { id, nome }; versao: muda quando a Liga se atualiza
-export default function Contratacoes({ clubes, versao, meuClubeId }) {
-  const [limite, setLimite] = useState(LIMITE_INICIAL)
-  const [clube, setClube] = useState('')
-  const [tipo, setTipo] = useState('')
-  const [soMaquina, setSoMaquina] = useState(false)
-  const { dados, erro, carregando, recarregar } = useContratacoes(limite, clube ? Number(clube) : null, versao)
+const SEM_FILTROS = { busca: '', liga: '', divisao: '', tipo: '', por: '' }
+
+// versao: muda quando a Liga se atualiza
+export default function Contratacoes({ versao, meuClubeId }) {
+  const { dados, erro, carregando, recarregar } = useContratacoes(LIMITE_LIGA, null, versao)
+  const [filtros, setFiltros] = useState(SEM_FILTROS)
+  const [ordem, setOrdem] = useState('recentes')
+  const [crescente, setCrescente] = useState(false)
+  const mudar = (campo) => (e) => setFiltros((f) => ({ ...f, [campo]: e.target.value }))
+
+  const ligas = useMemo(
+    () => [...new Set((dados ?? []).flatMap((c) => [c.liga_origem, c.liga_destino]).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [dados],
+  )
+  const divisoes = useMemo(
+    () => [...new Set((dados ?? []).map((c) => c.nivel_destino).filter((n) => n != null))].sort((a, b) => a - b),
+    [dados],
+  )
+
+  const lista = useMemo(() => {
+    const termo = normalizar(filtros.busca)
+    const filtradas = (dados ?? []).filter(
+      (c) =>
+        (!termo || [c.jogador, c.clube_origem, c.clube_destino].some((t) => normalizar(t).includes(termo))) &&
+        (!filtros.liga || c.liga_origem === filtros.liga || c.liga_destino === filtros.liga) &&
+        (!filtros.divisao || c.nivel_destino === Number(filtros.divisao)) &&
+        (!filtros.tipo || c.tipo === filtros.tipo) &&
+        (!filtros.por || c.por === filtros.por),
+    )
+    return ordenar(filtradas, ordem, crescente)
+  }, [dados, filtros, ordem, crescente])
 
   if (carregando) return <Carregando />
   if (!dados) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const opcoesDeClube = [...clubes.values()].sort((a, b) => a.nome.localeCompare(b.nome))
-  const lista = dados.filter((c) => (!tipo || c.tipo === tipo) && (!soMaquina || c.por === 'máquina'))
+  const filtrando = Object.values(filtros).some(Boolean) || ordem !== 'recentes' || crescente
+  const limpar = () => {
+    setFiltros(SEM_FILTROS)
+    setOrdem('recentes')
+    setCrescente(false)
+  }
 
   return (
     <>
-      <div className="mb-3 grid grid-cols-2 gap-2">
+      <input
+        type="search"
+        value={filtros.busca}
+        onChange={mudar('busca')}
+        placeholder="Buscar jogador ou clube"
+        aria-label="Buscar jogador ou clube"
+        autoComplete="off"
+        className="mb-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base outline-none focus:border-emerald-400"
+      />
+
+      <div className="mb-2 flex items-center gap-2">
         <select
-          value={clube}
+          value={ordem}
           onChange={(e) => {
-            setClube(e.target.value)
-            setLimite(LIMITE_INICIAL)
+            setOrdem(e.target.value)
+            setCrescente(false)
           }}
-          aria-label="Filtrar por clube"
-          className={seletor}
+          aria-label="Ordenar por"
+          className={`${seletor} flex-1`}
         >
-          <option value="">Todos os clubes</option>
-          {opcoesDeClube.map((c) => (
-            <option key={c.id} value={c.id}>{c.nome}</option>
+          {ORDENS.map(([chave, rotulo]) => (
+            <option key={chave} value={chave}>Ordenar por: {rotulo}</option>
           ))}
         </select>
-        <select value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Filtrar por tipo" className={seletor}>
+        <button
+          type="button"
+          onClick={() => setCrescente((c) => !c)}
+          aria-label={crescente ? 'Ordem crescente; tocar para inverter' : 'Ordem decrescente; tocar para inverter'}
+          className="size-11 shrink-0 rounded-lg border border-slate-700 text-lg"
+        >
+          {crescente ? '↑' : '↓'}
+        </button>
+      </div>
+
+      <div className="mb-2 grid grid-cols-2 gap-2">
+        <select value={filtros.liga} onChange={mudar('liga')} aria-label="Filtrar por liga" className={seletor}>
+          <option value="">Todas as ligas</option>
+          {ligas.map((l) => (
+            <option key={l} value={l}>{l}</option>
+          ))}
+        </select>
+        <select value={filtros.divisao} onChange={mudar('divisao')} aria-label="Filtrar por divisão do destino" className={seletor}>
+          <option value="">Todas as divisões</option>
+          {divisoes.map((n) => (
+            <option key={n} value={n}>Divisão {n}</option>
+          ))}
+        </select>
+        <select value={filtros.tipo} onChange={mudar('tipo')} aria-label="Filtrar por tipo" className={seletor}>
           <option value="">Todos os tipos</option>
           <option value="agente_livre">Agente livre</option>
           <option value="transferencia">Transferência</option>
         </select>
-        <label className="col-span-2 flex items-center gap-2 text-sm text-slate-300">
-          <input type="checkbox" checked={soMaquina} onChange={(e) => setSoMaquina(e.target.checked)} className="size-4" />
-          Só contratações da máquina
-        </label>
+        <select value={filtros.por} onChange={mudar('por')} aria-label="Filtrar por origem" className={seletor}>
+          <option value="">Todas as origens</option>
+          <option value="máquina">Máquina</option>
+          <option value="leilão">Leilão</option>
+          <option value="proposta">Proposta</option>
+        </select>
+      </div>
+
+      <div className="mb-2 flex items-center justify-between gap-3 text-xs text-slate-400">
+        <span aria-live="polite" className="tabular-nums">
+          {lista.length} {lista.length === 1 ? 'contratação' : 'contratações'}
+        </span>
+        {filtrando && (
+          <button type="button" onClick={limpar} className="min-h-9 px-2 text-emerald-400">
+            Limpar filtros
+          </button>
+        )}
       </div>
 
       {erro && <p className="mb-2 text-xs text-amber-300">Não foi possível atualizar; mostrando os dados anteriores.</p>}
 
-      {lista.length === 0 ? (
-        <Vazio>Nenhuma contratação ainda.</Vazio>
-      ) : (
-        <Lista lista={lista} meuClubeId={meuClubeId} />
-      )}
+      {lista.length === 0 ? <Vazio>Nenhuma contratação com esses filtros</Vazio> : <Lista lista={lista} meuClubeId={meuClubeId} />}
 
-      {dados.length >= limite && (
-        <button
-          type="button"
-          onClick={() => setLimite((l) => l + LIMITE_INICIAL)}
-          className="mt-3 w-full rounded-lg border border-slate-700 py-2.5 text-sm"
-        >
-          Carregar mais
-        </button>
-      )}
+      {dados.length >= LIMITE_LIGA && <p className="mt-2 text-xs text-slate-500">Mostrando as {LIMITE_LIGA} mais recentes.</p>}
     </>
   )
 }
 
 // Seção do retrato do clube: as 5 contratações mais recentes
 export function ContratacoesClube({ clubeId }) {
-  const { dados, erro, carregando, recarregar } = useContratacoes(5, clubeId, 0)
+  const { dados, erro, carregando, recarregar } = useContratacoes(LIMITE_CLUBE, clubeId, 0)
 
   return (
     <>

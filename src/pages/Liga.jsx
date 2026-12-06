@@ -321,7 +321,7 @@ export default function Liga() {
         </>
       )}
       {aba === 'desfalques' && <Desfalques clubes={porId} versao={base.dados} meuClubeId={meuClube?.id} />}
-      {aba === 'contratacoes' && <Contratacoes clubes={porId} versao={base.dados} meuClubeId={meuClube?.id} />}
+      {aba === 'contratacoes' && <Contratacoes versao={base.dados} meuClubeId={meuClube?.id} />}
       {aba === 'jogadores' && <BuscaJogador />}
       {aba === 'campeoes' && <Campeoes nomes={porId} meuClubeId={meuClube?.id} />}
       {aba === 'noticias' && <Noticias />}

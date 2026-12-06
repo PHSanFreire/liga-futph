@@ -3,6 +3,7 @@ import { buscarCopasDecididas } from './copas.js'
 import { exigir } from './dados.js'
 import { buscarNomesLigas, mapaDeLigas } from './nomes.js'
 import { supabase } from './supabase.js'
+import { buscarEmBlocos } from './partidas.js'
 import { buscarTitulos } from './titulos.js'
 
 async function buscar() {
@@ -38,4 +39,15 @@ async function buscar() {
 
 export async function buscarListaClubes() {
   return { data: await comCache('clubes', buscar) }
+}
+
+// Valor do elenco por clube (soma do valor dos jogadores com contrato ativo): Map clube_id -> total.
+// Uma leitura em blocos de elenco_atual, somada no aparelho; não é uma consulta por clube.
+export function buscarValoresDeElenco() {
+  return comCache('valores-elenco', async () => {
+    const linhas = await buscarEmBlocos(() => supabase.from('elenco_atual').select('id, clube_id, valor').order('id'))
+    const totais = new Map()
+    for (const j of linhas) totais.set(j.clube_id, (totais.get(j.clube_id) ?? 0) + Number(j.valor ?? 0))
+    return totais
+  })
 }

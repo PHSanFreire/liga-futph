@@ -1,10 +1,50 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Erro, Vazio } from '../components/Estado.jsx'
 import { normalizar } from '../lib/busca.js'
 import { moeda } from '../lib/formato.js'
-import { buscarListaClubes } from '../lib/listaClubes.js'
+import { buscarListaClubes, buscarValoresDeElenco } from '../lib/listaClubes.js'
 import { useConsulta } from '../lib/useConsulta.js'
+
+// [chave na URL, rótulo, direção padrão]
+const ORDENS = [
+  ['rating', 'Rating', 'desc'],
+  ['caixa', 'Caixa', 'desc'],
+  ['titulos', 'Títulos', 'desc'],
+  ['valor', 'Valor do elenco', 'desc'],
+  ['nome', 'Nome (A-Z)', 'asc'],
+  ['divisao', 'Divisão', 'asc'],
+]
+
+const numero = (v) => Number(v ?? 0)
+
+// Valor numérico de cada ordenação; null = ainda não disponível
+function chaveDeOrdem(ordem, clube, valores) {
+  switch (ordem) {
+    case 'caixa':
+      return numero(clube.saldo)
+    case 'titulos':
+      return clube.titulos
+    case 'valor':
+      return valores ? (valores.get(clube.id) ?? 0) : null
+    case 'divisao':
+      return clube.nivel ? clube.nivel * 1000 + numero(clube.grupo) : Infinity
+    default:
+      return numero(clube.rating)
+  }
+}
+
+function ordenar(clubes, ordem, dir, valores) {
+  const sinal = dir === 'asc' ? 1 : -1
+  return [...clubes].sort((a, b) => {
+    if (ordem === 'nome') return sinal * a.nome.localeCompare(b.nome)
+    const ka = chaveDeOrdem(ordem, a, valores)
+    const kb = chaveDeOrdem(ordem, b, valores)
+    // Sem divisão ou sem valor ainda: sempre no fim, qualquer que seja a direção
+    if (ka !== kb) return ka === Infinity || ka === null ? 1 : kb === Infinity || kb === null ? -1 : sinal * (ka - kb)
+    return a.nome.localeCompare(b.nome)
+  })
+}
 
 const CHAVE_BUSCA = 'clubes-busca'
 const ESPERA = 150
@@ -109,7 +149,21 @@ function Esqueleto() {
   )
 }
 
-function Lista({ clubes }) {
+// O destaque da direita: o número da ordenação escolhida (rating, se for nome ou divisão)
+function Destaque({ clube, ordem, valores }) {
+  if (ordem === 'caixa') return <><span className="block text-sm font-bold text-emerald-400">{moeda(clube.saldo)}</span><span className="text-xs text-slate-500">caixa</span></>
+  if (ordem === 'titulos') return <><span className="block text-2xl font-bold">{clube.titulos}</span><span className="text-xs text-slate-500">títulos</span></>
+  if (ordem === 'valor')
+    return (
+      <>
+        <span className="block text-sm font-bold">{valores ? moeda(valores.get(clube.id) ?? 0) : '…'}</span>
+        <span className="text-xs text-slate-500">elenco</span>
+      </>
+    )
+  return <><span className="block text-2xl font-bold">{clube.rating}</span><span className="text-xs text-slate-500">rating</span></>
+}
+
+function Lista({ clubes, ordem, valores }) {
   return (
     <ul className="space-y-2">
       {clubes.map((clube) => (
@@ -134,9 +188,8 @@ function Lista({ clubes }) {
               </span>
               <span className="block text-sm text-emerald-400">{moeda(clube.saldo)}</span>
             </span>
-            <span className="text-center">
-              <span className="block text-2xl font-bold">{clube.rating}</span>
-              <span className="text-xs text-slate-500">rating</span>
+            <span className="max-w-28 shrink-0 text-center">
+              <Destaque clube={clube} ordem={ordem} valores={valores} />
             </span>
           </Link>
         </li>
@@ -147,6 +200,34 @@ function Lista({ clubes }) {
 
 export default function Clubes() {
   const { dados, erro, carregando, recarregar } = useConsulta(buscarListaClubes)
+
+  // Ordenação na URL (?ordem=caixa&dir=desc): sobrevive ao recarregar e ao voltar
+  const [params, setParams] = useSearchParams()
+  const ordemUrl = params.get('ordem')
+  const ordem = ORDENS.some(([k]) => k === ordemUrl) ? ordemUrl : 'rating'
+  const dirPadrao = ORDENS.find(([k]) => k === ordem)[2]
+  const dirUrl = params.get('dir')
+  const dir = dirUrl === 'asc' || dirUrl === 'desc' ? dirUrl : dirPadrao
+  const mudarParams = (mudancas) =>
+    setParams(
+      (atual) => {
+        const novo = new URLSearchParams(atual)
+        for (const [k, v] of Object.entries(mudancas)) {
+          if (v === null) novo.delete(k)
+          else novo.set(k, v)
+        }
+        return novo
+      },
+      { replace: true },
+    )
+  // Trocar de ordenação volta à direção padrão dela
+  const escolherOrdem = (nova) => mudarParams({ ordem: nova === 'rating' ? null : nova, dir: null })
+  const inverter = () => mudarParams({ dir: dir === 'asc' ? 'desc' : 'asc' })
+
+  // O valor do elenco só é carregado quando alguém ordena por ele
+  const buscarValores = useCallback(async () => (ordem === 'valor' ? { data: await buscarValoresDeElenco() } : { data: null }), [ordem])
+  const valoresConsulta = useConsulta(buscarValores, { manter: true })
+  const valores = ordem === 'valor' ? valoresConsulta.dados : null
 
   // texto: o que está no campo; termo: o que filtra, 150 ms depois
   const [texto, setTexto] = useState(lerBusca)
@@ -161,19 +242,40 @@ export default function Clubes() {
   // Textos pesquisáveis preparados uma vez só por carga da lista
   const indexados = useMemo(() => (dados ?? []).map(indexar), [dados])
   // Filtrar não mexe em clube.pos: continua a posição no ranking geral
-  const filtrados = useMemo(() => filtrar(indexados, termo), [indexados, termo])
+  const filtrados = useMemo(() => ordenar(filtrar(indexados, termo), ordem, dir, valores), [indexados, termo, ordem, dir, valores])
 
   let conteudo
   if (carregando) conteudo = <Esqueleto />
   else if (erro) conteudo = <Erro erro={erro} aoTentar={recarregar} />
   else if (!dados.length) conteudo = <Vazio>Nenhum clube cadastrado.</Vazio>
   else if (!filtrados.length) conteudo = <Vazio>Nenhum clube encontrado</Vazio>
-  else conteudo = <Lista clubes={filtrados} />
+  else if (ordem === 'valor' && valoresConsulta.erro && !valores) conteudo = <Erro erro={valoresConsulta.erro} aoTentar={valoresConsulta.recarregar} />
+  else conteudo = <Lista clubes={filtrados} ordem={ordem} valores={valores} />
 
   return (
     <section>
       <h2 className="mb-1 text-xl font-semibold">Clubes</h2>
       <CampoBusca texto={texto} aoMudar={setTexto} total={termo && !carregando && !erro ? filtrados.length : null} />
+      <div className="mb-3 flex items-center gap-2">
+        <select
+          value={ordem}
+          onChange={(e) => escolherOrdem(e.target.value)}
+          aria-label="Ordenar por"
+          className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base"
+        >
+          {ORDENS.map(([chave, rotulo]) => (
+            <option key={chave} value={chave}>Ordenar por: {rotulo}</option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={inverter}
+          aria-label={dir === 'asc' ? 'Ordem crescente; tocar para inverter' : 'Ordem decrescente; tocar para inverter'}
+          className="size-11 shrink-0 rounded-lg border border-slate-700 text-lg"
+        >
+          {dir === 'asc' ? '↑' : '↓'}
+        </button>
+      </div>
       {conteudo}
     </section>
   )
