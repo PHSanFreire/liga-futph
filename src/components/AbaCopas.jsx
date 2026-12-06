@@ -1,0 +1,87 @@
+import { useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { buscarCopa, buscarCopas } from '../lib/copas.js'
+import { useConsulta } from '../lib/useConsulta.js'
+import { ArtilhariaCopa, Grupos } from './Copa.jsx'
+import Chaveamento from './Chaveamento.jsx'
+import { Carregando, Erro, Vazio } from './Estado.jsx'
+import SeletorTemporada from './SeletorTemporada.jsx'
+import Tabs from './ui/Tabs.jsx'
+
+function GruposDaCopa({ temporadaId, copa, nomes, meuClubeId }) {
+  const buscar = useCallback(async () => ({ data: await buscarCopa(temporadaId, copa.id) }), [temporadaId, copa.id])
+  const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
+  if (carregando) return <Carregando />
+  if (!dados) return <Erro erro={erro} aoTentar={recarregar} />
+  return <Grupos copa={copa} linhas={dados.linhas} partidas={dados.partidas} nomes={nomes} meuClubeId={meuClubeId} />
+}
+
+// Aba "Copas": temporada, copa e sub-abas (Grupos, Mata-mata, Artilharia). Tudo fica na URL:
+// ?aba=copas&temp=5&copa=topo&sub=mata&fase=qf&q=flamengo
+export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, nomes, meuClubeId, versao }) {
+  const [busca, setBusca] = useSearchParams()
+  const mudarParams = useCallback(
+    (mudancas) =>
+      setBusca(
+        (atual) => {
+          const novo = new URLSearchParams(atual)
+          for (const [k, v] of Object.entries(mudancas)) {
+            if (v === null || v === undefined || v === '') novo.delete(k)
+            else novo.set(k, v)
+          }
+          return novo
+        },
+        { replace: true },
+      ),
+    [setBusca],
+  )
+
+  const temporadaId = temporada.id
+  const buscarLista = useCallback(async () => ({ data: await buscarCopas(temporadaId), versao }), [temporadaId, versao])
+  const { dados: copas, erro, carregando, recarregar } = useConsulta(buscarLista, { manter: true })
+
+  if (carregando) return <Carregando />
+  if (!copas) return <Erro erro={erro} aoTentar={recarregar} />
+
+  // Copa da URL; sem ela, a primeira em andamento (ou a primeira da lista)
+  const copa = copas.find((c) => c.codigo === busca.get('copa')) ?? copas.find((c) => !c.finalizada) ?? copas[0]
+  const temGrupos = copa && copa.codigo !== 'aberta'
+  const subPadrao = temGrupos && copa.etapa_atual === 'grupos' ? 'grupos' : 'mata'
+  const pedida = busca.get('sub')
+  const sub = pedida === 'artilharia' || pedida === 'mata' || (pedida === 'grupos' && temGrupos) ? pedida : subPadrao
+
+  return (
+    <>
+      <SeletorTemporada temporadas={temporadas} temporada={temporada} aoEscolher={aoEscolherTemporada} />
+      {!copa ? (
+        <Vazio>Nenhuma copa nesta temporada.</Vazio>
+      ) : (
+        <>
+          <Tabs
+            opcoes={copas.map((c) => [c.codigo, c.nome])}
+            ativa={copa.codigo}
+            aoMudar={(codigo) => mudarParams({ copa: codigo, sub: null, fase: null, q: null })}
+            className="mb-2"
+          />
+          <Tabs
+            opcoes={[...(temGrupos ? [['grupos', 'Grupos']] : []), ['mata', 'Mata-mata'], ['artilharia', 'Artilharia']]}
+            ativa={sub}
+            aoMudar={(nova) => mudarParams({ sub: nova })}
+          />
+          {sub === 'grupos' && <GruposDaCopa key={copa.id} temporadaId={temporadaId} copa={copa} nomes={nomes} meuClubeId={meuClubeId} />}
+          {sub === 'mata' && (
+            <Chaveamento
+              key={copa.id}
+              copaId={copa.id}
+              meuClubeId={meuClubeId}
+              params={{ fase: busca.get('fase'), q: busca.get('q') }}
+              aoMudarParams={mudarParams}
+              versao={versao}
+            />
+          )}
+          {sub === 'artilharia' && <ArtilhariaCopa key={copa.id} copaId={copa.id} meuClubeId={meuClubeId} />}
+        </>
+      )}
+    </>
+  )
+}

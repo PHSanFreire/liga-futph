@@ -68,7 +68,7 @@ function Grupo({ numero, linhas, partidas, classificam, nomes, meuClubeId }) {
   )
 }
 
-function Grupos({ copa, linhas, partidas, nomes, meuClubeId }) {
+export function Grupos({ copa, linhas, partidas, nomes, meuClubeId }) {
   if (linhas.length === 0) return <Vazio>Os grupos ainda não foram sorteados.</Vazio>
 
   const classificam = copa.qual_por_grupo ?? 1
@@ -123,7 +123,7 @@ function Etapa({ etapa, partidas, aberta, nomes, meuClubeId }) {
   )
 }
 
-function ArtilhariaCopa({ copaId, meuClubeId }) {
+export function ArtilhariaCopa({ copaId, meuClubeId }) {
   const [ordem, setOrdem] = useState('gols')
   const buscar = useCallback(async () => ({ data: await buscarArtilhariaCopa(copaId) }), [copaId])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })

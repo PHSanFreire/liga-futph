@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
+import AbaCopas from '../components/AbaCopas.jsx'
 import Artilharia from '../components/Artilharia.jsx'
 import Campeoes from '../components/Campeoes.jsx'
 import Classificacao from '../components/Classificacao.jsx'
@@ -245,7 +246,7 @@ export default function Liga() {
 
   const naCompeticao = aba === 'tabela' || aba === 'jogos' || naArtilharia
   const ativa = temporadas.find((t) => t.ativa)
-  const nomeNoTopo = naCompeticao ? temporada?.nome : ativa?.nome
+  const nomeNoTopo = naCompeticao || aba === 'copas' ? temporada?.nome : ativa?.nome
 
   function conteudoCopa() {
     if (daCopa.erro) return <Erro erro={daCopa.erro} aoTentar={recarregar} />
@@ -303,6 +304,7 @@ export default function Liga() {
           ['tabela', 'Tabela'],
           ['jogos', 'Jogos'],
           ['artilharia', 'Artilharia'],
+          ['copas', 'Copas'],
           ['desfalques', 'Desfalques'],
           ['contratacoes', 'Contratações'],
           ['jogadores', 'Jogadores'],
@@ -321,6 +323,17 @@ export default function Liga() {
           {conteudoCompeticao()}
         </>
       )}
+      {aba === 'copas' && temporada && (
+        <AbaCopas
+          temporadas={temporadas}
+          temporada={temporada}
+          aoEscolherTemporada={escolherTemporada}
+          nomes={porId}
+          meuClubeId={meuClube?.id}
+          versao={base.dados}
+        />
+      )}
+      {aba === 'copas' && !temporada && <Vazio>Nenhuma temporada cadastrada.</Vazio>}
       {aba === 'desfalques' && <Desfalques clubes={porId} versao={base.dados} meuClubeId={meuClube?.id} />}
       {aba === 'contratacoes' && <Contratacoes versao={base.dados} meuClubeId={meuClube?.id} />}
       {aba === 'jogadores' && <BuscaJogador />}
