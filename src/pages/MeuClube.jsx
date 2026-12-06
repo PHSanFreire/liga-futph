@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { Enfermaria, Situacao } from '../components/Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import FolhaRenovacao from '../components/FolhaRenovacao.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
@@ -8,6 +9,7 @@ import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { useNomesLigas } from '../hooks/useNomesLigas.js'
 import { buscarClubes, buscarParametros, exigir, imposto } from '../lib/dados.js'
+import { buscarDisponibilidade } from '../lib/disponibilidade.js'
 import { AVISO_SALARIO, diasEntre, estaProtegido, formatarPrazo, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
@@ -73,7 +75,9 @@ export default function MeuClube() {
       ? exigir(await supabase.from('elenco_atual').select('*').eq('clube_id', meuClube.id).order('nota', { ascending: false }).order('nome'))
       : []
     const cedidos = meuClube ? await buscarCedidos(meuClube.id) : []
-    return { data: { meuClube, porId, parametros, elenco, cedidos } }
+    // Se a leitura de lesões falhar, o resto da tela continua funcionando
+    const disponibilidade = await buscarDisponibilidade(elenco.map((j) => j.id)).catch(() => null)
+    return { data: { meuClube, porId, parametros, elenco, cedidos, disponibilidade } }
   }, [usuario.id])
 
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
@@ -81,7 +85,7 @@ export default function MeuClube() {
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const { meuClube, porId, parametros, elenco, cedidos } = dados
+  const { meuClube, porId, parametros, elenco, cedidos, disponibilidade } = dados
   if (!meuClube) return <SemClube />
 
   const jogadorRenovando = elenco.find((j) => j.id === renovando)
@@ -126,6 +130,14 @@ export default function MeuClube() {
         </p>
       </div>
 
+      {disponibilidade ? (
+        <Enfermaria jogadores={elenco} fora={disponibilidade.fora} />
+      ) : (
+        <p className="mt-3 rounded-xl border border-amber-800 bg-amber-950/50 p-3 text-xs text-amber-300">
+          Não foi possível carregar lesões e suspensões.
+        </p>
+      )}
+
       <h3 className="mt-5 mb-2 font-semibold">Elenco ({elenco.length})</h3>
       <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>
       {elenco.length === 0 ? (
@@ -140,6 +152,10 @@ export default function MeuClube() {
               <JogadorCard
                 key={j.id}
                 jogador={j}
+                fora={disponibilidade?.fora.has(j.id)}
+                situacao={
+                  disponibilidade && <Situacao indisponivel={disponibilidade.fora.get(j.id)} cartoes={disponibilidade.cartoes.get(j.id)} />
+                }
                 detalhes={[
                   emprestado
                     ? ['Empréstimo', `retorna ${textoRetorno(j.contrato_fim, hoje)}`]

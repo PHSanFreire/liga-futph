@@ -4,11 +4,12 @@ import Atributos from './Atributos.jsx'
 // detalhes: lista de [rótulo, valor] abaixo do nome
 // aoAbrir: se informado, o toque abre a ficha em vez de expandir os atributos
 // etiqueta: texto de destaque; rodape: conteúdo sempre visível no fim do cartão
-export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, aoAbrir }) {
+// situacao: linha extra sob os detalhes; fora: destaca o cartão de quem não pode jogar
+export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, aoAbrir, situacao, fora = false }) {
   const [aberto, setAberto] = useState(false)
 
   return (
-    <li className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
+    <li className={`overflow-hidden rounded-xl border bg-slate-900 ${fora ? 'border-red-800' : 'border-slate-800'}`}>
       <button
         type="button"
         onClick={aoAbrir ?? (() => setAberto((a) => !a))}
@@ -28,6 +29,7 @@ export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, 
               </span>
             ))}
           </span>
+          {situacao && <span className="mt-1 block">{situacao}</span>}
           {etiqueta && (
             <span className="mt-1 inline-block rounded bg-sky-950 px-2 py-0.5 text-xs font-medium text-sky-300">{etiqueta}</span>
           )}

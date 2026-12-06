@@ -1,0 +1,50 @@
+import { textoAmarelos, textoFora, textoGravidade } from '../lib/disponibilidade.js'
+
+export function SeloFora({ indisponivel }) {
+  const cor = indisponivel.motivo === 'lesao' ? 'bg-red-950 text-red-300' : 'bg-amber-950 text-amber-300'
+  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${cor}`}>{textoFora(indisponivel)}</span>
+}
+
+// Linha "Situação" de um jogador do elenco
+export function Situacao({ indisponivel, cartoes }) {
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+      <span className="text-slate-500">Situação:</span>
+      {indisponivel ? <SeloFora indisponivel={indisponivel} /> : <span className="font-medium text-emerald-400">Disponível</span>}
+      <span className="text-slate-400">{textoAmarelos(cartoes)}</span>
+    </span>
+  )
+}
+
+// Indisponíveis do clube, de quem volta primeiro para quem demora mais
+export function Enfermaria({ jogadores, fora }) {
+  const lista = jogadores
+    .filter((j) => fora.has(j.id))
+    .map((j) => ({ ...j, indisponivel: fora.get(j.id) }))
+    .sort((a, b) => a.indisponivel.jogos_restantes - b.indisponivel.jogos_restantes || a.nome.localeCompare(b.nome))
+
+  return (
+    <>
+      <h3 className="mt-5 mb-2 font-semibold">Enfermaria ({lista.length})</h3>
+      {lista.length === 0 ? (
+        <p className="rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm text-slate-500">Todo o elenco está disponível.</p>
+      ) : (
+        <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
+          {lista.map((j) => (
+            <li key={j.id} className="flex items-center justify-between gap-3 p-3">
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium">{j.nome}</span>
+                <span className="text-xs text-slate-500">
+                  {j.posicao} · {textoGravidade(j.indisponivel)}
+                </span>
+              </span>
+              <span className="shrink-0">
+                <SeloFora indisponivel={j.indisponivel} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}

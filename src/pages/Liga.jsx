@@ -5,6 +5,7 @@ import Artilharia from '../components/Artilharia.jsx'
 import Campeoes from '../components/Campeoes.jsx'
 import Classificacao from '../components/Classificacao.jsx'
 import Copa from '../components/Copa.jsx'
+import { SeloFora } from '../components/Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import JogosRodadas from '../components/JogosRodadas.jsx'
 import Noticias from '../components/Noticias.jsx'
@@ -18,6 +19,7 @@ import { useTemporada } from '../hooks/useTemporada.js'
 import { limparCache } from '../lib/cache.js'
 import { buscarCopa, buscarCopas } from '../lib/copas.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
+import { buscarDisponibilidade } from '../lib/disponibilidade.js'
 import { buscarArtilharia } from '../lib/gols.js'
 import { buscarCalendario } from '../lib/partidas.js'
 import { supabase } from '../lib/supabase.js'
@@ -51,8 +53,25 @@ async function buscarEscalacao(clubeId) {
 }
 
 function MeuTime({ escalacao }) {
+  const buscar = useCallback(
+    async () => ({ data: await buscarDisponibilidade(escalacao.titulares.map((t) => t.jogador_id)) }),
+    [escalacao],
+  )
+  const disponibilidade = useConsulta(buscar)
+  const fora = disponibilidade.dados?.fora ?? new Map()
+
   return (
     <>
+      {disponibilidade.erro && (
+        <p className="mb-3 rounded-xl border border-amber-800 bg-amber-950/50 p-3 text-xs text-amber-300">
+          Não foi possível carregar lesões e suspensões.
+        </p>
+      )}
+      {fora.size > 0 && (
+        <p className="mb-3 rounded-xl border border-red-800 bg-red-950/50 p-3 text-xs text-red-300">
+          Há titular indisponível nesta escalação. O sistema refaz o time antes do próximo jogo.
+        </p>
+      )}
       <p className="mb-3 rounded-xl border border-slate-800 bg-slate-900 p-3 text-xs text-slate-400">
         Escalação automática: os 11 melhores por posição são escolhidos antes de cada jogo.
       </p>
@@ -63,11 +82,16 @@ function MeuTime({ escalacao }) {
           <h3 className="mb-2 font-semibold">Formação {escalacao.formacao ?? '—'}</h3>
           <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
             {escalacao.titulares.map((t) => (
-              <li key={t.slot} className="flex items-center gap-3 p-3">
+              <li key={t.slot} className={`flex items-center gap-3 p-3 ${fora.has(t.jogador_id) ? 'bg-red-950/30' : ''}`}>
                 <span className="w-9 shrink-0 text-xs font-bold text-slate-400">{t.posicao_slot}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{t.jogador?.nome ?? '—'}</span>
                   <span className="text-xs text-slate-500">Posição: {t.jogador?.posicao ?? '—'}</span>
+                  {fora.has(t.jogador_id) && (
+                    <span className="mt-1 block">
+                      <SeloFora indisponivel={fora.get(t.jogador_id)} />
+                    </span>
+                  )}
                 </span>
                 <span className="font-bold text-emerald-400">{t.jogador?.nota ?? '—'}</span>
               </li>
