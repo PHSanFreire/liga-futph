@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { LeiloesProvider } from '../contexts/LeiloesContext.jsx'
 import { LigaProvider } from '../contexts/LigaContext.jsx'
 import { useLiga } from '../contexts/liga.js'
@@ -16,6 +17,101 @@ const abas = [
   { para: '/propostas', rotulo: 'Propostas', icone: '📨' },
   { para: '/carteira', rotulo: 'Carteira', icone: '💰' },
 ]
+
+// Telas estreitas: 4 itens principais + "Mais" (o resto vai na folha)
+const PRINCIPAIS = ['/meu-clube', '/liga', '/mercado', '/propostas']
+
+function BarraInferior({ itens }) {
+  const [aberta, setAberta] = useState(false)
+  const { pathname } = useLocation()
+  const principais = PRINCIPAIS.map((p) => itens.find((i) => i.para === p)).filter(Boolean)
+  const extras = itens.filter((i) => !PRINCIPAIS.includes(i.para))
+  const dentroDoMais = extras.some((i) => pathname === i.para || pathname.startsWith(`${i.para}/`))
+
+  useEffect(() => {
+    if (!aberta) return
+    const aoTeclar = (e) => e.key === 'Escape' && setAberta(false)
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [aberta])
+
+  const classeItem = (ativo) =>
+    `flex flex-col items-center gap-0.5 py-2.5 text-[11px] whitespace-nowrap ${ativo ? 'text-emerald-400' : 'text-slate-400'}`
+
+  return (
+    <>
+      {aberta && (
+        <div className="fixed inset-0 z-20 sm:hidden">
+          <button type="button" aria-label="Fechar menu" onClick={() => setAberta(false)} className="absolute inset-0 bg-black/60" />
+          <div
+            role="dialog"
+            aria-label="Mais telas"
+            className="absolute inset-x-0 bottom-0 mx-auto max-w-lg rounded-t-2xl border-t border-slate-700 bg-slate-900 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+          >
+            <div className="mb-1 flex items-center justify-between px-2">
+              <h2 className="font-semibold">Mais</h2>
+              <button type="button" aria-label="Fechar" onClick={() => setAberta(false)} className="size-12 text-xl text-slate-400">
+                ✕
+              </button>
+            </div>
+            <ul>
+              {extras.map((aba) => (
+                <li key={aba.para}>
+                  <NavLink
+                    to={aba.para}
+                    onClick={() => setAberta(false)}
+                    className={({ isActive }) =>
+                      `flex min-h-12 items-center gap-3 rounded-lg px-3 text-base ${isActive ? 'bg-slate-800 text-emerald-400' : 'text-slate-200'}`
+                    }
+                  >
+                    <span aria-hidden="true" className="text-xl">{aba.icone}</span>
+                    {aba.rotulo}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-900 pb-[env(safe-area-inset-bottom)]">
+        {/* Estreita: 4 principais + Mais */}
+        <ul className="mx-auto flex max-w-lg sm:hidden">
+          {principais.map((aba) => (
+            <li key={aba.para} className="min-w-0 flex-1">
+              <NavLink to={aba.para} onClick={() => setAberta(false)} className={({ isActive }) => classeItem(isActive)}>
+                <span aria-hidden="true" className="text-xl">{aba.icone}</span>
+                {aba.rotulo}
+              </NavLink>
+            </li>
+          ))}
+          <li className="min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => setAberta((a) => !a)}
+              aria-expanded={aberta}
+              className={`w-full ${classeItem(aberta || dentroDoMais)}`}
+            >
+              <span aria-hidden="true" className="text-xl">☰</span>
+              Mais
+            </button>
+          </li>
+        </ul>
+        {/* Larga: todos os itens, como antes */}
+        <ul className="mx-auto hidden max-w-lg sm:flex">
+          {itens.map((aba) => (
+            <li key={aba.para} className="min-w-0 flex-1">
+              <NavLink to={aba.para} className={({ isActive }) => classeItem(isActive)}>
+                <span aria-hidden="true" className="text-xl">{aba.icone}</span>
+                {aba.rotulo}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
+  )
+}
 
 function DataDaLiga() {
   const { hoje, falhou } = useLiga()
@@ -62,27 +158,11 @@ export default function Layout() {
             )}
           />
 
-          <main className="px-4 pt-4 pb-28">
+          <main className="px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))]">
             <Outlet />
           </main>
 
-          <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-800 bg-slate-900 pb-[env(safe-area-inset-bottom)]">
-            <ul className="mx-auto flex max-w-lg">
-              {visiveis.map((aba) => (
-                <li key={aba.para} className="min-w-0 flex-1">
-                  <NavLink
-                    to={aba.para}
-                    className={({ isActive }) =>
-                      `flex flex-col items-center gap-0.5 py-2.5 whitespace-nowrap ${admin ? 'text-[10px]' : 'text-[11px]'} ${isActive ? 'text-emerald-400' : 'text-slate-400'}`
-                    }
-                  >
-                    <span aria-hidden="true" className="text-xl">{aba.icone}</span>
-                    {aba.rotulo}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <BarraInferior itens={visiveis} />
         </div>
       </LeiloesProvider>
     </LigaProvider>
