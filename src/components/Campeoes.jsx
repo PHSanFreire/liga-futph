@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useNomesLigas } from '../hooks/useNomesLigas.js'
-import { buscarCopasDecididas } from '../lib/copas.js'
+import { buscarArtilheirosDasCopas, buscarCopasDecididas } from '../lib/copas.js'
 import { exigir } from '../lib/dados.js'
 import { buscarArtilheirosD1 } from '../lib/gols.js'
 import { supabase } from '../lib/supabase.js'
@@ -16,7 +16,8 @@ async function buscarCampeoes() {
     supabase.from('temporadas').select('id, nome').order('id', { ascending: false }).then(exigir),
   ])
   const artilheiros = await buscarArtilheirosD1([...new Set(titulos.map((t) => t.temporada_id))])
-  return { data: { titulos, vices, copas, temporadas, artilheiros } }
+  const artilheirosCopas = await buscarArtilheirosDasCopas(copas.map((c) => c.id)).catch(() => new Map())
+  return { data: { titulos, vices, copas, temporadas, artilheiros, artilheirosCopas } }
 }
 
 export default function Campeoes({ nomes, meuClubeId }) {
@@ -74,6 +75,13 @@ export default function Campeoes({ nomes, meuClubeId }) {
                 <p className="text-xs text-slate-500">{c.nome}</p>
                 <p>🏆 {clube(c.campeao_id)}</p>
                 <p className="text-xs text-slate-400">Vice: {clube(c.vice_id)}</p>
+                {dados.artilheirosCopas.get(c.id) && (
+                  <p className="text-xs break-words text-slate-400">
+                    ⚽ Artilheiro:{' '}
+                    <Link to={`/jogadores?jogador=${dados.artilheirosCopas.get(c.id).jogador_id}`}>{dados.artilheirosCopas.get(c.id).jogador}</Link>{' '}
+                    ({clube(dados.artilheirosCopas.get(c.id).clube_id)}) · {dados.artilheirosCopas.get(c.id).gols} gols
+                  </p>
+                )}
               </div>
             ))}
             {outros.length > 0 && (

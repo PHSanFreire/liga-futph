@@ -16,7 +16,13 @@ function comPosicao(linhas, campo) {
   })
 }
 
-export default function Artilharia({ listas, ordem, aoMudarOrdem, meuClubeId }) {
+const vazioPadrao = {
+  gols: 'Ainda sem gols nesta competição.',
+  assistencias: 'Ainda sem assistências nesta competição.',
+}
+
+// vazio: textos do estado vazio; nota: rodapé (a da liga fala da fase de grupos)
+export default function Artilharia({ listas, ordem, aoMudarOrdem, meuClubeId, vazio = vazioPadrao, nota = 'Top 20. Conta só a fase de grupos.' }) {
   const colunas = ordem === 'gols' ? [['G', 'gols'], ['A', 'assistencias']] : [['A', 'assistencias'], ['G', 'gols']]
   const linhas = comPosicao(listas[ordem], ordem)
 
@@ -24,7 +30,7 @@ export default function Artilharia({ listas, ordem, aoMudarOrdem, meuClubeId }) 
     <>
       <Abas opcoes={subAbas} ativa={ordem} aoMudar={aoMudarOrdem} />
       {linhas.length === 0 ? (
-        <Vazio>{ordem === 'gols' ? 'Ainda sem gols nesta competição.' : 'Ainda sem assistências nesta competição.'}</Vazio>
+        <Vazio>{vazio[ordem] ?? vazioPadrao[ordem]}</Vazio>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
           <table className="w-full table-fixed text-xs tabular-nums">
@@ -43,7 +49,7 @@ export default function Artilharia({ listas, ordem, aoMudarOrdem, meuClubeId }) 
                 <tr key={l.jogador_id} className={`border-t border-slate-800 ${l.clube_id === meuClubeId ? 'bg-sky-950/70 font-semibold' : ''}`}>
                   <td className="py-2 text-center text-slate-400">{l.pos}</td>
                   <td className="px-1 py-2">
-                    <span className="block truncate">{l.jogador}</span>
+                    <Link to={`/jogadores?jogador=${l.jogador_id}`} className="block truncate">{l.jogador}</Link>
                     <span className="block text-[10px] text-slate-500">{l.posicao}</span>
                   </td>
                   <td className="px-1 py-2">
@@ -60,7 +66,7 @@ export default function Artilharia({ listas, ordem, aoMudarOrdem, meuClubeId }) 
           </table>
         </div>
       )}
-      <p className="mt-2 text-xs text-slate-500">Top 20. Conta só a fase de grupos.</p>
+      <p className="mt-2 text-xs text-slate-500">{nota}</p>
     </>
   )
 }

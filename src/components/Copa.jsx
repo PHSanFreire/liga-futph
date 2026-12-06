@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { rotuloEtapa } from '../lib/copas.js'
+import { buscarArtilhariaCopa, rotuloEtapa } from '../lib/copas.js'
+import { useConsulta } from '../lib/useConsulta.js'
 import Abas from './Abas.jsx'
-import { Vazio } from './Estado.jsx'
+import Artilharia from './Artilharia.jsx'
+import { Carregando, Erro, Vazio } from './Estado.jsx'
 import PartidasPorDia from './PartidasPorDia.jsx'
 
 const colunas = [
@@ -121,6 +123,25 @@ function Etapa({ etapa, partidas, aberta, nomes, meuClubeId }) {
   )
 }
 
+function ArtilhariaCopa({ copaId, meuClubeId }) {
+  const [ordem, setOrdem] = useState('gols')
+  const buscar = useCallback(async () => ({ data: await buscarArtilhariaCopa(copaId) }), [copaId])
+  const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
+
+  if (carregando) return <Carregando />
+  if (!dados) return <Erro erro={erro} aoTentar={recarregar} />
+  return (
+    <Artilharia
+      listas={dados}
+      ordem={ordem}
+      aoMudarOrdem={setOrdem}
+      meuClubeId={meuClubeId}
+      vazio={{ gols: 'Sem gols nesta copa ainda', assistencias: 'Sem assistências nesta copa ainda' }}
+      nota="Top 20 desta copa."
+    />
+  )
+}
+
 function MataMata({ copa, partidas, nomes, meuClubeId }) {
   // Só as etapas que já têm jogos; a mais recente abre sozinha
   const etapas = copa.etapas.filter((e) => partidas.some((p) => p.etapa === e))
@@ -156,17 +177,14 @@ export default function Copa({ copa, linhas, partidas, nomes, meuClubeId }) {
           {copa.vice_id && <p className="text-xs text-slate-400">Vice: {nome(copa.vice_id)}</p>}
         </div>
       )}
-      {temGrupos && (
-        <Abas
-          opcoes={[
-            ['grupos', 'Grupos'],
-            ['mata', 'Mata-mata'],
-          ]}
-          ativa={aba}
-          aoMudar={setAba}
-        />
-      )}
-      {temGrupos && aba === 'grupos' ? (
+      <Abas
+        opcoes={[...(temGrupos ? [['grupos', 'Grupos']] : []), ['mata', 'Mata-mata'], ['artilharia', 'Artilharia']]}
+        ativa={aba}
+        aoMudar={setAba}
+      />
+      {aba === 'artilharia' ? (
+        <ArtilhariaCopa copaId={copa.id} meuClubeId={meuClubeId} />
+      ) : temGrupos && aba === 'grupos' ? (
         <Grupos copa={copa} linhas={linhas} partidas={partidas} nomes={nomes} meuClubeId={meuClubeId} />
       ) : (
         <MataMata copa={copa} partidas={partidas} nomes={nomes} meuClubeId={meuClubeId} />

@@ -154,3 +154,44 @@ export async function comRotuloDeCopa(partidas) {
   const nomes = new Map(copas.map((c) => [c.id, c.nome]))
   return partidas.map((p) => (p.copa_id ? { ...p, rotulo: `${nomes.get(p.copa_id) ?? 'Copa'} · ${rotuloEtapa(p.etapa)}` } : p))
 }
+
+const colunasArtilhariaCopa = 'jogador_id, jogador, posicao, clube_id, clube, gols, assistencias'
+
+// Top 20 de uma copa, por gols e por assistências (mesmo formato da artilharia da liga)
+export function buscarArtilhariaCopa(copaId) {
+  const top = (primeiro, segundo) =>
+    supabase
+      .from('artilharia_copa')
+      .select(colunasArtilhariaCopa)
+      .eq('copa_id', copaId)
+      .order(primeiro, { ascending: false })
+      .order(segundo, { ascending: false })
+      .order('jogador')
+      .order('jogador_id')
+      .limit(20)
+      .then(exigir)
+  return Promise.all([top('gols', 'assistencias'), top('assistencias', 'gols')]).then(([gols, assistencias]) => ({
+    gols: gols.filter((l) => l.gols > 0),
+    assistencias: assistencias.filter((l) => l.assistencias > 0),
+  }))
+}
+
+// Artilheiro (o primeiro da lista) de cada copa pedida: Map copa_id -> linha. Copa sem gols fica de fora.
+export async function buscarArtilheirosDasCopas(copaIds) {
+  const linhas = await Promise.all(
+    copaIds.map((id) =>
+      supabase
+        .from('artilharia_copa')
+        .select(`copa_id, ${colunasArtilhariaCopa}`)
+        .eq('copa_id', id)
+        .gt('gols', 0)
+        .order('gols', { ascending: false })
+        .order('assistencias', { ascending: false })
+        .order('jogador')
+        .order('jogador_id')
+        .limit(1)
+        .then(exigir),
+    ),
+  )
+  return new Map(linhas.flat().map((l) => [l.copa_id, l]))
+}
