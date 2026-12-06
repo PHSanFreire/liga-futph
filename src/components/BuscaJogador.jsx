@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { data, moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
@@ -24,12 +24,24 @@ function Linha({ rotulo, children }) {
   )
 }
 
-// Lesão pode vir como texto ou objeto; mostra o que houver sem depender do formato exato
-function textoLesao(l) {
-  if (typeof l !== 'object' || l === null) return String(l)
-  return Object.values(l)
-    .filter((v) => v !== null && v !== '' && typeof v !== 'object')
-    .join(' · ')
+function Clube({ id, nome }) {
+  if (id == null) return nome
+  return <Link to={`/clubes/${id}`} className="text-emerald-400">{nome}</Link>
+}
+
+function Lesao({ l }) {
+  const jogos = Number(l.jogos)
+  return (
+    <>
+      {data(l.data)} · fora por {jogos} {jogos === 1 ? 'jogo' : 'jogos'}
+      {l.clube && (
+        <>
+          {' · '}
+          <Clube id={l.clube_id} nome={l.clube} />
+        </>
+      )}
+    </>
+  )
 }
 
 function Historico({ jogadorId, aoVoltar }) {
@@ -90,7 +102,8 @@ function Historico({ jogadorId, aoVoltar }) {
             <li key={`${m.data_liga}-${i}`} className="p-3">
               <p className="flex items-baseline justify-between gap-3 text-sm font-medium">
                 <span className="min-w-0 truncate">
-                  {m.tipo === 'agente_livre' || !m.de ? 'Agente livre' : m.de} → {m.para ?? '—'}
+                  {m.tipo === 'agente_livre' || !m.de ? 'Agente livre' : <Clube id={m.de_id} nome={m.de} />} →{' '}
+                  {m.para ? <Clube id={m.para_id} nome={m.para} /> : '—'}
                 </span>
                 <span className="shrink-0 text-xs font-normal text-slate-500">{data(m.data_liga)}</span>
               </p>
@@ -113,7 +126,7 @@ function Historico({ jogadorId, aoVoltar }) {
           <h3 className="mt-5 mb-2 font-semibold">Lesões</h3>
           <ul className="space-y-1 rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm text-slate-300">
             {lesoes.map((l, i) => (
-              <li key={i}>{textoLesao(l)}</li>
+              <li key={i}><Lesao l={l} /></li>
             ))}
           </ul>
         </>
@@ -125,7 +138,24 @@ function Historico({ jogadorId, aoVoltar }) {
 export default function BuscaJogador() {
   const [texto, setTexto] = useState('')
   const [termo, setTermo] = useState('')
-  const [escolhido, setEscolhido] = useState(null)
+  // O jogador aberto fica no endereço (?jogador=ID): o botão voltar do navegador fecha o histórico
+  const [params, setParams] = useSearchParams()
+  const escolhido = Number(params.get('jogador')) || null
+  const abrir = (id) =>
+    setParams((atual) => {
+      const novo = new URLSearchParams(atual)
+      novo.set('jogador', id)
+      return novo
+    })
+  const fechar = () =>
+    setParams(
+      (atual) => {
+        const novo = new URLSearchParams(atual)
+        novo.delete('jogador')
+        return novo
+      },
+      { replace: true },
+    )
 
   // Debounce: só pesquisa 300 ms depois da última tecla
   useEffect(() => {
@@ -140,7 +170,7 @@ export default function BuscaJogador() {
   )
   const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
 
-  if (escolhido) return <Historico jogadorId={escolhido} aoVoltar={() => setEscolhido(null)} />
+  if (escolhido) return <Historico jogadorId={escolhido} aoVoltar={fechar} />
 
   return (
     <>
@@ -166,7 +196,7 @@ export default function BuscaJogador() {
         <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
           {dados.map((j) => (
             <li key={j.jogador_id}>
-              <button type="button" onClick={() => setEscolhido(j.jogador_id)} className="flex min-h-14 w-full items-center justify-between gap-3 p-3 text-left">
+              <button type="button" onClick={() => abrir(j.jogador_id)} className="flex min-h-14 w-full items-center justify-between gap-3 p-3 text-left">
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">{j.nome}</span>
                   <span className="block truncate text-xs text-slate-400">

@@ -118,6 +118,7 @@ export default function Liga() {
       (atual) => {
         const novo = new URLSearchParams(atual)
         novo.set('aba', nova)
+        novo.delete('jogador')
         return novo
       },
       { replace: true },
