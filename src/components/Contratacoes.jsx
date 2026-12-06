@@ -9,7 +9,9 @@ import SectionTitle from '../components/ui/SectionTitle.jsx'
 
 const LIMITE_LIGA = 1000 // aba da Liga: carrega tudo e filtra no aparelho
 const LIMITE_CLUBE = 5 // retrato do clube
-const seletor = 'min-w-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base'
+// Texto menor em telas estreitas e reticências, para o rótulo não ser cortado no meio
+const seletor =
+  'min-w-0 overflow-hidden rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2.5 text-sm text-ellipsis whitespace-nowrap min-[400px]:px-3 min-[400px]:text-base'
 
 const rotuloTipo = { agente_livre: 'Agente livre', transferencia: 'Transferência' }
 const estiloPor = {
@@ -28,17 +30,20 @@ const ORDENS = [
 ]
 
 const numero = (v) => Number(v ?? 0)
-// "2026-12-31" -> "31/12"
-const diaMes = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '—')
+// "2026-12-31" -> "31/12/26"
+const dataCurta = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '—')
 
 const maisRecente = (a, b) => (b.data_liga ?? '').localeCompare(a.data_liga ?? '') || numero(b.transferencia_id) - numero(a.transferencia_id)
+
+// Desempate fixo, mesmo com a ordem invertida: maior valor pago e depois a mais recente
+const desempate = (a, b) => numero(b.valor) - numero(a.valor) || maisRecente(a, b)
 
 function ordenar(lista, ordem, crescente) {
   const campo = ORDENS.find(([k]) => k === ordem)[2]
   const sinal = crescente ? -1 : 1 // o padrão de todas é maior/mais recente primeiro
   return [...lista].sort((a, b) => {
-    const base = campo ? numero(b[campo]) - numero(a[campo]) || maisRecente(a, b) : maisRecente(a, b)
-    return sinal * base
+    if (!campo) return sinal * maisRecente(a, b)
+    return sinal * (numero(b[campo]) - numero(a[campo])) || desempate(a, b)
   })
 }
 
@@ -56,7 +61,7 @@ function Linha({ c, meuClubeId }) {
         <Link to={`/jogadores?jogador=${c.jogador_id}`} className="min-w-0 truncate text-sm font-medium">
           {c.jogador}
         </Link>
-        <span className="shrink-0 text-xs text-slate-500">{diaMes(c.data_liga)}</span>
+        <span className="shrink-0 text-xs text-slate-500">{dataCurta(c.data_liga)}</span>
       </p>
       <p className="text-xs text-slate-400">
         {c.posicao} · {c.nota} ·{' '}
@@ -181,24 +186,24 @@ export default function Contratacoes({ versao, meuClubeId }) {
 
       <div className="mb-2 grid grid-cols-2 gap-2">
         <select value={filtros.liga} onChange={mudar('liga')} aria-label="Filtrar por liga" className={seletor}>
-          <option value="">Todas as ligas</option>
+          <option value="">Ligas</option>
           {ligas.map((l) => (
             <option key={l} value={l}>{l}</option>
           ))}
         </select>
         <select value={filtros.divisao} onChange={mudar('divisao')} aria-label="Filtrar por divisão do destino" className={seletor}>
-          <option value="">Todas as divisões</option>
+          <option value="">Divisões</option>
           {divisoes.map((n) => (
             <option key={n} value={n}>Divisão {n}</option>
           ))}
         </select>
         <select value={filtros.tipo} onChange={mudar('tipo')} aria-label="Filtrar por tipo" className={seletor}>
-          <option value="">Todos os tipos</option>
+          <option value="">Tipos</option>
           <option value="agente_livre">Agente livre</option>
           <option value="transferencia">Transferência</option>
         </select>
         <select value={filtros.por} onChange={mudar('por')} aria-label="Filtrar por origem" className={seletor}>
-          <option value="">Todas as origens</option>
+          <option value="">Origens</option>
           <option value="máquina">Máquina</option>
           <option value="leilão">Leilão</option>
           <option value="proposta">Proposta</option>

@@ -125,3 +125,23 @@ export function tempoRestante(expiraEm, agora) {
   if (horas > 0) return `${horas}h ${minutos % 60}min`
   return `${Math.max(minutos, 0)}min`
 }
+
+const formatoReiki = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 })
+
+// Quantidade de reiki: "123,4"
+export function qtdReiki(valor) {
+  if (valor === null || valor === undefined || valor === '') return '—'
+  return formatoReiki.format(Number(valor))
+}
+
+// Variação em %: "+1,25%" / "-0,8%"
+export function variacaoPct(valor) {
+  const n = Number(valor ?? 0)
+  return `${n > 0 ? '+' : ''}${numero.format(n)}%`
+}
+
+// Data e hora do banco -> "06/12/2026 14:30" no fuso do aparelho
+export function dataHoraLocal(instante) {
+  if (!instante) return '—'
+  return new Date(instante).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+}

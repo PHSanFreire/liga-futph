@@ -7,12 +7,14 @@ import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import Clubes from './admin/Clubes.jsx'
 import Leiloes from './admin/Leiloes.jsx'
 import Parametros from './admin/Parametros.jsx'
+import Reiki from './admin/Reiki.jsx'
 import Usuarios from './admin/Usuarios.jsx'
 
 const secoes = {
   usuarios: ['Usuários', Usuarios],
   clubes: ['Clubes', Clubes],
   leiloes: ['Leilões', Leiloes],
+  reiki: ['Reiki', Reiki],
   parametros: ['Parâmetros', Parametros],
 }
 
