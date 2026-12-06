@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
 import ArtilheirosClube from '../components/ArtilheirosClube.jsx'
 import CompeticoesClube from '../components/CompeticoesClube.jsx'
+import { ContratacoesClube } from '../components/Contratacoes.jsx'
 import { Situacao } from '../components/Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import FinancasClube from '../components/FinancasClube.jsx'
@@ -139,6 +140,8 @@ export default function Clube() {
             </div>
 
             <ArtilheirosClube consulta={artilharia} />
+
+            <ContratacoesClube clubeId={clube.id} />
 
             <HistoricoClube clubeId={clube.id} copas={copas.dados?.historico ?? []} />
 
