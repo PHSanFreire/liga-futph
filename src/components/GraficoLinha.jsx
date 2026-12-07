@@ -9,7 +9,7 @@ const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
 // Gráfico de linhas em SVG, sem biblioteca. Escala uniforme: no celular fica mais baixo sozinho.
 // pontos: [{ dia, cotacao, alvo?, origem? }] em ordem; "alvo" some se nenhum ponto tiver.
 // Pontos com origem 'manual' ganham um anel dourado.
-export default function GraficoLinha({ pontos, descricao = 'Cotação do reiki' }) {
+export default function GraficoLinha({ pontos, descricao = 'Cotação do rake' }) {
   if (!pontos || pontos.length === 0) return null
 
   const comAlvo = pontos.some((p) => p.alvo !== null && p.alvo !== undefined)

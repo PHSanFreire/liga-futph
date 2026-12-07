@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
-import CarteiraReiki from '../components/CarteiraReiki.jsx'
+import CarteiraRake from '../components/CarteiraRake.jsx'
 import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useToast } from '../contexts/toast.js'
@@ -126,7 +126,7 @@ export default function Carteira() {
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
   const { meuClube, primeiraPagina, folha } = dados
-  if (!meuClube) return <section><CarteiraReiki /><SemClube /></section>
+  if (!meuClube) return <section><CarteiraRake /><SemClube /></section>
 
   return (
     <section>
@@ -138,7 +138,7 @@ export default function Carteira() {
         </button>
       </div>
 
-      <CarteiraReiki />
+      <CarteiraRake />
 
       <SectionTitle>Próxima folha salarial</SectionTitle>
       <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">

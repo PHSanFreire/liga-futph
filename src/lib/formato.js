@@ -22,6 +22,8 @@ const rotulosLancamento = {
   taxa_inscricao: 'Inscrição',
   manutencao: 'Manutenção',
   leilao_clube: 'Leilão de clube',
+  rake_entrada: 'Entrada de rake',
+  rake_correcao: 'Correção de rake',
 }
 
 // Campo "tipo" de lancamentos; tipo desconhecido aparece como veio do banco
@@ -126,12 +128,12 @@ export function tempoRestante(expiraEm, agora) {
   return `${Math.max(minutos, 0)}min`
 }
 
-const formatoReiki = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 })
+const formatoRake = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 })
 
-// Quantidade de reiki: "123,4"
-export function qtdReiki(valor) {
+// Quantidade de rake: "123,4"
+export function qtdRake(valor) {
   if (valor === null || valor === undefined || valor === '') return '—'
-  return formatoReiki.format(Number(valor))
+  return formatoRake.format(Number(valor))
 }
 
 // Variação em %: "+1,25%" / "-0,8%"
