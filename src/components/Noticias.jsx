@@ -3,7 +3,6 @@ import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { tempoRelativo } from '../lib/valores.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
-import LeiloesAbertos from './LeiloesAbertos.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 
 const icones = {
@@ -50,7 +49,6 @@ function Feed() {
 export default function Noticias() {
   return (
     <>
-      <LeiloesAbertos />
       <SectionTitle className="mb-2">Últimas notícias</SectionTitle>
       <Feed />
     </>

@@ -1,7 +1,6 @@
 import { Ellipsis, LogOut, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { LeiloesProvider } from '../contexts/LeiloesContext.jsx'
 import { LigaProvider } from '../contexts/LigaContext.jsx'
 import { useLiga } from '../contexts/liga.js'
 import { useAuth } from '../contexts/auth.js'
@@ -9,7 +8,6 @@ import { useToast } from '../contexts/toast.js'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import { data } from '../lib/formato.js'
 import { estaNaRota, itensVisiveis } from '../lib/navegacao.js'
-import MeusLeiloes from './MeusLeiloes.jsx'
 
 function Logo({ className = '' }) {
   return (
@@ -183,36 +181,30 @@ export default function Layout() {
 
   return (
     <LigaProvider>
-      <LeiloesProvider>
         <div className="min-h-dvh lg:pl-60">
           <Sidebar itens={itens} />
           <div className="mx-auto min-h-dvh max-w-2xl lg:max-w-[1280px]">
-            <MeusLeiloes
-              fixo={(faixa) => (
-                <div ref={medirTopo} className="sticky top-0 z-10">
-                  <header className="flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/90 px-4 py-3 backdrop-blur lg:px-6">
-                    <div className="shrink-0">
-                      <h1 className="lg:hidden">
-                        <Logo />
-                      </h1>
-                      <DataDaLiga />
-                    </div>
-                    <div className="flex min-w-0 items-center gap-3 text-sm">
-                      <span className="truncate text-slate-400">{usuario?.user_metadata?.apelido ?? usuario?.email}</span>
-                      <button
-                        type="button"
-                        onClick={aoSair}
-                        className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-700 px-3 transition-colors hover:border-emerald-400/60 hover:text-emerald-400"
-                      >
-                        <LogOut aria-hidden="true" className="size-4" />
-                        Sair
-                      </button>
-                    </div>
-                  </header>
-                  {faixa}
+            <div ref={medirTopo} className="sticky top-0 z-10">
+              <header className="flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/90 px-4 py-3 backdrop-blur lg:px-6">
+                <div className="shrink-0">
+                  <h1 className="lg:hidden">
+                    <Logo />
+                  </h1>
+                  <DataDaLiga />
                 </div>
-              )}
-            />
+                <div className="flex min-w-0 items-center gap-3 text-sm">
+                  <span className="truncate text-slate-400">{usuario?.user_metadata?.apelido ?? usuario?.email}</span>
+                  <button
+                    type="button"
+                    onClick={aoSair}
+                    className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-700 px-3 transition-colors hover:border-emerald-400/60 hover:text-emerald-400"
+                  >
+                    <LogOut aria-hidden="true" className="size-4" />
+                    Sair
+                  </button>
+                </div>
+              </header>
+            </div>
 
             <main className="px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:px-6 lg:pb-10">
               <Outlet />
@@ -220,7 +212,6 @@ export default function Layout() {
           </div>
           <BarraInferior itens={itens} />
         </div>
-      </LeiloesProvider>
     </LigaProvider>
   )
 }

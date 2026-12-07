@@ -1,155 +1,214 @@
-import { useCallback, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
-import ModalLance from '../components/ModalLance.jsx'
-import ResumoLeilao from '../components/ResumoLeilao.jsx'
+import { useCallback, useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Carregando, Erro } from '../components/Estado.jsx'
+import Card from '../components/ui/Card.jsx'
+import EmptyState from '../components/ui/EmptyState.jsx'
+import Skeleton from '../components/ui/Skeleton.jsx'
+import Stat from '../components/ui/Stat.jsx'
 import { useAuth } from '../contexts/auth.js'
-import { useLeiloes } from '../contexts/leiloes.js'
-import { useAgora, useIntervalo } from '../hooks/useIntervalo.js'
+import { useAcao } from '../hooks/useAcao.js'
+import { normalizar } from '../lib/busca.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
 import { moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
-// Soma o valor dos jogadores de cada clube (em blocos: o Supabase limita as linhas)
-async function buscarValoresDeElenco() {
-  const totais = new Map()
-  for (let inicio = 0; ; inicio += 1000) {
-    const linhas = exigir(
-      await supabase.from('elenco_atual').select('id, clube_id, valor').order('id').range(inicio, inicio + 999),
-    )
-    for (const j of linhas) totais.set(j.clube_id, (totais.get(j.clube_id) ?? 0) + Number(j.valor))
-    if (linhas.length < 1000) return { data: totais }
-  }
+const campo = 'min-w-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base outline-none focus:border-emerald-400'
+
+// [rótulo, função que compara dois clubes]
+const ordens = {
+  preco: ['Maior preço', (a, b) => Number(b.preco) - Number(a.preco)],
+  rating: ['Maior rating', (a, b) => Number(b.rating) - Number(a.rating)],
+  nome: ['Nome (A-Z)', (a, b) => a.nome.localeCompare(b.nome)],
+}
+
+function Cartao({ clube, saldo, ocupado, aoComprar }) {
+  const falta = Number(clube.preco) - saldo
+  const semSaldo = falta > 0
+  let rotulo = 'Comprar'
+  if (!clube.pode_comprar) rotulo = semSaldo ? `Faltam ${moeda(falta)}` : 'Indisponível'
+
+  return (
+    <li>
+      <Card className="p-3">
+        <div className="flex items-start gap-3">
+          {clube.escudo_url && <img src={clube.escudo_url} alt="" loading="lazy" className="size-12 shrink-0 object-contain" />}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-lg leading-tight font-semibold">{clube.nome}</p>
+            <p className="truncate text-xs text-slate-400">
+              {clube.liga ?? '—'}
+              {clube.nivel != null && ` · Divisão ${clube.nivel}`}
+            </p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="font-display text-2xl leading-none font-bold">{clube.rating}</p>
+            <p className="text-[11px] text-slate-500">rating</p>
+          </div>
+        </div>
+
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <Stat rotulo="Valor do elenco" valor={moeda(clube.valor_elenco)} className="min-w-0 [&_p:last-child]:text-base [&_p:last-child]:break-words" />
+          <Stat rotulo="Caixa" valor={moeda(clube.caixa)} className="min-w-0 [&_p:last-child]:text-base [&_p:last-child]:break-words" />
+          <Stat rotulo="Preço" valor={moeda(clube.preco)} destaque className="min-w-0 [&_p:last-child]:text-base [&_p:last-child]:break-words" />
+        </div>
+
+        <button
+          type="button"
+          disabled={!clube.pode_comprar || ocupado}
+          onClick={() => aoComprar(clube)}
+          className="mt-3 min-h-11 w-full rounded-lg bg-emerald-400 py-2.5 text-sm font-semibold text-slate-950 transition-shadow enabled:hover:shadow-glow disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-400"
+        >
+          {rotulo}
+        </button>
+      </Card>
+    </li>
+  )
+}
+
+function Esqueleto() {
+  return (
+    <ul role="status" aria-label="Carregando clubes" className="space-y-2">
+      {Array.from({ length: 4 }, (_, i) => (
+        <li key={i} className="space-y-2 rounded-xl border border-slate-800 bg-slate-900 p-3">
+          <Skeleton className="h-5 w-2/3" />
+          <Skeleton className="h-3 w-1/3" />
+          <Skeleton className="h-10 w-full" />
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 export default function EscolherClube() {
   const { usuario } = useAuth()
-  const [selecionado, setSelecionado] = useState(null)
-  const fechar = useCallback(() => setSelecionado(null), [])
-  const agora = useAgora(1000)
+  const navegar = useNavigate()
+  const { ocupado, executar } = useAcao()
+  const [texto, setTexto] = useState('')
+  const [liga, setLiga] = useState('')
+  const [divisao, setDivisao] = useState('')
+  const [soPosso, setSoPosso] = useState(false)
+  const [ordem, setOrdem] = useState('preco')
 
   const buscar = useCallback(async () => {
-    const [{ meuClube }, carteira, clubes, ligas, incremento] = await Promise.all([
+    const [{ meuClube }, carteira] = await Promise.all([
       buscarClubes(usuario.id),
       supabase.from('carteiras').select('saldo').eq('perfil_id', usuario.id).maybeSingle().then(exigir),
-      supabase.from('clubes').select('id, nome, liga_real_id, preco_base').eq('tipo', 'maquina').eq('ativo', true).order('preco_base').order('nome').then(exigir),
-      supabase.from('ligas_reais').select('id, nome').then(exigir),
-      supabase.from('parametros').select('valor').eq('chave', 'leilao_incremento_min').maybeSingle().then(exigir),
     ])
-    return {
-      data: {
-        meuClube,
-        carteira: Number(carteira?.saldo ?? 0),
-        clubes,
-        ligas: new Map(ligas.map((l) => [l.id, l.nome])),
-        incremento: Number(incremento?.valor ?? 0),
-      },
-    }
+    // Quem já tem clube não vê a lista: nem busca os clubes à venda
+    const clubes = meuClube ? [] : exigir(await supabase.rpc('clubes_a_venda'))
+    return { data: { meuClube, saldo: Number(carteira?.saldo ?? 0), clubes } }
   }, [usuario.id])
-
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
-  const abertos = useLeiloes()
-  const elencos = useConsulta(buscarValoresDeElenco)
-  useIntervalo(recarregar, 15000)
 
-  function atualizarTudo() {
-    recarregar()
-    abertos.recarregar()
-  }
+  const clubes = dados?.clubes
+  const ligas = useMemo(() => [...new Set((clubes ?? []).map((c) => c.liga).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [clubes])
+  const divisoes = useMemo(() => [...new Set((clubes ?? []).map((c) => c.nivel).filter((n) => n != null))].sort((a, b) => a - b), [clubes])
 
-  if (carregando || abertos.carregando) return <Carregando />
-  // Sem a lista de leilões o lance mínimo ficaria errado, então trata como erro da tela
-  if (erro || abertos.erro) return <Erro erro={erro ?? abertos.erro} aoTentar={atualizarTudo} />
+  const lista = useMemo(() => {
+    const termo = normalizar(texto)
+    return (clubes ?? [])
+      .filter(
+        (c) =>
+          (!termo || normalizar(c.nome).includes(termo)) &&
+          (!liga || c.liga === liga) &&
+          (!divisao || c.nivel === Number(divisao)) &&
+          (!soPosso || c.pode_comprar),
+      )
+      .sort(ordens[ordem][1])
+  }, [clubes, texto, liga, divisao, soPosso, ordem])
 
-  const { meuClube, carteira, clubes, ligas, incremento } = dados
-  const leiloes = new Map(abertos.leiloes.map((l) => [l.clube_id, l]))
+  if (carregando) return <Carregando />
+  if (erro && !dados) return <Erro erro={erro} aoTentar={recarregar} />
 
+  const { meuClube, saldo } = dados
   if (meuClube) {
     return (
       <div className="py-10 text-center">
         <p>
           Você já tem um clube: <span className="font-semibold">{meuClube.nome}</span>
         </p>
-        <Link to="/meu-clube" className="mt-3 inline-block rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950">
+        <Link to="/meu-clube" className="mt-3 inline-block rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950">
           Ir para Meu Clube
         </Link>
       </div>
     )
   }
 
-  const minimoDe = (clube) => {
-    const leilao = leiloes.get(clube.id)
-    return leilao ? Number(leilao.valor_atual) + incremento : Number(clube.preco_base ?? 0)
+  function comprar(clube) {
+    const sobra = saldo - Number(clube.preco)
+    const pergunta = `Comprar ${clube.nome} por ${moeda(clube.preco)}? O que sobrar na carteira (${moeda(sobra)}) vira caixa do clube.`
+    if (!window.confirm(pergunta)) return
+    // O erro do banco (saldo insuficiente, já tem clube, clube indisponível) aparece num toast
+    executar('comprar_clube', { p_clube: clube.id }, `${clube.nome} é seu!`, () => navegar('/meu-clube'))
   }
-  const liderando = [...leiloes.values()].find((l) => l.lider_id === usuario.id)
-  const clube = clubes.find((c) => c.id === selecionado)
 
-  function concluir() {
-    fechar()
-    atualizarTudo()
-  }
+  const filtrando = Boolean(texto || liga || divisao || soPosso)
 
   return (
     <section>
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">Escolher clube</h2>
-        <button type="button" disabled={atualizando || abertos.atualizando} onClick={atualizarTudo} className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm disabled:opacity-50">
-          {atualizando || abertos.atualizando ? 'Atualizando…' : 'Atualizar'}
+        <button type="button" disabled={atualizando} onClick={recarregar} className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm disabled:opacity-50">
+          {atualizando ? 'Atualizando…' : 'Atualizar'}
         </button>
       </div>
 
-      <div className="mb-3 rounded-xl border border-slate-800 bg-slate-900 p-4 text-center">
+      <Card className="mb-3 p-4 text-center">
         <p className="text-sm text-slate-400">Sua carteira</p>
-        <p className="text-2xl font-bold break-words text-emerald-400">{moeda(carteira)}</p>
+        <p className="font-display text-3xl font-bold break-words text-emerald-400">{moeda(saldo)}</p>
+      </Card>
+
+      <div className="mb-3 space-y-2">
+        <input
+          type="search"
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          placeholder="Buscar clube pelo nome"
+          aria-label="Buscar clube pelo nome"
+          autoComplete="off"
+          className={`${campo} w-full`}
+        />
+        <div className="grid grid-cols-3 gap-2">
+          <select value={liga} onChange={(e) => setLiga(e.target.value)} aria-label="Filtrar por liga" className={`${campo} text-sm text-ellipsis min-[400px]:text-base`}>
+            <option value="">Ligas</option>
+            {ligas.map((l) => (
+              <option key={l} value={l}>{l}</option>
+            ))}
+          </select>
+          <select value={divisao} onChange={(e) => setDivisao(e.target.value)} aria-label="Filtrar por divisão" className={`${campo} text-sm text-ellipsis min-[400px]:text-base`}>
+            <option value="">Divisões</option>
+            {divisoes.map((n) => (
+              <option key={n} value={n}>Divisão {n}</option>
+            ))}
+          </select>
+          <select value={ordem} onChange={(e) => setOrdem(e.target.value)} aria-label="Ordenar por" className={`${campo} text-sm text-ellipsis min-[400px]:text-base`}>
+            {Object.entries(ordens).map(([chave, [rotulo]]) => (
+              <option key={chave} value={chave}>{rotulo}</option>
+            ))}
+          </select>
+        </div>
+        <label className="flex min-h-9 items-center gap-2 text-sm text-slate-300">
+          <input type="checkbox" checked={soPosso} onChange={(e) => setSoPosso(e.target.checked)} className="size-4" />
+          Só os que posso comprar
+        </label>
       </div>
 
-      {clubes.length === 0 ? (
-        <Vazio>Nenhum clube disponível no momento.</Vazio>
+      {erro && <p className="mb-2 text-xs text-amber-300">Não foi possível atualizar; mostrando os dados anteriores.</p>}
+
+      <p className="mb-2 text-xs text-slate-400" aria-live="polite">
+        {lista.length} {lista.length === 1 ? 'clube' : 'clubes'}
+      </p>
+
+      {atualizando && !clubes.length ? (
+        <Esqueleto />
+      ) : lista.length === 0 ? (
+        <EmptyState>{filtrando ? 'Nenhum clube com esses filtros' : 'Nenhum clube à venda no momento'}</EmptyState>
       ) : (
-        <ul className="space-y-2">
-          {clubes.map((c) => {
-            const leilao = leiloes.get(c.id)
-            const lidero = leilao?.lider_id === usuario.id
-            const encerrando = Boolean(leilao) && new Date(leilao.expira_em).getTime() <= agora
-            const semOrcamento = minimoDe(c) > carteira
-            let rotulo = 'Dar lance'
-            if (lidero) rotulo = 'Você lidera'
-            else if (encerrando) rotulo = 'Encerrando…'
-            else if (semOrcamento) rotulo = 'Acima do seu orçamento'
-            else if (liderando) rotulo = 'Você já lidera outro leilão'
-
-            return (
-              <li key={c.id} className={`rounded-xl border p-3 ${lidero ? 'border-emerald-700 bg-emerald-950/40' : 'border-slate-800 bg-slate-900'} ${semOrcamento && !lidero ? 'opacity-60' : ''}`}>
-                <p className="font-medium">{c.nome}</p>
-                <p className="text-xs text-slate-500">{ligas.get(c.liga_real_id) ?? '—'}</p>
-                <p className="mt-1 text-sm text-slate-300">
-                  Preço base {moeda(c.preco_base)}
-                  <span className="block text-xs text-slate-500">
-                    Valor do elenco: {elencos.carregando ? '…' : elencos.erro ? 'indisponível' : moeda(elencos.dados.get(c.id) ?? 0)}
-                  </span>
-                </p>
-                {leilao && (
-                  <p className="mt-2 rounded-lg bg-slate-950 p-2">
-                    <ResumoLeilao leilao={leilao} usuarioId={usuario.id} agora={agora} />
-                  </p>
-                )}
-                <button
-                  type="button"
-                  disabled={rotulo !== 'Dar lance'}
-                  onClick={() => setSelecionado(c.id)}
-                  className="mt-2 w-full rounded-lg bg-emerald-500 py-2.5 text-sm font-semibold text-slate-950 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
-                >
-                  {rotulo}
-                </button>
-              </li>
-            )
-          })}
+        <ul className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
+          {lista.map((c) => (
+            <Cartao key={c.id} clube={c} saldo={saldo} ocupado={ocupado || atualizando} aoComprar={comprar} />
+          ))}
         </ul>
-      )}
-
-      {clube && (
-        <ModalLance key={clube.id} clube={clube} minimo={minimoDe(clube)} carteira={carteira} aoFechar={fechar} aoConcluir={concluir} />
       )}
     </section>
   )

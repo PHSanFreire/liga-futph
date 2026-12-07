@@ -5,7 +5,6 @@ import AdiantarJogos from './admin/AdiantarJogos.jsx'
 import { Carregando } from '../components/Estado.jsx'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import Clubes from './admin/Clubes.jsx'
-import Leiloes from './admin/Leiloes.jsx'
 import Parametros from './admin/Parametros.jsx'
 import Rake from './admin/Rake.jsx'
 import Usuarios from './admin/Usuarios.jsx'
@@ -13,7 +12,6 @@ import Usuarios from './admin/Usuarios.jsx'
 const secoes = {
   usuarios: ['Usuários', Usuarios],
   clubes: ['Clubes', Clubes],
-  leiloes: ['Leilões', Leiloes],
   rake: ['Rake', Rake],
   parametros: ['Parâmetros', Parametros],
 }

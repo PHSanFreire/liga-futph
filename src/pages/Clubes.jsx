@@ -67,7 +67,7 @@ function guardarBusca(texto) {
   }
 }
 
-// O cabeçalho do app muda de altura (faixa de leilão): o campo gruda logo abaixo dele
+// O cabeçalho do app muda de altura (pode mudar de altura): o campo gruda logo abaixo dele
 function useAlturaDoTopo() {
   const [altura, setAltura] = useState(0)
   useEffect(() => {
