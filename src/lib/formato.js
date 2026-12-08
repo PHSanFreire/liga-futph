@@ -53,10 +53,10 @@ export function textoAgenteLivre(status, dataLiga, hoje) {
   return 'Outro clube foi escolhido ou o jogador recusou'
 }
 
-// 1, 2 -> "1ª divisão · Grupo 2" (sem grupo, só a divisão)
-export function textoDivisao(nivel, grupo) {
+// (3, "Liga Aurora") -> "Liga Aurora · 3ª divisão"; sem nome da liga, só a divisão
+export function textoDivisao(nivel, nomeLiga) {
   if (!nivel) return 'Sem divisão'
-  return grupo == null ? `${nivel}ª divisão` : `${nivel}ª divisão · Grupo ${grupo}`
+  return nomeLiga ? `${nomeLiga} · ${nivel}ª divisão` : `${nivel}ª divisão`
 }
 
 // Data e hora completas do banco -> "dd/mm/aaaa" no fuso do aparelho

@@ -10,6 +10,7 @@ import Tabs from '../components/ui/Tabs.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { padraoNome } from '../lib/busca.js'
 import { buscarClubes, buscarParametros, exigir } from '../lib/dados.js'
+import { buscarNomesLigas, mapaDeLigas } from '../lib/nomes.js'
 import { moeda, textoDivisao } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
@@ -197,10 +198,11 @@ export default function Mercado() {
 
   // Dados que não dependem dos filtros
   const buscarBase = useCallback(async () => {
-    const [{ clubes, porId, meuClube }, parametros, ligas] = await Promise.all([
+    const [{ clubes, porId, meuClube }, parametros, ligas, nomesLigas] = await Promise.all([
       buscarClubes(usuario.id),
       buscarParametros(),
       supabase.from('ligas_reais').select('id, nome, mercado_aberto').order('nome').then(exigir),
+      buscarNomesLigas(), // em cache: não refaz a consulta
     ])
 
     let emprestados = 0
@@ -221,6 +223,7 @@ export default function Mercado() {
         meuClube,
         parametros,
         ligas,
+        nomeLiga: mapaDeLigas(nomesLigas),
         emprestados,
         mercadoAberto: Boolean(ligas.find((l) => l.id === meuClube?.liga_real_id)?.mercado_aberto),
       },
@@ -248,7 +251,7 @@ export default function Mercado() {
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const { clubes, meuClube, mercadoAberto, ligas } = dados
+  const { clubes, meuClube, mercadoAberto, ligas, nomeLiga } = dados
   // Origem (liga real) é só informação; o filtro é por divisão
   const nomeOrigem = new Map(ligas.map((l) => [l.id, l.nome]))
   const origemDe = (c) => nomeOrigem.get(c.liga_real_id)
@@ -322,7 +325,7 @@ export default function Mercado() {
             {grupos.length > 1 && (
               <Tabs
                 className="mb-0"
-                opcoes={[['', 'Todos os grupos'], ...grupos.map((g) => [g, `Grupo ${g}`])]}
+                opcoes={[['', 'Todas as ligas'], ...grupos.map((g) => [g, nomeLiga(Number(filtros.divisao), Number(g)) || `Grupo ${g}`])]}
                 ativa={filtros.grupo}
                 aoMudar={(grupo) => filtrar({ grupo, clube: '' })}
               />
@@ -331,7 +334,7 @@ export default function Mercado() {
               <option value="">Todos os clubes</option>
               {clubesDoSeletor.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.nome} · {textoDivisao(c.nivel, c.grupo)}
+                  {c.nome} · {textoDivisao(c.nivel, nomeLiga(c.nivel, c.grupo))}
                   {origemDe(c) ? ` · ${origemDe(c)}` : ''}
                 </option>
               ))}
@@ -339,7 +342,7 @@ export default function Mercado() {
             {clubeEscolhido && (
               <p className="text-sm">
                 <span className="font-medium">{clubeEscolhido.nome}</span>
-                <span className="text-slate-400"> · {textoDivisao(clubeEscolhido.nivel, clubeEscolhido.grupo)}</span>
+                <span className="text-slate-400"> · {textoDivisao(clubeEscolhido.nivel, nomeLiga(clubeEscolhido.nivel, clubeEscolhido.grupo))}</span>
                 {origemDe(clubeEscolhido) && <span className="block text-xs text-slate-500">{origemDe(clubeEscolhido)}</span>}
               </p>
             )}

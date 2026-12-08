@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Erro, Vazio } from '../components/Estado.jsx'
 import Skeleton from '../components/ui/Skeleton.jsx'
 import { normalizar } from '../lib/busca.js'
-import { moeda } from '../lib/formato.js'
+import { moeda, textoDivisao } from '../lib/formato.js'
 import { buscarListaClubes, buscarValoresDeElenco } from '../lib/listaClubes.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
@@ -182,7 +182,7 @@ function Lista({ clubes, ordem, valores }) {
                 )}
               </span>
               {clube.liga && (
-                <span className="my-0.5 inline-block rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">{clube.liga}</span>
+                <span className="my-0.5 inline-block rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">{textoDivisao(clube.nivel, clube.liga)}</span>
               )}
               <span className="block truncate text-xs text-slate-500">
                 {[clube.ligas_reais?.nome, clube.perfis?.apelido ?? 'Máquina'].filter(Boolean).join(' · ')}
