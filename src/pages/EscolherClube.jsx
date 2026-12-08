@@ -169,8 +169,8 @@ export default function EscolherClube() {
           className={`${campo} w-full`}
         />
         <div className="grid grid-cols-3 gap-2">
-          <select value={liga} onChange={(e) => setLiga(e.target.value)} aria-label="Filtrar por liga" className={`${campo} text-sm text-ellipsis min-[400px]:text-base`}>
-            <option value="">Ligas</option>
+          <select value={liga} onChange={(e) => setLiga(e.target.value)} aria-label="Filtrar por país" className={`${campo} text-sm text-ellipsis min-[400px]:text-base`}>
+            <option value="">Países</option>
             {ligas.map((l) => (
               <option key={l} value={l}>{l}</option>
             ))}

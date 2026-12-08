@@ -184,8 +184,8 @@ export default function Contratacoes({ versao, meuClubeId }) {
       </div>
 
       <div className="mb-2 grid grid-cols-2 gap-2">
-        <select value={filtros.liga} onChange={mudar('liga')} aria-label="Filtrar por liga" className={seletor}>
-          <option value="">Ligas</option>
+        <select value={filtros.liga} onChange={mudar('liga')} aria-label="Filtrar por país" className={seletor}>
+          <option value="">Países</option>
           {ligas.map((l) => (
             <option key={l} value={l}>{l}</option>
           ))}

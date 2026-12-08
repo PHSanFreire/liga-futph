@@ -28,6 +28,9 @@ NUNCA mexer no projeto sumare-market.
 - Páginas principais: Meu Clube, Liga (Divisões, Copas, Meu Time, Notícias), Mercado (Negociações com Em curso > Recebidas/Enviadas/Liga toda, Concluídas, Recusadas; Agentes livres; Elencos), Clubes, Jogadores, Carteira, Admin.
 - Peças relevantes: BuscaJogador, Chaveamento, Artilharia, Negociacoes, CartaoProposta, `hooks/useAcoesProposta.js`, EscolherClube, admin/Rake, GraficoLinha, CarteiraRake, CotacaoRake.
 
+## Origem do clube
+A origem do clube é o PAÍS (Espanha, Inglaterra, Alemanha...), nunca o nome da liga real (Premier League, La Liga...). No banco `ligas_reais.nome` já guarda o país; qualquer campo `liga`, `liga_origem`, `liga_destino` vindo das RPCs é, na prática, o país. Na UI chame de "país" ou "origem", não de "liga". Origem é só rótulo, nunca filtro (exceto onde o PH pedir). "Liga" no app significa as ligas do jogo (Liga Imperial, Meridiana, Aurora...).
+
 ## Regras de UI
 - Mobile primeiro. Desktop com navegação lateral, mobile com barra inferior.
 - Erros do banco vêm em português: mostre a mensagem num toast.

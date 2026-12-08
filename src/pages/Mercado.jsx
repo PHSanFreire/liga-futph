@@ -252,7 +252,7 @@ export default function Mercado() {
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
   const { clubes, meuClube, mercadoAberto, ligas, nomeLiga } = dados
-  // Origem (liga real) é só informação; o filtro é por divisão
+  // Origem (país) é só informação; o filtro é por divisão
   const nomeOrigem = new Map(ligas.map((l) => [l.id, l.nome]))
   const origemDe = (c) => nomeOrigem.get(c.liga_real_id)
   const divisoes = [...new Set(clubes.map((c) => c.nivel).filter(Boolean))].sort((a, b) => a - b)
