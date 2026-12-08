@@ -1,17 +1,46 @@
-import { data } from '../lib/formato.js'
+import { useEffect, useRef, useState } from 'react'
+import { data, moeda } from '../lib/formato.js'
 
-const L = 600
-const A = 220
-const margem = { e: 52, d: 12, c: 12, b: 26 }
+const A = 200 // altura fixa, em px
+const FONTE = 12 // px, igual no celular e no desktop
+const LARGURA_CARACTERE = 7 // largura média de um caractere a 12px, para reservar a margem esquerda
+const margem = { d: 12, c: 12, b: 28 }
 
-const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
+const compacto = (digitos) => new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: digitos })
 
-// Gráfico de linhas em SVG, sem biblioteca. Escala uniforme: no celular fica mais baixo sozinho.
+// Rótulo curto do eixo ("10 mi", "9,7 mi"); se dois rótulos saírem iguais, usa mais uma casa
+function rotulos(valores) {
+  for (const digitos of [1, 2]) {
+    const textos = valores.map((v) => compacto(digitos).format(v))
+    if (new Set(textos).size === textos.length || digitos === 2) return textos
+  }
+  return []
+}
+
+// Largura real do elemento, para desenhar o SVG em pixels (o texto não cresce nem encolhe com a tela)
+function useLargura() {
+  const ref = useRef(null)
+  const [largura, setLargura] = useState(0)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    const medir = () => setLargura(Math.round(el.clientWidth))
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [])
+  return [ref, largura]
+}
+
+// Gráfico de linhas em SVG, sem biblioteca. O SVG usa a largura real da tela; o texto fica em 12px.
 // pontos: [{ dia, cotacao, alvo?, origem? }] em ordem; "alvo" some se nenhum ponto tiver.
-// Pontos com origem 'manual' ganham um anel dourado.
+// Pontos com origem 'manual' ganham um anel dourado. Tocar/passar o mouse num ponto mostra o valor completo.
 export default function GraficoLinha({ pontos, descricao = 'Cotação do rake' }) {
+  const [ref, medida] = useLargura()
   if (!pontos || pontos.length === 0) return null
 
+  const L = medida || 320
   const comAlvo = pontos.some((p) => p.alvo !== null && p.alvo !== undefined)
   const valores = pontos.flatMap((p) => [Number(p.cotacao), ...(comAlvo && p.alvo != null ? [Number(p.alvo)] : [])]).filter(Number.isFinite)
   let min = Math.min(...valores)
@@ -24,9 +53,14 @@ export default function GraficoLinha({ pontos, descricao = 'Cotação do rake' }
   min -= folga
   max += folga
 
-  const larguraUtil = L - margem.e - margem.d
+  const marcas = [max - folga, min + folga]
+  const textos = rotulos(marcas)
+  // Margem esquerda sob medida para o maior rótulo
+  const esquerda = Math.max(...textos.map((t) => t.length)) * LARGURA_CARACTERE + 14
+
+  const larguraUtil = Math.max(L - esquerda - margem.d, 1)
   const alturaUtil = A - margem.c - margem.b
-  const x = (i) => margem.e + (pontos.length === 1 ? larguraUtil / 2 : (i / (pontos.length - 1)) * larguraUtil)
+  const x = (i) => esquerda + (pontos.length === 1 ? larguraUtil / 2 : (i / (pontos.length - 1)) * larguraUtil)
   const y = (v) => margem.c + (1 - (Number(v) - min) / (max - min)) * alturaUtil
   const linha = (campo) =>
     pontos
@@ -36,31 +70,38 @@ export default function GraficoLinha({ pontos, descricao = 'Cotação do rake' }
 
   return (
     <figure>
-      <svg viewBox={`0 0 ${L} ${A}`} role="img" aria-label={descricao} className="w-full">
-        {[max - folga, min + folga].map((v) => (
-          <g key={v}>
-            <line x1={margem.e} x2={L - margem.d} y1={y(v)} y2={y(v)} className="stroke-slate-700" strokeDasharray="3 4" />
-            <text x={margem.e - 6} y={y(v) + 5} textAnchor="end" className="fill-slate-400" fontSize="15">
-              {numero.format(v)}
-            </text>
-          </g>
-        ))}
-        <text x={margem.e} y={A - 6} textAnchor="start" className="fill-slate-400" fontSize="15">{data(pontos[0].dia)}</text>
-        <text x={L - margem.d} y={A - 6} textAnchor="end" className="fill-slate-400" fontSize="15">{data(pontos.at(-1).dia)}</text>
+      <div ref={ref} className="w-full">
+        <svg width={L} height={A} viewBox={`0 0 ${L} ${A}`} role="img" aria-label={descricao} className="block max-w-full overflow-visible">
+          {marcas.map((v, i) => (
+            <g key={v}>
+              <line x1={esquerda} x2={L - margem.d} y1={y(v)} y2={y(v)} className="stroke-slate-700" strokeDasharray="3 4" />
+              <text x={esquerda - 6} y={y(v) + 4} textAnchor="end" className="fill-slate-400" fontSize={FONTE}>
+                {textos[i]}
+              </text>
+            </g>
+          ))}
+          <text x={esquerda} y={A - 8} textAnchor="start" className="fill-slate-400" fontSize={FONTE}>{data(pontos[0].dia)}</text>
+          <text x={L - margem.d} y={A - 8} textAnchor="end" className="fill-slate-400" fontSize={FONTE}>{data(pontos.at(-1).dia)}</text>
 
-        {comAlvo && <polyline points={linha('alvo')} fill="none" strokeWidth="2" strokeDasharray="6 5" className="stroke-cyan-400" />}
-        <polyline points={linha('cotacao')} fill="none" strokeWidth="3" strokeLinejoin="round" className="stroke-emerald-400" />
+          {comAlvo && <polyline points={linha('alvo')} fill="none" strokeWidth="2" strokeDasharray="6 5" className="stroke-cyan-400" />}
+          <polyline points={linha('cotacao')} fill="none" strokeWidth="2.5" strokeLinejoin="round" className="stroke-emerald-400" />
 
-        {pontos.map((p, i) =>
-          p.origem === 'manual' ? (
-            <circle key={p.dia} cx={x(i)} cy={y(p.cotacao)} r="6" fill="#05060f" strokeWidth="3" className="stroke-ouro">
-              <title>{`${data(p.dia)} · manual · ${numero.format(Number(p.cotacao))} ₵`}</title>
+          {pontos.map((p, i) =>
+            p.origem === 'manual' ? (
+              <circle key={`m-${p.dia}`} cx={x(i)} cy={y(p.cotacao)} r="5" fill="#05060f" strokeWidth="2.5" className="stroke-ouro" />
+            ) : null,
+          )}
+          {/* Último ponto: onde a cotação está hoje */}
+          <circle cx={x(pontos.length - 1)} cy={y(pontos.at(-1).cotacao)} r="4" className="fill-emerald-400" />
+
+          {/* Áreas de toque invisíveis: o valor completo em ₵ aparece no tooltip */}
+          {pontos.map((p, i) => (
+            <circle key={`t-${p.dia}`} cx={x(i)} cy={y(p.cotacao)} r="9" fill="transparent">
+              <title>{`${data(p.dia)}${p.origem === 'manual' ? ' · manual' : ''} · ${moeda(p.cotacao)}`}</title>
             </circle>
-          ) : null,
-        )}
-        {/* Último ponto: onde a cotação está hoje */}
-        <circle cx={x(pontos.length - 1)} cy={y(pontos.at(-1).cotacao)} r="4.5" className="fill-emerald-400" />
-      </svg>
+          ))}
+        </svg>
+      </div>
       <figcaption className="mt-1 flex flex-wrap gap-x-4 text-[11px] text-slate-400">
         <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 bg-emerald-400" />Cotação</span>
         {comAlvo && <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 bg-cyan-400" />Alvo</span>}
