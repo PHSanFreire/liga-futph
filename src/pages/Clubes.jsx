@@ -121,7 +121,7 @@ function indexar(clube) {
     clube,
     // Apelidos que não aparecem na tela, mas valem na busca quando digitados por inteiro
     apelidos: clube.nivel ? [`d${clube.nivel}`, `divisao ${clube.nivel}`, ...(clube.nivel === 1 ? ['elite'] : [])] : [],
-    campos: [clube.nome, clube.ligas_reais?.nome, clube.liga].map(normalizar),
+    campos: [clube.nome, clube.liga].map(normalizar),
   }
 }
 

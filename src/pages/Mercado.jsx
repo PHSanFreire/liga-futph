@@ -6,10 +6,11 @@ import FichaJogador from '../components/FichaJogador.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
 import Negociacoes from '../components/Negociacoes.jsx'
 import SemClube from '../components/SemClube.jsx'
+import Tabs from '../components/ui/Tabs.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { padraoNome } from '../lib/busca.js'
 import { buscarClubes, buscarParametros, exigir } from '../lib/dados.js'
-import { moeda } from '../lib/formato.js'
+import { moeda, textoDivisao } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
@@ -28,7 +29,7 @@ const ordenacoes = {
 
 // Campos de texto: só valem depois de 300ms sem digitar
 const textoVazio = { nome: '', notaMin: '', notaMax: '' }
-const filtrosVazios = { ...textoVazio, posicao: '', liga: '', clube: '', ordem: 'nota', pagina: 1 }
+const filtrosVazios = { ...textoVazio, posicao: '', divisao: '', grupo: '', clube: '', ordem: 'nota', pagina: 1 }
 
 const campo = 'rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base outline-none focus:border-emerald-400'
 const botaoPagina = 'rounded-lg border border-slate-700 px-4 py-2 text-sm disabled:opacity-30'
@@ -63,6 +64,9 @@ async function buscarPagina({ aba, filtros, meuClubeId, clubesDaLiga }) {
   return { data: { linhas: data, total: count ?? 0, alemDoFim: data.length === 0 && filtros.pagina > 1 } }
 }
 
+// Clube dentro da divisão (e do grupo, se escolhido) do filtro
+const daDivisao = (c, filtros) => c.nivel === Number(filtros.divisao) && (!filtros.grupo || String(c.grupo) === filtros.grupo)
+
 function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
   const [selecionado, setSelecionado] = useState(null)
   const fechar = useCallback(() => setSelecionado(null), [])
@@ -70,8 +74,8 @@ function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
   const meuClubeId = meuClube?.id
 
   // Texto (e não lista) para a consulta não ser refeita à toa quando a base recarrega
-  const idsDaLiga = filtros.liga
-    ? clubes.filter((c) => c.liga_real_id === Number(filtros.liga)).map((c) => c.id).join(',')
+  const idsDaDivisao = filtros.divisao
+    ? clubes.filter((c) => daDivisao(c, filtros)).map((c) => c.id).join(',')
     : ''
 
   const buscar = useCallback(
@@ -80,9 +84,9 @@ function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
         aba,
         filtros,
         meuClubeId,
-        clubesDaLiga: filtros.liga ? idsDaLiga.split(',').filter(Boolean).map(Number) : null,
+        clubesDaLiga: filtros.divisao ? idsDaDivisao.split(',').filter(Boolean).map(Number) : null,
       }),
-    [aba, filtros, meuClubeId, idsDaLiga],
+    [aba, filtros, meuClubeId, idsDaDivisao],
   )
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
 
@@ -99,7 +103,7 @@ function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
   // Procura pelo id para a ficha mostrar sempre os dados mais recentes
   const jogador = atualizando ? null : linhas.find((j) => j.id === selecionado)
   const filtrado = Boolean(
-    filtros.nome.trim() || filtros.posicao || filtros.notaMin || filtros.notaMax || (aba === 'elencos' && (filtros.liga || filtros.clube)),
+    filtros.nome.trim() || filtros.posicao || filtros.notaMin || filtros.notaMax || (aba === 'elencos' && (filtros.divisao || filtros.clube)),
   )
 
   function concluir() {
@@ -245,9 +249,17 @@ export default function Mercado() {
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
   const { clubes, meuClube, mercadoAberto, ligas } = dados
+  // Origem (liga real) é só informação; o filtro é por divisão
+  const nomeOrigem = new Map(ligas.map((l) => [l.id, l.nome]))
+  const origemDe = (c) => nomeOrigem.get(c.liga_real_id)
+  const divisoes = [...new Set(clubes.map((c) => c.nivel).filter(Boolean))].sort((a, b) => a - b)
+  const grupos = filtros.divisao
+    ? [...new Set(clubes.filter((c) => c.nivel === Number(filtros.divisao) && c.grupo != null).map((c) => String(c.grupo)))].sort((a, b) => Number(a) - Number(b))
+    : []
   const clubesDoSeletor = clubes
-    .filter((c) => c.id !== meuClube?.id && (!filtros.liga || c.liga_real_id === Number(filtros.liga)))
-    .sort((a, b) => a.nome.localeCompare(b.nome))
+    .filter((c) => c.id !== meuClube?.id && (!filtros.divisao || daDivisao(c, filtros)))
+    .sort((a, b) => (a.nivel ?? 99) - (b.nivel ?? 99) || Number(a.grupo ?? 0) - Number(b.grupo ?? 0) || a.nome.localeCompare(b.nome))
+  const clubeEscolhido = filtros.clube ? clubes.find((c) => c.id === Number(filtros.clube)) : null
 
   return (
     <section>
@@ -300,19 +312,37 @@ export default function Mercado() {
         </div>
 
         {aba === 'elencos' && (
-          <div className="grid grid-cols-2 gap-2">
-            <select value={filtros.liga} onChange={(e) => filtrar({ liga: e.target.value, clube: '' })} aria-label="Filtrar por liga" className={`${campo} min-w-0`}>
-              <option value="">Todas as ligas</option>
-              {ligas.map((l) => (
-                <option key={l.id} value={l.id}>{l.nome}</option>
-              ))}
-            </select>
-            <select value={filtros.clube} onChange={(e) => filtrar({ clube: e.target.value })} aria-label="Filtrar por clube" className={`${campo} min-w-0`}>
+          <div className="space-y-2">
+            <Tabs
+              className="mb-0"
+              opcoes={[['', 'Todas'], ...divisoes.map((n) => [String(n), `${n}ª`])]}
+              ativa={filtros.divisao}
+              aoMudar={(divisao) => filtrar({ divisao, grupo: '', clube: '' })}
+            />
+            {grupos.length > 1 && (
+              <Tabs
+                className="mb-0"
+                opcoes={[['', 'Todos os grupos'], ...grupos.map((g) => [g, `Grupo ${g}`])]}
+                ativa={filtros.grupo}
+                aoMudar={(grupo) => filtrar({ grupo, clube: '' })}
+              />
+            )}
+            <select value={filtros.clube} onChange={(e) => filtrar({ clube: e.target.value })} aria-label="Filtrar por clube" className={`${campo} w-full min-w-0`}>
               <option value="">Todos os clubes</option>
               {clubesDoSeletor.map((c) => (
-                <option key={c.id} value={c.id}>{c.nome}</option>
+                <option key={c.id} value={c.id}>
+                  {c.nome} · {textoDivisao(c.nivel, c.grupo)}
+                  {origemDe(c) ? ` · ${origemDe(c)}` : ''}
+                </option>
               ))}
             </select>
+            {clubeEscolhido && (
+              <p className="text-sm">
+                <span className="font-medium">{clubeEscolhido.nome}</span>
+                <span className="text-slate-400"> · {textoDivisao(clubeEscolhido.nivel, clubeEscolhido.grupo)}</span>
+                {origemDe(clubeEscolhido) && <span className="block text-xs text-slate-500">{origemDe(clubeEscolhido)}</span>}
+              </p>
+            )}
           </div>
         )}
       </div>

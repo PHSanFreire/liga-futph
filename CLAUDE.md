@@ -38,8 +38,9 @@ NUNCA mexer no projeto sumare-market.
 ## Banco: como funciona (resumo)
 - Relógio MANUAL da liga (`liga_relogio.data_atual`), avançado pelo Admin: `admin_avancar_dias` → `_avancar_interno` (cobra salários, simula partidas, gere temporada, resolve agentes livres, contratações e trocas das máquinas).
 - Cron `rotina-liga` a cada 5 min (tempo REAL): fecha propostas vencidas e faz as máquinas responderem (5 a 10 min).
-- Prazos de proposta entre clubes correm em tempo real (3 dias reais). A janela de agente livre corre em dias da LIGA e é SORTEADA por jogador entre 1 e 5 dias (parâmetros `agente_livre_janela_min/max`, coluna `transferencias.decide_em`); a tela não mostra a data exata.
+- Prazos de proposta entre clubes correm em tempo real (3 dias reais). Janela de decisão em dias da LIGA, SORTEADA por jogador entre 1 e 30 (parâmetros `agente_livre_janela_min/max`, coluna `transferencias.decide_em`, trigger `decide_em_agente_livre`). Vale para agente livre E para jogadores de clubes MÁQUINA (exceto multa rescisória, que é imediata). A tela NUNCA mostra o prazo sorteado, só 'há N dias' e 'em até 30 dias'. Use a coluna `em_disputa` de `negociacoes_liga` para saber se a negociação tem janela.
 - Agente livre: a proposta fica pendente (clube_origem_id nulo), as máquinas também propõem, e ao fim da janela o jogador escolhe a melhor oferta (salário vs mínimo + atratividade do clube). Salário e luvas acima do mínimo pesam na escolha; só o vencedor paga as luvas ofertadas (coluna `transferencias.luvas_oferta`).
+- Transferências entre clubes máquina e propostas humanas por jogador de máquina ficam PENDENTES (não executam na hora). Todas as ofertas pelo mesmo jogador entram na mesma decisão; ao vencer o prazo, `resolver_ofertas_maquina()` escolhe a melhor (valor + 12× salário) que atinja o preço mínimo do vendedor, as outras viram recusadas. Cada máquina compradora tem no máx. 3 ofertas pendentes. Se o mercado estiver fechado no vencimento, a decisão espera. Propostas por jogador de clube HUMANO continuam com resposta manual do dono.
 - Compra de clube: direta, `clubes_a_venda()` e `comprar_clube(p_clube)`. Preço = valor do elenco + caixa. O que sobra na carteira vira caixa do clube. Leilão de clube foi removido.
 - Rake: carteira em ₵ (`carteiras.saldo`). Rake entra como crédito pela cotação do dia (100 Rake = 1 bi ₵ na cotação base). Admin: `admin_rake_entrada`, `admin_rake_correcao`, `admin_rake_definir_cotacao`. Painel: `rake_painel()`, `rake_minha_carteira()`.
 - Copas: Copa Aberta (256 clubes, mata-mata) e Solstício/Equinócio/Alvorada (grupos + mata-mata). Chaveamento: `copa_chaveamento(p_copa)`. Artilharia: view `artilharia_copa`.
@@ -50,7 +51,7 @@ NUNCA mexer no projeto sumare-market.
 - Todo `create or replace function` reafirma `security definer set search_path=public`, e depois `revoke ... from public, anon; grant ... to authenticated` (o replace zera isso).
 - Não há função de reset: resets são SQL avulso (restaurar contratos iniciais, relógio em 2026-08-08, parâmetros, saldos).
 - Valor do jogador: `round(3334000*power(1.2336, nota-70), -3)`.
-- ATENÇÃO: `admin_avancar_dias` (botão do Admin) e `_avancar_interno` são duas cópias do ciclo diário. Qualquer passo novo do dia tem que entrar nas DUAS.
+- ATENÇÃO: `admin_avancar_dias` (botão do Admin) e `_avancar_interno` são duas cópias do ciclo diário. Qualquer passo novo do dia tem que entrar nas DUAS (hoje elas chamam resolver_agentes_livres e resolver_ofertas_maquina).
 - Teste destrutivo sempre dentro de `do $$ ... raise exception ... $$` (rollback).
 
 ## Como pedir trabalho (formato)
