@@ -23,7 +23,7 @@ export async function buscarParametros() {
     await supabase
       .from('parametros')
       .select('chave, valor')
-      .in('chave', ['taxa_transferencia_pct', 'max_emprestimos', 'elenco_maximo']),
+      .in('chave', ['taxa_transferencia_pct', 'max_emprestimos', 'elenco_maximo', 'agente_livre_janela_dias']),
   )
   return Object.fromEntries(linhas.map((p) => [p.chave, Number(p.valor)]))
 }

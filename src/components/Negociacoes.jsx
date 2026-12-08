@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAcoesProposta } from '../hooks/useAcoesProposta.js'
 import { normalizar } from '../lib/busca.js'
-import { data, moeda } from '../lib/formato.js'
+import { data, moeda, textoAgenteLivre } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import CartaoProposta from './CartaoProposta.jsx'
@@ -40,7 +40,8 @@ const maisRecente = (a, b) => String(b.criado_em ?? '').localeCompare(String(a.c
 const linkClube = 'underline decoration-slate-700 underline-offset-2'
 const NomeClube = ({ id, nome }) => (id ? <Link to={`/clubes/${id}`} className={linkClube}>{nome}</Link> : <span>Agente livre</span>)
 
-function Linha({ n, meuClubeId, agora }) {
+function Linha({ n, meuClubeId, agora, janela }) {
+  const livre = n.clube_origem_id == null
   const meu = meuClubeId && (n.clube_origem_id === meuClubeId || n.clube_destino_id === meuClubeId)
   return (
     <li className={`rounded-xl border bg-slate-900 p-3 ${meu ? 'border-sky-400/60' : 'border-slate-800'}`}>
@@ -64,7 +65,9 @@ function Linha({ n, meuClubeId, agora }) {
       </p>
       <p className="mt-0.5 text-xs text-slate-500">
         {data(n.data_liga)}
-        {n.status === 'pendente' && n.expira_em && ` · ${textoExpira(n.expira_em, agora)}`}
+        {livre
+          ? ` · ${textoAgenteLivre(n.status, n.data_liga, janela)}`
+          : n.status === 'pendente' && n.expira_em && ` · ${textoExpira(n.expira_em, agora)}`}
       </p>
     </li>
   )
@@ -110,7 +113,7 @@ function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtua
   function linha(n) {
     // Proposta pendente que envolve o meu clube: com os botões de sempre
     const minha = grupo === 'em_curso' && n.status === 'pendente' && meuId && (n.clube_origem_id === meuId || n.clube_destino_id === meuId)
-    if (!minha) return <Linha key={n.transferencia_id} n={n} meuClubeId={meuId} agora={agora} />
+    if (!minha) return <Linha key={n.transferencia_id} n={n} meuClubeId={meuId} agora={agora} janela={parametros?.agente_livre_janela_dias} />
     const enviada = n.clube_destino_id === meuId
     const item = { ...n, id: n.transferencia_id, tipo: 'transferencia' }
     return (
@@ -122,6 +125,7 @@ function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtua
         avisoMaquina={false}
         enviada={enviada}
         agora={agora}
+        janela={parametros?.agente_livre_janela_dias}
         ocupado={ocupado}
         aoResponder={(aceitar) => responder(item, aceitar, nomeParaConfirmar(n), parametros?.taxa_transferencia_pct)}
         aoCancelar={() => cancelar(item)}

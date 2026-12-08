@@ -1,4 +1,4 @@
-import { dataLocal, formatarPrazo, moeda, tempoRestante } from '../lib/formato.js'
+import { dataLocal, formatarPrazo, moeda, tempoRestante, textoAgenteLivre } from '../lib/formato.js'
 
 const rotulosStatus = {
   pendente: 'Pendente',
@@ -10,9 +10,10 @@ const rotulosStatus = {
 
 // Cartão de uma proposta de transferência ou empréstimo, com os botões de responder/cancelar.
 // Usado em Propostas e na aba Negociações do Mercado.
-export default function Cartao({ item, nome, outraParte, avisoMaquina, enviada, agora, ocupado, aoResponder, aoCancelar }) {
+export default function Cartao({ item, nome, outraParte, avisoMaquina, enviada, agora, janela, ocupado, aoResponder, aoCancelar }) {
   const pendente = item.status === 'pendente'
-  const vencida = pendente && new Date(item.expira_em).getTime() < agora
+  const livre = item.tipo !== 'emprestimo' && item.clube_origem_id == null
+  const vencida = !livre && pendente && new Date(item.expira_em).getTime() < agora
   const emprestimo = item.tipo === 'emprestimo'
 
   return (
@@ -38,8 +39,14 @@ export default function Cartao({ item, nome, outraParte, avisoMaquina, enviada, 
           : `Valor ${moeda(item.valor)} · salário ${moeda(item.salario_mensal)}/mês · contrato de ${formatarPrazo(item.duracao_dias)}`}
       </p>
       <p className="mt-1 text-xs text-slate-500">
-        {rotulosStatus[item.status] ?? item.status} · {dataLocal(item.criado_em)}
-        {pendente && ` · ${vencida ? 'prazo encerrado' : `expira em ${tempoRestante(item.expira_em, agora)}`}`}
+        {livre ? (
+          textoAgenteLivre(item.status, item.data_liga, janela)
+        ) : (
+          <>
+            {rotulosStatus[item.status] ?? item.status} · {dataLocal(item.criado_em)}
+            {pendente && ` · ${vencida ? 'prazo encerrado' : `expira em ${tempoRestante(item.expira_em, agora)}`}`}
+          </>
+        )}
       </p>
 
       {pendente && !vencida && avisoMaquina && (

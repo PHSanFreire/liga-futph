@@ -38,6 +38,21 @@ export function data(iso) {
   return `${dia}/${mes}/${ano}`
 }
 
+// "2026-12-31" -> "31/12/26"
+export const dataCurta = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '—')
+
+export const JANELA_AGENTE_LIVRE_PADRAO = 3
+
+// Texto de situação de uma proposta a agente livre (sem prazo em tempo real)
+export function textoAgenteLivre(status, dataLiga, janelaDias) {
+  if (status === 'pendente') {
+    const fim = dataLiga ? dataCurta(somarDias(dataLiga.slice(0, 10), Number(janelaDias) || JANELA_AGENTE_LIVRE_PADRAO)) : '—'
+    return `Em disputa · decide em ${fim}`
+  }
+  if (status === 'aceita') return 'Contratado'
+  return 'Outro clube foi escolhido ou o jogador recusou'
+}
+
 // Data e hora completas do banco -> "dd/mm/aaaa" no fuso do aparelho
 export function dataLocal(instante) {
   if (!instante) return '—'

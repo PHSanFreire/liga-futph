@@ -80,6 +80,7 @@ export default function Propostas() {
         avisoMaquina={enviada && outro?.tipo === 'maquina'}
         enviada={enviada}
         agora={agora}
+        janela={parametros.agente_livre_janela_dias}
         ocupado={ocupado || atualizando}
         aoResponder={(aceitar) => responder(item, aceitar, nomes.get(item.jogador_id) ?? 'o jogador', parametros.taxa_transferencia_pct)}
         aoCancelar={() => cancelar(item)}

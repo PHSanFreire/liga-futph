@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { normalizar } from '../lib/busca.js'
-import { moeda } from '../lib/formato.js'
+import { dataCurta, moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
@@ -31,7 +31,6 @@ const ORDENS = [
 
 const numero = (v) => Number(v ?? 0)
 // "2026-12-31" -> "31/12/26"
-const dataCurta = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '—')
 
 const maisRecente = (a, b) => (b.data_liga ?? '').localeCompare(a.data_liga ?? '') || numero(b.transferencia_id) - numero(a.transferencia_id)
 

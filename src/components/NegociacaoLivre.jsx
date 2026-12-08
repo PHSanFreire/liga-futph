@@ -58,12 +58,13 @@ function Formulario({ jogador, meuClube, iniciais, aoConcluir }) {
         }),
       )
       if (r.condicoes) setCondicoes(r.condicoes)
-      if (r.resultado === 'aceita') {
-        limparCache()
-        avisar(`Aceito! ${jogador.nome} é do seu clube.`)
-        aoConcluir()
-      } else {
+      if (r.resultado === 'contra' || r.resultado === 'recusa') {
         setResposta(r.resultado)
+      } else {
+        // Proposta fica pendente na janela; aoConcluir fecha a ficha e recarrega o Mercado (e as Negociações)
+        limparCache()
+        avisar('Proposta enviada. O jogador decide em 3 dias da liga.')
+        aoConcluir()
       }
     } catch (erro) {
       avisar(traduzirErro(erro), 'erro')
@@ -124,7 +125,9 @@ function Formulario({ jogador, meuClube, iniciais, aoConcluir }) {
       <button type="submit" disabled={!podeEnviar} className="w-full rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40">
         {ocupado ? 'Aguarde…' : 'Fazer oferta'}
       </button>
-      <p className="text-xs text-slate-500">Se a oferta atingir o pedido, a contratação é imediata.</p>
+      <p className="text-xs text-slate-500">
+        Seu clube vai disputar com outros por 3 dias da liga. As luvas só são cobradas se você for o escolhido. Salário acima do mínimo aumenta suas chances.
+      </p>
     </form>
   )
 }
