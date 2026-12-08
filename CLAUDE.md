@@ -25,19 +25,20 @@ NUNCA mexer no projeto sumare-market.
 - `lib/navegacao.js`: itens de navegação. `lib/formato.js`: formatação de ₵, datas (dd/mm/aa).
 - `components/ui/*`: Card, NotaBadge, Tabs, Stat, SectionTitle, Skeleton, EmptyState. Use sempre estes.
 - `index.css`: tokens (Rajdhani + Inter; paleta #05060f / #00e08a / #22d3ee). Estética gamer.
-- Páginas principais: Meu Clube, Liga (Divisões, Copas, Meu Time, Notícias), Mercado (Negociações, Agentes livres, Elencos), Propostas, Clubes, Jogadores, Carteira, Admin.
+- Páginas principais: Meu Clube, Liga (Divisões, Copas, Meu Time, Notícias), Mercado (Negociações com Em curso > Recebidas/Enviadas/Liga toda, Concluídas, Recusadas; Agentes livres; Elencos), Clubes, Jogadores, Carteira, Admin.
 - Peças relevantes: BuscaJogador, Chaveamento, Artilharia, Negociacoes, CartaoProposta, `hooks/useAcoesProposta.js`, EscolherClube, admin/Rake, GraficoLinha, CarteiraRake, CotacaoRake.
 
 ## Regras de UI
 - Mobile primeiro. Desktop com navegação lateral, mobile com barra inferior.
 - Erros do banco vêm em português: mostre a mensagem num toast.
+- Propostas NÃO é mais aba do menu: vive em Mercado > Negociações > Em curso (chips Recebidas, Enviadas, Liga toda; abre em Recebidas se houver pendente). O item Mercado (sidebar e barra mobile) mostra selo com as propostas recebidas pendentes (PendenciasContext, atualiza a cada 1 min). A rota /propostas redireciona para /mercado?aba=negociacoes&sub=em_curso&vis=recebidas. Componente: components/PropostasClube.jsx. Não existe contraproposta entre clubes.
 - Não remova abas existentes sem pedido explícito (Liga mantém Meu Time e Notícias).
 - Datas da liga em dd/mm/aa. Valores em ₵ com separador de milhar.
 
 ## Banco: como funciona (resumo)
 - Relógio MANUAL da liga (`liga_relogio.data_atual`), avançado pelo Admin: `admin_avancar_dias` → `_avancar_interno` (cobra salários, simula partidas, gere temporada, resolve agentes livres, contratações e trocas das máquinas).
 - Cron `rotina-liga` a cada 5 min (tempo REAL): fecha propostas vencidas e faz as máquinas responderem (5 a 10 min).
-- Prazos de proposta entre clubes correm em tempo real (3 dias reais). A janela de agente livre corre em dias da LIGA (parâmetro `agente_livre_janela_dias`, 3).
+- Prazos de proposta entre clubes correm em tempo real (3 dias reais). A janela de agente livre corre em dias da LIGA e é SORTEADA por jogador entre 1 e 5 dias (parâmetros `agente_livre_janela_min/max`, coluna `transferencias.decide_em`); a tela não mostra a data exata.
 - Agente livre: a proposta fica pendente (clube_origem_id nulo), as máquinas também propõem, e ao fim da janela o jogador escolhe a melhor oferta (salário vs mínimo + atratividade do clube). Salário e luvas acima do mínimo pesam na escolha; só o vencedor paga as luvas ofertadas (coluna `transferencias.luvas_oferta`).
 - Compra de clube: direta, `clubes_a_venda()` e `comprar_clube(p_clube)`. Preço = valor do elenco + caixa. O que sobra na carteira vira caixa do clube. Leilão de clube foi removido.
 - Rake: carteira em ₵ (`carteiras.saldo`). Rake entra como crédito pela cotação do dia (100 Rake = 1 bi ₵ na cotação base). Admin: `admin_rake_entrada`, `admin_rake_correcao`, `admin_rake_definir_cotacao`. Painel: `rake_painel()`, `rake_minha_carteira()`.

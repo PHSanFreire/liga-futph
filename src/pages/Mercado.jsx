@@ -183,7 +183,7 @@ export default function Mercado() {
         const novo = new URLSearchParams(atual)
         novo.set('aba', nova)
         // sub-aba e filtros da Negociações não valem nas outras abas
-        for (const k of ['sub', 'q', 'quem', 'ord']) novo.delete(k)
+        for (const k of ['sub', 'q', 'quem', 'ord', 'vis']) novo.delete(k)
         return novo
       },
       { replace: true },
@@ -275,7 +275,7 @@ export default function Mercado() {
       />
 
       {aba === 'negociacoes' ? (
-        <Negociacoes meuClube={meuClube} parametros={dados.parametros} versao={dados} />
+        <Negociacoes meuClube={meuClube} porId={dados.porId} parametros={dados.parametros} versao={dados} />
       ) : (
         <>
       <div className="mb-3 space-y-2">

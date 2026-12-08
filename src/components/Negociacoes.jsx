@@ -9,6 +9,7 @@ import { useConsulta } from '../lib/useConsulta.js'
 import CartaoProposta from './CartaoProposta.jsx'
 import Contratacoes from './Contratacoes.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
+import PropostasClube from './PropostasClube.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import Tabs from './ui/Tabs.jsx'
 
@@ -40,7 +41,7 @@ const maisRecente = (a, b) => String(b.criado_em ?? '').localeCompare(String(a.c
 const linkClube = 'underline decoration-slate-700 underline-offset-2'
 const NomeClube = ({ id, nome }) => (id ? <Link to={`/clubes/${id}`} className={linkClube}>{nome}</Link> : <span>Agente livre</span>)
 
-function Linha({ n, meuClubeId, agora, janela }) {
+function Linha({ n, meuClubeId, agora }) {
   const livre = n.clube_origem_id == null
   const meu = meuClubeId && (n.clube_origem_id === meuClubeId || n.clube_destino_id === meuClubeId)
   return (
@@ -66,7 +67,7 @@ function Linha({ n, meuClubeId, agora, janela }) {
       <p className="mt-0.5 text-xs text-slate-500">
         {data(n.data_liga)}
         {livre
-          ? ` · ${textoAgenteLivre(n.status, n.data_liga, janela)}`
+          ? ` · ${textoAgenteLivre(n.status)}`
           : n.status === 'pendente' && n.expira_em && ` · ${textoExpira(n.expira_em, agora)}`}
       </p>
     </li>
@@ -113,7 +114,7 @@ function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtua
   function linha(n) {
     // Proposta pendente que envolve o meu clube: com os botões de sempre
     const minha = grupo === 'em_curso' && n.status === 'pendente' && meuId && (n.clube_origem_id === meuId || n.clube_destino_id === meuId)
-    if (!minha) return <Linha key={n.transferencia_id} n={n} meuClubeId={meuId} agora={agora} janela={parametros?.agente_livre_janela_dias} />
+    if (!minha) return <Linha key={n.transferencia_id} n={n} meuClubeId={meuId} agora={agora} />
     const enviada = n.clube_destino_id === meuId
     const item = { ...n, id: n.transferencia_id, tipo: 'transferencia' }
     return (
@@ -125,7 +126,6 @@ function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtua
         avisoMaquina={false}
         enviada={enviada}
         agora={agora}
-        janela={parametros?.agente_livre_janela_dias}
         ocupado={ocupado}
         aoResponder={(aceitar) => responder(item, aceitar, nomeParaConfirmar(n), parametros?.taxa_transferencia_pct)}
         aoCancelar={() => cancelar(item)}
@@ -190,7 +190,7 @@ function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtua
 const GRUPOS = ['em_curso', 'recusadas', 'concluidas']
 
 // meuClube/parametros vêm do Mercado; versao muda quando ele recarrega
-export default function Negociacoes({ meuClube, parametros, versao }) {
+export default function Negociacoes({ meuClube, porId, parametros, versao }) {
   const [params, setParams] = useSearchParams()
   const [agora, setAgora] = useState(() => Date.now())
   useEffect(() => {
@@ -216,7 +216,7 @@ export default function Negociacoes({ meuClube, parametros, versao }) {
       (atual) => {
         const novo = new URLSearchParams(atual)
         novo.set('sub', nova)
-        for (const k of ['q', 'quem', 'ord']) novo.delete(k) // filtros valem para uma sub-aba só
+        for (const k of ['q', 'quem', 'ord', 'vis']) novo.delete(k) // filtros valem para uma sub-aba só
         return novo
       },
       { replace: true },
@@ -242,6 +242,25 @@ export default function Negociacoes({ meuClube, parametros, versao }) {
 
       {sub === 'concluidas' ? (
         <Contratacoes versao={versao} meuClubeId={meuClube?.id} />
+      ) : sub === 'em_curso' && meuClube ? (
+        <PropostasClube
+          meuClube={meuClube}
+          porId={porId}
+          parametros={parametros}
+          aoMudou={recarregar}
+          ligaToda={
+            <ListaDeNegociacoes
+              key={sub}
+              grupo={sub}
+              linhas={dados[sub]}
+              meuClube={meuClube}
+              parametros={parametros}
+              agora={agora}
+              aoAtualizar={recarregar}
+              vazio="Nenhuma negociação em curso"
+            />
+          }
+        />
       ) : (
         <ListaDeNegociacoes
           key={sub}

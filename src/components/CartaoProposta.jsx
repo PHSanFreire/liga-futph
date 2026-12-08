@@ -10,7 +10,7 @@ const rotulosStatus = {
 
 // Cartão de uma proposta de transferência ou empréstimo, com os botões de responder/cancelar.
 // Usado em Propostas e na aba Negociações do Mercado.
-export default function Cartao({ item, nome, outraParte, avisoMaquina, enviada, agora, janela, ocupado, aoResponder, aoCancelar }) {
+export default function Cartao({ item, nome, outraParte, avisoMaquina, enviada, agora, ocupado, aoResponder, aoCancelar }) {
   const pendente = item.status === 'pendente'
   const livre = item.tipo !== 'emprestimo' && item.clube_origem_id == null
   const vencida = !livre && pendente && new Date(item.expira_em).getTime() < agora
@@ -40,7 +40,7 @@ export default function Cartao({ item, nome, outraParte, avisoMaquina, enviada, 
       </p>
       <p className="mt-1 text-xs text-slate-500">
         {livre ? (
-          textoAgenteLivre(item.status, item.data_liga, janela)
+          textoAgenteLivre(item.status)
         ) : (
           <>
             {rotulosStatus[item.status] ?? item.status} · {dataLocal(item.criado_em)}

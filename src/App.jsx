@@ -11,7 +11,6 @@ import Liga from './pages/Liga.jsx'
 import Login from './pages/Login.jsx'
 import Mercado from './pages/Mercado.jsx'
 import MeuClube from './pages/MeuClube.jsx'
-import Propostas from './pages/Propostas.jsx'
 
 export default function App() {
   return (
@@ -27,7 +26,7 @@ export default function App() {
           <Route path="/escolher-clube" element={<EscolherClube />} />
           <Route path="/liga" element={<Liga />} />
           <Route path="/mercado" element={<Mercado />} />
-          <Route path="/propostas" element={<Propostas />} />
+          <Route path="/propostas" element={<Navigate to="/mercado?aba=negociacoes&sub=em_curso&vis=recebidas" replace />} />
           <Route path="/carteira" element={<Carteira />} />
           <Route path="/jogadores" element={<Jogadores />} />
         </Route>

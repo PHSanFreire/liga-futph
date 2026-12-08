@@ -4,6 +4,8 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { LigaProvider } from '../contexts/LigaContext.jsx'
 import { useLiga } from '../contexts/liga.js'
 import { useAuth } from '../contexts/auth.js'
+import { PendenciasProvider } from '../contexts/PendenciasContext.jsx'
+import { usePendencias } from '../contexts/pendencias.js'
 import { useToast } from '../contexts/toast.js'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import { data } from '../lib/formato.js'
@@ -17,6 +19,21 @@ function Logo({ className = '' }) {
   )
 }
 
+// Selo com o número de propostas recebidas pendentes; some quando for 0
+function Selo({ item, className = '' }) {
+  const { recebidas } = usePendencias()
+  if (item.selo !== 'propostas' || recebidas <= 0) return null
+  return (
+    <span
+      role="status"
+      aria-label={`${recebidas} ${recebidas === 1 ? 'proposta recebida pendente' : 'propostas recebidas pendentes'}`}
+      className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-400 px-1.5 text-[11px] leading-none font-bold text-slate-950 tabular-nums ${className}`}
+    >
+      {recebidas > 99 ? '99+' : recebidas}
+    </span>
+  )
+}
+
 // Desktop (lg+): menu fixo à esquerda
 function Sidebar({ itens }) {
   return (
@@ -26,7 +43,9 @@ function Sidebar({ itens }) {
         <p className="mt-1 text-[11px] tracking-widest text-slate-500 uppercase">Liga fictícia</p>
       </div>
       <nav aria-label="Principal" className="flex-1 space-y-1 overflow-y-auto px-3 pb-6">
-        {itens.map(({ para, rotulo, Icone }) => (
+        {itens.map((item) => {
+          const { para, rotulo, Icone } = item
+          return (
           <NavLink
             key={para}
             to={para}
@@ -43,10 +62,12 @@ function Sidebar({ itens }) {
                 {isActive && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-full bg-emerald-400" />}
                 <Icone aria-hidden="true" className="size-5 shrink-0" />
                 {rotulo}
+                <Selo item={item} className="ml-auto" />
               </>
             )}
           </NavLink>
-        ))}
+          )
+        })}
       </nav>
     </aside>
   )
@@ -115,19 +136,25 @@ function BarraInferior({ itens }) {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         <ul className="mx-auto flex max-w-2xl">
-          {principais.map(({ para, rotulo, Icone }) => (
+          {principais.map((item) => {
+            const { para, rotulo, Icone } = item
+            return (
             <li key={para} className="min-w-0 flex-1">
               <NavLink to={para} onClick={() => setAberta(false)} className={({ isActive }) => classeItem(isActive)}>
                 {({ isActive }) => (
                   <>
                     {indicador(isActive)}
-                    <Icone aria-hidden="true" className={`size-5 ${isActive ? 'drop-shadow-[0_0_6px_rgb(0_224_138/0.8)]' : ''}`} />
+                    <span className="relative">
+                      <Icone aria-hidden="true" className={`size-5 ${isActive ? 'drop-shadow-[0_0_6px_rgb(0_224_138/0.8)]' : ''}`} />
+                      <Selo item={item} className="absolute -top-2 left-3 border border-slate-900" />
+                    </span>
                     {rotulo}
                   </>
                 )}
               </NavLink>
             </li>
-          ))}
+            )
+          })}
           <li className="min-w-0 flex-1">
             <button
               type="button"
@@ -181,6 +208,7 @@ export default function Layout() {
 
   return (
     <LigaProvider>
+      <PendenciasProvider>
         <div className="min-h-dvh lg:pl-60">
           <Sidebar itens={itens} />
           <div className="mx-auto min-h-dvh max-w-2xl lg:max-w-[1280px]">
@@ -212,6 +240,7 @@ export default function Layout() {
           </div>
           <BarraInferior itens={itens} />
         </div>
+      </PendenciasProvider>
     </LigaProvider>
   )
 }
