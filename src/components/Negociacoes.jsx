@@ -7,9 +7,11 @@ import { normalizar } from '../lib/busca.js'
 import { data, moeda, textoAgenteLivre } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import CartaoProposta from './CartaoProposta.jsx'
 import Contratacoes from './Contratacoes.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
+import FichaDaDisputa from './FichaDaDisputa.jsx'
 import PropostasClube from './PropostasClube.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import Tabs from './ui/Tabs.jsx'
@@ -40,11 +42,22 @@ function textoExpira(expiraEm, agora) {
 const maisRecente = (a, b) => String(b.criado_em ?? '').localeCompare(String(a.criado_em ?? '')) || Number(b.transferencia_id) - Number(a.transferencia_id)
 
 const linkClube = 'underline decoration-slate-700 underline-offset-2'
-const NomeClube = ({ id, nome }) => (id ? <Link to={`/clubes/${id}`} className={linkClube}>{nome}</Link> : <span>Agente livre</span>)
+const NomeClube = ({ id, nome }) =>
+  id ? (
+    <>
+      <BandeiraClube id={id} className="mr-1" />
+      <Link to={`/clubes/${id}`} className={linkClube}>{nome}</Link>
+    </>
+  ) : (
+    <span>Agente livre</span>
+  )
 
-function Linha({ n, meuClubeId, agora }) {
+function Linha({ n, meuClubeId, agora, aoEntrar }) {
   const { hoje } = useLiga()
   const livre = n.clube_origem_id == null
+  // Em disputa: a decisão tem data escondida; no lugar do prazo mostra há quantos dias está aberta
+  const disputa = livre || (n.status === 'pendente' && Boolean(n.em_disputa))
+  const podeEntrar = aoEntrar && n.status === 'pendente' && n.em_disputa && meuClubeId && n.clube_destino_id !== meuClubeId
   const meu = meuClubeId && (n.clube_origem_id === meuClubeId || n.clube_destino_id === meuClubeId)
   return (
     <li className={`rounded-xl border bg-slate-900 p-3 ${meu ? 'border-sky-400/60' : 'border-slate-800'}`}>
@@ -52,9 +65,12 @@ function Linha({ n, meuClubeId, agora }) {
         <NotaBadge nota={n.nota} className="size-10 text-lg" />
         <div className="min-w-0 flex-1">
           <p className="flex items-start justify-between gap-2">
-            <Link to={`/jogadores?jogador=${n.jogador_id}`} className="min-w-0 truncate font-medium">{n.jogador}</Link>
-            <span className={`shrink-0 rounded px-2 py-0.5 text-xs font-semibold ${estiloStatus[n.status] ?? 'bg-slate-800 text-slate-300'}`}>
-              {rotuloStatus[n.status] ?? n.status}
+            <span className="min-w-0 truncate">
+              <BandeiraJogador id={n.jogador_id} className="mr-1.5" />
+              <Link to={`/jogadores?jogador=${n.jogador_id}`} className="font-medium">{n.jogador}</Link>
+            </span>
+            <span className={`shrink-0 rounded px-2 py-0.5 text-xs font-semibold ${n.status === 'pendente' && disputa ? 'bg-sky-950 text-sky-300' : (estiloStatus[n.status] ?? 'bg-slate-800 text-slate-300')}`}>
+              {n.status === 'pendente' && disputa ? 'Em disputa' : (rotuloStatus[n.status] ?? n.status)}
             </span>
           </p>
           <p className="text-xs text-slate-400">
@@ -68,17 +84,23 @@ function Linha({ n, meuClubeId, agora }) {
       </p>
       <p className="mt-0.5 text-xs text-slate-500">
         {data(n.data_liga)}
-        {livre
+        {disputa
           ? ` · ${textoAgenteLivre(n.status, n.data_liga, hoje)}`
           : n.status === 'pendente' && n.expira_em && ` · ${textoExpira(n.expira_em, agora)}`}
       </p>
+      {podeEntrar && (
+        <button type="button" onClick={() => aoEntrar(n)} className="mt-2 w-full rounded-lg border border-emerald-400/60 py-2 text-sm font-semibold text-emerald-400">
+          Entrar na disputa
+        </button>
+      )}
     </li>
   )
 }
 
 // Em curso e Recusadas: lista com busca, filtro "meu clube / liga toda" e ordenação
-function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtualizar, vazio }) {
+function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtualizar, vazio, ficha }) {
   const [params, setParams] = useSearchParams()
+  const [emDisputa, setEmDisputa] = useState(null) // negociação aberta em "Entrar na disputa"
   const [texto, setTexto] = useState(params.get('q') ?? '')
   const [limite, setLimite] = useState(POR_PAGINA)
   const { ocupado, responder, cancelar } = useAcoesProposta(aoAtualizar)
@@ -116,7 +138,7 @@ function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtua
   function linha(n) {
     // Proposta pendente que envolve o meu clube: com os botões de sempre
     const minha = grupo === 'em_curso' && n.status === 'pendente' && meuId && (n.clube_origem_id === meuId || n.clube_destino_id === meuId)
-    if (!minha) return <Linha key={n.transferencia_id} n={n} meuClubeId={meuId} agora={agora} />
+    if (!minha) return <Linha key={n.transferencia_id} n={n} meuClubeId={meuId} agora={agora} aoEntrar={ficha ? setEmDisputa : null} />
     const enviada = n.clube_destino_id === meuId
     const item = { ...n, id: n.transferencia_id, tipo: 'transferencia' }
     return (
@@ -185,6 +207,24 @@ function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtua
           Carregar mais ({lista.length - visiveis.length})
         </button>
       )}
+
+      {emDisputa && (
+        <FichaDaDisputa
+          key={emDisputa.jogador_id}
+          jogadorId={emDisputa.jogador_id}
+          nome={emDisputa.jogador}
+          porId={ficha.porId}
+          meuClube={meuClube}
+          mercadoAberto={ficha.mercadoAberto}
+          parametros={parametros}
+          emprestados={ficha.emprestados}
+          aoFechar={() => setEmDisputa(null)}
+          aoConcluir={() => {
+            setEmDisputa(null)
+            ficha.aoAtualizarBase()
+          }}
+        />
+      )}
     </>
   )
 }
@@ -192,7 +232,7 @@ function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtua
 const GRUPOS = ['em_curso', 'recusadas', 'concluidas']
 
 // meuClube/parametros vêm do Mercado; versao muda quando ele recarrega
-export default function Negociacoes({ meuClube, porId, parametros, versao }) {
+export default function Negociacoes({ meuClube, porId, parametros, versao, mercadoAberto, emprestados, aoAtualizarBase }) {
   const [params, setParams] = useSearchParams()
   const [agora, setAgora] = useState(() => Date.now())
   useEffect(() => {
@@ -211,6 +251,7 @@ export default function Negociacoes({ meuClube, porId, parametros, versao }) {
   }, [versao])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
 
+  const ficha = { porId, mercadoAberto, emprestados, aoAtualizarBase }
   const pedida = params.get('sub')
   const sub = GRUPOS.includes(pedida) ? pedida : 'em_curso'
   const irPara = (nova) =>
@@ -259,6 +300,7 @@ export default function Negociacoes({ meuClube, porId, parametros, versao }) {
               parametros={parametros}
               agora={agora}
               aoAtualizar={recarregar}
+              ficha={ficha}
               vazio="Nenhuma negociação em curso"
             />
           }
@@ -272,6 +314,7 @@ export default function Negociacoes({ meuClube, porId, parametros, versao }) {
           parametros={parametros}
           agora={agora}
           aoAtualizar={recarregar}
+          ficha={ficha}
           vazio={sub === 'em_curso' ? 'Nenhuma negociação em curso' : 'Nenhuma proposta recusada ainda'}
         />
       )}

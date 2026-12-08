@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Erro, Vazio } from '../components/Estado.jsx'
+import { BandeiraClube } from '../components/Bandeira.jsx'
 import Skeleton from '../components/ui/Skeleton.jsx'
 import { normalizar } from '../lib/busca.js'
 import { moeda, textoDivisao } from '../lib/formato.js'
@@ -174,6 +175,7 @@ function Lista({ clubes, ordem, valores }) {
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
                 <span className="truncate font-medium">
+                  <BandeiraClube id={clube.id} className="mr-1.5" />
                   {clube.pos ? `${clube.pos}º ` : ''}
                   {clube.nome}
                 </span>

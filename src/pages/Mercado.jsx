@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
+import { BandeiraClube } from '../components/Bandeira.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import FichaJogador from '../components/FichaJogador.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
 import Negociacoes from '../components/Negociacoes.jsx'
 import SemClube from '../components/SemClube.jsx'
-import Tabs from '../components/ui/Tabs.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { padraoNome } from '../lib/busca.js'
 import { buscarClubes, buscarParametros, exigir } from '../lib/dados.js'
@@ -30,7 +30,7 @@ const ordenacoes = {
 
 // Campos de texto: só valem depois de 300ms sem digitar
 const textoVazio = { nome: '', notaMin: '', notaMax: '' }
-const filtrosVazios = { ...textoVazio, posicao: '', divisao: '', grupo: '', clube: '', ordem: 'nota', pagina: 1 }
+const filtrosVazios = { ...textoVazio, posicao: '', divisao: '', clube: '', ordem: 'nota', pagina: 1 }
 
 const campo = 'rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base outline-none focus:border-emerald-400'
 const botaoPagina = 'rounded-lg border border-slate-700 px-4 py-2 text-sm disabled:opacity-30'
@@ -65,8 +65,8 @@ async function buscarPagina({ aba, filtros, meuClubeId, clubesDaLiga }) {
   return { data: { linhas: data, total: count ?? 0, alemDoFim: data.length === 0 && filtros.pagina > 1 } }
 }
 
-// Clube dentro da divisão (e do grupo, se escolhido) do filtro
-const daDivisao = (c, filtros) => c.nivel === Number(filtros.divisao) && (!filtros.grupo || String(c.grupo) === filtros.grupo)
+// Clube na divisão (nível) escolhida; os grupos de uma mesma divisão entram juntos
+const daDivisao = (c, filtros) => c.nivel === Number(filtros.divisao)
 
 function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
   const [selecionado, setSelecionado] = useState(null)
@@ -256,9 +256,11 @@ export default function Mercado() {
   const nomeOrigem = new Map(ligas.map((l) => [l.id, l.nome]))
   const origemDe = (c) => nomeOrigem.get(c.liga_real_id)
   const divisoes = [...new Set(clubes.map((c) => c.nivel).filter(Boolean))].sort((a, b) => a - b)
-  const grupos = filtros.divisao
-    ? [...new Set(clubes.filter((c) => c.nivel === Number(filtros.divisao) && c.grupo != null).map((c) => String(c.grupo)))].sort((a, b) => Number(a) - Number(b))
-    : []
+  // Divisão com um grupo só mostra o nome da liga; com vários (D3 a D5), só "Nª divisão"
+  const rotuloDivisao = (n) => {
+    const grupos = [...new Set(clubes.filter((c) => c.nivel === n).map((c) => c.grupo))]
+    return textoDivisao(n, grupos.length === 1 ? nomeLiga(n, grupos[0]) : '')
+  }
   const clubesDoSeletor = clubes
     .filter((c) => c.id !== meuClube?.id && (!filtros.divisao || daDivisao(c, filtros)))
     .sort((a, b) => (a.nivel ?? 99) - (b.nivel ?? 99) || Number(a.grupo ?? 0) - Number(b.grupo ?? 0) || a.nome.localeCompare(b.nome))
@@ -290,7 +292,15 @@ export default function Mercado() {
       />
 
       {aba === 'negociacoes' ? (
-        <Negociacoes meuClube={meuClube} porId={dados.porId} parametros={dados.parametros} versao={dados} />
+        <Negociacoes
+          meuClube={meuClube}
+          porId={dados.porId}
+          parametros={dados.parametros}
+          versao={dados}
+          mercadoAberto={mercadoAberto}
+          emprestados={dados.emprestados}
+          aoAtualizarBase={recarregar}
+        />
       ) : (
         <>
       <div className="mb-3 space-y-2">
@@ -316,20 +326,12 @@ export default function Mercado() {
 
         {aba === 'elencos' && (
           <div className="space-y-2">
-            <Tabs
-              className="mb-0"
-              opcoes={[['', 'Todas'], ...divisoes.map((n) => [String(n), `${n}ª`])]}
-              ativa={filtros.divisao}
-              aoMudar={(divisao) => filtrar({ divisao, grupo: '', clube: '' })}
-            />
-            {grupos.length > 1 && (
-              <Tabs
-                className="mb-0"
-                opcoes={[['', 'Todas as ligas'], ...grupos.map((g) => [g, nomeLiga(Number(filtros.divisao), Number(g)) || `Grupo ${g}`])]}
-                ativa={filtros.grupo}
-                aoMudar={(grupo) => filtrar({ grupo, clube: '' })}
-              />
-            )}
+            <select value={filtros.divisao} onChange={(e) => filtrar({ divisao: e.target.value, clube: '' })} aria-label="Filtrar por divisão" className={`${campo} w-full min-w-0`}>
+              <option value="">Todas as divisões</option>
+              {divisoes.map((n) => (
+                <option key={n} value={n}>{rotuloDivisao(n)}</option>
+              ))}
+            </select>
             <select value={filtros.clube} onChange={(e) => filtrar({ clube: e.target.value })} aria-label="Filtrar por clube" className={`${campo} w-full min-w-0`}>
               <option value="">Todos os clubes</option>
               {clubesDoSeletor.map((c) => (
@@ -341,7 +343,10 @@ export default function Mercado() {
             </select>
             {clubeEscolhido && (
               <p className="text-sm">
-                <span className="font-medium">{clubeEscolhido.nome}</span>
+                <span className="font-medium">
+                  <BandeiraClube id={clubeEscolhido.id} className="mr-1.5" />
+                  {clubeEscolhido.nome}
+                </span>
                 <span className="text-slate-400"> · {textoDivisao(clubeEscolhido.nivel, nomeLiga(clubeEscolhido.nivel, clubeEscolhido.grupo))}</span>
                 {origemDe(clubeEscolhido) && <span className="block text-xs text-slate-500">{origemDe(clubeEscolhido)}</span>}
               </p>

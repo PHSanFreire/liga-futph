@@ -1,3 +1,4 @@
+import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
 import { useCallback, useState } from 'react'
 import { Enfermaria, Situacao } from '../components/Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
@@ -127,7 +128,10 @@ export default function MeuClube() {
       {/* No desktop o resumo fica ao lado do elenco e acompanha a rolagem */}
       <div className="lg:sticky lg:top-[calc(var(--topo)+1rem)]">
       <Card className="p-4">
-        <h2 className="text-2xl font-bold">{meuClube.nome}</h2>
+        <h2 className="text-2xl font-bold">
+          <BandeiraClube id={meuClube.id} className="mr-2" />
+          {meuClube.nome}
+        </h2>
         {meuClube.nivel && <p className="text-xs text-slate-400">{nomeLiga(meuClube.nivel, meuClube.grupo)}</p>}
         <div className="mt-3 flex gap-6">
           <Stat rotulo="Saldo" valor={moeda(meuClube.saldo)} destaque />
@@ -215,10 +219,16 @@ export default function MeuClube() {
           <ul className="space-y-2">
             {cedidos.map((j) => (
               <li key={j.id} className="rounded-xl border border-slate-800 bg-slate-900 p-3">
-                <p className="font-medium">{j.nome}</p>
+                <p className="font-medium">
+                  <BandeiraJogador id={j.jogador_id ?? j.id} className="mr-1.5" />
+                  {j.nome}
+                </p>
                 <p className="flex flex-wrap gap-x-3 text-xs text-slate-400">
                   <span className="font-semibold text-slate-300">{j.posicao}</span>
-                  <span>Clube: {porId.get(j.destinoId)?.nome ?? '—'}</span>
+                  <span>
+                    Clube: <BandeiraClube id={j.destinoId} className="mr-1" />
+                    {porId.get(j.destinoId)?.nome ?? '—'}
+                  </span>
                   <span>Retorna {textoRetorno(j.retorno, hoje)}</span>
                 </p>
               </li>

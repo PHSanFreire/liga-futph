@@ -1,3 +1,4 @@
+import { BandeiraJogador } from './Bandeira.jsx'
 import { Link } from 'react-router-dom'
 import Abas from './Abas.jsx'
 import { Vazio } from './Estado.jsx'
@@ -49,7 +50,10 @@ export default function Artilharia({ listas, ordem, aoMudarOrdem, meuClubeId, va
                 <tr key={l.jogador_id} className={`border-t border-slate-800 transition-colors hover:bg-emerald-400/5 ${l.clube_id === meuClubeId ? 'bg-sky-950/70 font-semibold' : ''}`}>
                   <td className="py-2 text-center text-slate-400">{l.pos}</td>
                   <td className="px-1 py-2">
-                    <Link to={`/jogadores?jogador=${l.jogador_id}`} className="block truncate">{l.jogador}</Link>
+                    <span className="block truncate">
+                      <BandeiraJogador id={l.jogador_id} className="mr-1.5" />
+                      <Link to={`/jogadores?jogador=${l.jogador_id}`}>{l.jogador}</Link>
+                    </span>
                     <span className="block text-[10px] text-slate-500">{l.posicao}</span>
                   </td>
                   <td className="px-1 py-2">

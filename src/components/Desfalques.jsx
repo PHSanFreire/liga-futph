@@ -1,3 +1,4 @@
+import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useNomesLigas } from '../hooks/useNomesLigas.js'
@@ -91,9 +92,12 @@ export default function Desfalques({ clubes, versao, meuClubeId }) {
             <li key={d.jogador_id}>
               <Link to={`/clubes/${d.clubeId}`} className={`flex items-center justify-between gap-3 p-3 ${d.clubeId === meuClubeId ? 'bg-sky-950/60' : ''}`}>
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium">{d.nome}</span>
+                  <span className="block truncate text-sm font-medium">
+                    <BandeiraJogador id={d.jogador_id} className="mr-1.5" />
+                    {d.nome}
+                  </span>
                   <span className="block truncate text-xs text-slate-400">
-                    {d.posicao} · {d.nota} · {clubes.get(d.clubeId)?.nome ?? '—'}
+                    {d.posicao} · {d.nota} · <BandeiraClube id={d.clubeId} className="mx-0.5" /> {clubes.get(d.clubeId)?.nome ?? '—'}
                   </span>
                   <span className="block truncate text-xs text-slate-500">
                     {nomeLiga(clubes.get(d.clubeId)?.nivel, clubes.get(d.clubeId)?.grupo)} · {textoGravidade(d)}

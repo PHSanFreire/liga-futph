@@ -63,7 +63,7 @@ function Formulario({ jogador, meuClube, iniciais, aoConcluir }) {
       } else {
         // Proposta fica pendente na janela; aoConcluir fecha a ficha e recarrega o Mercado (e as Negociações)
         limparCache()
-        avisar('Proposta enviada. O jogador responde em 1 a 5 dias da liga.')
+        avisar('Proposta enviada. O jogador responde em até 30 dias da liga.')
         aoConcluir()
       }
     } catch (erro) {
@@ -126,7 +126,7 @@ function Formulario({ jogador, meuClube, iniciais, aoConcluir }) {
         {ocupado ? 'Aguarde…' : 'Fazer oferta'}
       </button>
       <p className="text-xs text-slate-500">
-        Seu clube vai disputar com outros. O jogador responde entre 1 e 5 dias da liga. As luvas só são cobradas se você for o escolhido. Salário e luvas acima do mínimo aumentam suas chances.
+        Seu clube vai disputar com outros. O jogador responde em até 30 dias da liga. As luvas só são cobradas se você for o escolhido. Salário e luvas acima do mínimo aumentam suas chances.
       </p>
     </form>
   )

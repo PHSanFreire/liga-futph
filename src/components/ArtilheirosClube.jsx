@@ -1,3 +1,4 @@
+import { BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 
@@ -16,7 +17,10 @@ export default function ArtilheirosClube({ consulta }) {
         {top.map((l) => (
           <li key={l.jogador_id} className="flex items-center gap-3 p-3 text-sm">
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium">{l.jogador}</span>
+              <span className="block truncate font-medium">
+                <BandeiraJogador id={l.jogador_id} className="mr-1.5" />
+                {l.jogador}
+              </span>
               <span className="text-xs text-slate-500">{l.posicao}</span>
             </span>
             <span className="shrink-0 tabular-nums">

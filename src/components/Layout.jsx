@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { LigaProvider } from '../contexts/LigaContext.jsx'
 import { useLiga } from '../contexts/liga.js'
 import { useAuth } from '../contexts/auth.js'
+import { OrigensProvider } from '../contexts/OrigensContext.jsx'
 import { PendenciasProvider } from '../contexts/PendenciasContext.jsx'
 import { usePendencias } from '../contexts/pendencias.js'
 import { useToast } from '../contexts/toast.js'
@@ -208,6 +209,7 @@ export default function Layout() {
 
   return (
     <LigaProvider>
+      <OrigensProvider>
       <PendenciasProvider>
         <div className="min-h-dvh lg:pl-60">
           <Sidebar itens={itens} />
@@ -241,6 +243,7 @@ export default function Layout() {
           <BarraInferior itens={itens} />
         </div>
       </PendenciasProvider>
+      </OrigensProvider>
     </LigaProvider>
   )
 }

@@ -1,3 +1,4 @@
+import { BandeiraJogador } from './Bandeira.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { data, moeda } from '../lib/formato.js'
@@ -66,7 +67,10 @@ function Historico({ jogadorId, aoVoltar }) {
     <>
       {voltar}
       <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-        <h2 className="text-xl font-semibold">{jogador.nome}</h2>
+        <h2 className="text-xl font-semibold">
+          <BandeiraJogador id={jogador.id ?? jogador.jogador_id} className="mr-2" />
+          {jogador.nome}
+        </h2>
         <p className="text-sm text-slate-400">
           {jogador.posicao} · Nota {jogador.nota} · Valor {moeda(jogador.valor)}
         </p>
@@ -199,7 +203,10 @@ export default function BuscaJogador() {
             <li key={j.jogador_id}>
               <button type="button" onClick={() => abrir(j.jogador_id)} className="flex min-h-14 w-full items-center justify-between gap-3 p-3 text-left">
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium">{j.nome}</span>
+                  <span className="block truncate text-sm font-medium">
+                    <BandeiraJogador id={j.jogador_id} className="mr-1.5" />
+                    {j.nome}
+                  </span>
                   <span className="block truncate text-xs text-slate-400">
                     {j.posicao} · {j.nota} · {j.situacao === 'agente livre' || !j.clube ? 'Agente livre' : j.clube}
                     {j.situacao === 'emprestado' && ' (emprestado)'}

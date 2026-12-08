@@ -1,3 +1,4 @@
+import { BandeiraJogador } from './Bandeira.jsx'
 import { useCallback, useState } from 'react'
 import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
@@ -293,7 +294,7 @@ export default function FichaJogador({ jogador, clube, meuClube, mercadoAberto, 
   }
 
   return (
-    <FolhaInferior titulo={jogador.nome} aoFechar={aoFechar}>
+    <FolhaInferior titulo={jogador.nome} icone={<BandeiraJogador id={jogador.id} className="mr-2" />} aoFechar={aoFechar}>
       <div className="flex items-center gap-3">
         <span className="flex size-14 items-center justify-center rounded-xl bg-slate-900 text-2xl font-bold text-emerald-400">
           {jogador.nota ?? '—'}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Atributos from './Atributos.jsx'
+import { BandeiraJogador } from './Bandeira.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 
 // detalhes: lista de [rótulo, valor] abaixo do nome
@@ -19,7 +20,10 @@ export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, 
       >
         <NotaBadge nota={jogador.nota} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{jogador.nome}</span>
+          <span className="block truncate font-medium">
+            <BandeiraJogador id={jogador.jogador_id ?? jogador.id} className="mr-1.5" />
+            {jogador.nome}
+          </span>
           <span className="flex flex-wrap gap-x-3 text-xs text-slate-400">
             <span className="font-semibold text-slate-300">{jogador.posicao}</span>
             {detalhes.map(([rotulo, valor]) => (

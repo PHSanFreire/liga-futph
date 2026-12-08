@@ -1,3 +1,4 @@
+import { BandeiraClube } from '../components/Bandeira.jsx'
 import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
@@ -82,7 +83,10 @@ export default function Clube() {
     conteudo = (
       <>
         <Card className="p-4">
-          <h2 className="text-2xl font-bold">{clube.nome}</h2>
+          <h2 className="text-2xl font-bold">
+            <BandeiraClube id={clube.id} className="mr-2" />
+            {clube.nome}
+          </h2>
           {clube.nivel && <p className="text-xs text-slate-400">{nomeLiga(clube.nivel, clube.grupo)}</p>}
           <div className="mt-3 flex gap-6">
             <Stat rotulo="Saldo" valor={moeda(clube.saldo)} destaque />

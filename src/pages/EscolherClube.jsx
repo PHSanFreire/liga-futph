@@ -1,3 +1,4 @@
+import { BandeiraClube } from '../components/Bandeira.jsx'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Carregando, Erro } from '../components/Estado.jsx'
@@ -34,7 +35,10 @@ function Cartao({ clube, saldo, ocupado, aoComprar }) {
         <div className="flex items-start gap-3">
           {clube.escudo_url && <img src={clube.escudo_url} alt="" loading="lazy" className="size-12 shrink-0 object-contain" />}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-lg leading-tight font-semibold">{clube.nome}</p>
+            <p className="truncate text-lg leading-tight font-semibold">
+              <BandeiraClube id={clube.id} className="mr-1.5" />
+              {clube.nome}
+            </p>
             <p className="truncate text-xs text-slate-400">
               {clube.liga ?? '—'}
               {clube.nivel != null && ` · Divisão ${clube.nivel}`}

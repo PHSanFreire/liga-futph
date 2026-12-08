@@ -1,3 +1,4 @@
+import { BandeiraJogador } from './Bandeira.jsx'
 import { textoAmarelos, textoFora, textoGravidade } from '../lib/disponibilidade.js'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 
@@ -34,7 +35,10 @@ export function Enfermaria({ jogadores, fora }) {
           {lista.map((j) => (
             <li key={j.id} className="flex items-center justify-between gap-3 p-3">
               <span className="min-w-0">
-                <span className="block truncate text-sm font-medium">{j.nome}</span>
+                <span className="block truncate text-sm font-medium">
+                  <BandeiraJogador id={j.id} className="mr-1.5" />
+                  {j.nome}
+                </span>
                 <span className="text-xs text-slate-500">
                   {j.posicao} · {textoGravidade(j.indisponivel)}
                 </span>

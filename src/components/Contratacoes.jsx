@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { normalizar } from '../lib/busca.js'
+import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import { dataCurta, moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
@@ -57,9 +58,12 @@ function Linha({ c, meuClubeId }) {
   return (
     <li className={`p-3 ${c.clube_destino_id === meuClubeId ? 'bg-sky-950/60' : ''}`}>
       <p className="flex items-baseline justify-between gap-3">
-        <Link to={`/jogadores?jogador=${c.jogador_id}`} className="min-w-0 truncate text-sm font-medium">
-          {c.jogador}
-        </Link>
+        <span className="min-w-0 truncate">
+          <BandeiraJogador id={c.jogador_id} className="mr-1.5" />
+          <Link to={`/jogadores?jogador=${c.jogador_id}`} className="text-sm font-medium">
+            {c.jogador}
+          </Link>
+        </span>
         <span className="shrink-0 text-xs text-slate-500">{dataCurta(c.data_liga)}</span>
       </p>
       <p className="text-xs text-slate-400">
@@ -67,9 +71,13 @@ function Linha({ c, meuClubeId }) {
         {livre ? (
           'Livre'
         ) : (
-          <Link to={`/clubes/${c.clube_origem_id}`} className={linkClube}>{c.clube_origem}</Link>
+          <>
+            <BandeiraClube id={c.clube_origem_id} className="mr-1" />
+            <Link to={`/clubes/${c.clube_origem_id}`} className={linkClube}>{c.clube_origem}</Link>
+          </>
         )}{' '}
         →{' '}
+        <BandeiraClube id={c.clube_destino_id} className="mr-1" />
         <Link to={`/clubes/${c.clube_destino_id}`} className={linkClube}>{c.clube_destino}</Link>
       </p>
       {c.liga_destino && <p className="text-[11px] text-slate-500">{c.liga_destino}</p>}
