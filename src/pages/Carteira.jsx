@@ -90,7 +90,7 @@ function Extrato({ clubeId, primeiraPagina }) {
                   {rotulo} · {data(l.data_liga)}
                 </p>
               </div>
-              <p className={`shrink-0 text-sm font-semibold tabular-nums ${entrada ? 'text-emerald-400' : 'text-red-400'}`}>
+              <p className={`shrink-0 text-sm font-semibold tabular-nums ${entrada ? 'text-success-400' : 'text-red-400'}`}>
                 {entrada && '+'}
                 {moeda(l.valor)}
               </p>
@@ -132,7 +132,7 @@ export default function Carteira() {
     <section>
       <div className="rounded-xl border border-slate-800 bg-slate-900 p-5 text-center">
         <p className="text-sm text-slate-400">Saldo · {meuClube.nome}</p>
-        <p className="mt-1 text-3xl font-bold break-words text-emerald-400">{moeda(meuClube.saldo)}</p>
+        <p className="mt-1 text-3xl font-bold break-words text-success-400">{moeda(meuClube.saldo)}</p>
         <button type="button" disabled={atualizando} onClick={recarregar} className="mt-3 rounded-lg border border-slate-700 px-3 py-1.5 text-sm disabled:opacity-50">
           {atualizando ? 'Atualizando…' : 'Atualizar'}
         </button>

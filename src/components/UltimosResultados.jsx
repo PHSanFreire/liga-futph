@@ -1,5 +1,5 @@
 const cores = {
-  V: 'bg-emerald-950 text-emerald-300',
+  V: 'bg-success-950 text-success-300',
   E: 'bg-slate-800 text-slate-300',
   D: 'bg-red-950 text-red-300',
 }

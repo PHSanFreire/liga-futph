@@ -19,7 +19,7 @@ export default function FolhaInferior({ titulo, icone, aoFechar, children }) {
         role="dialog"
         aria-modal="true"
         aria-label={titulo}
-        className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border-t border-slate-700 bg-slate-950 pb-[env(safe-area-inset-bottom)]"
+        className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border-t border-slate-700 bg-slate-950"
       >
         <div className="sticky top-0 flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-950 px-4 py-3">
           <h2 className="truncate text-lg font-semibold">
@@ -30,7 +30,7 @@ export default function FolhaInferior({ titulo, icone, aoFechar, children }) {
             Fechar
           </button>
         </div>
-        <div className="space-y-4 p-4">{children}</div>
+        <div className="space-y-4 p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">{children}</div>
       </div>
     </div>
   )

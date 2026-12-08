@@ -27,7 +27,7 @@ export default function CartaoPartida({ partida: p, nomes, meuClubeId }) {
           <span className="truncate text-left font-medium">{nome(p.visitante_id)}</span>
         </span>
         {jogada(p) && p.vencedor_penaltis_id !== null && (
-          <span className="mt-1 block text-center text-xs font-medium break-words text-emerald-400">(pên. {nome(p.vencedor_penaltis_id)})</span>
+          <span className="mt-1 block text-center text-xs font-medium break-words text-success-400">(pên. {nome(p.vencedor_penaltis_id)})</span>
         )}
         <span className="mt-1 block text-center text-xs text-slate-500">
           {dataHoraJogo(p.agendada_para)}

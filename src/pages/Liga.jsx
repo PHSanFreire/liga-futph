@@ -156,7 +156,10 @@ export default function Liga() {
 
   // A artilharia é só das ligas: ali as copas não aparecem no seletor
   const copasNoSeletor = aba === 'tabela' || aba === 'jogos' ? (copas.dados ?? []) : []
-  const competicao = useCompeticao(divisoes.dados, minha.dados, copasNoSeletor)
+  // Onde o clube está: a temporada escolhida manda; sem ela, vale a divisão atual do clube
+  const clubeAtual = base.dados?.meuClube
+  const ondeEstou = minha.dados ?? (clubeAtual?.nivel ? { nivel: clubeAtual.nivel, grupo: clubeAtual.grupo } : null)
+  const competicao = useCompeticao(divisoes.dados, ondeEstou, copasNoSeletor)
   const { nivel, grupo, copa } = competicao
   const copaId = copa?.id
   // Espera saber onde o clube estava, para não buscar uma liga à toa e trocar em seguida

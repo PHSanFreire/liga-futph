@@ -64,8 +64,11 @@ export default function Login() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6 py-10">
-      <h1 className="text-center text-3xl font-bold">
-        Liga <span className="text-emerald-400">FutPH</span>
+      <h1 className="flex items-center justify-center gap-3 text-3xl font-bold">
+        <img src="/icons/icon-192.png" alt="" width="32" height="32" className="size-8 shrink-0 rounded-lg" />
+        <span>
+          Liga <span className="text-emerald-400">FutPH</span>
+        </span>
       </h1>
       <p className="mt-2 text-center text-sm text-slate-400">{cadastro ? 'Crie sua conta' : 'Entre na sua conta'}</p>
 

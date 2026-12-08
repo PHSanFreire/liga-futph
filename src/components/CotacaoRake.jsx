@@ -5,7 +5,7 @@ import { moeda, variacaoPct } from '../lib/formato.js'
 export function Variacao({ pct, className = '' }) {
   const n = Number(pct ?? 0)
   const Seta = n > 0 ? ArrowUp : n < 0 ? ArrowDown : Minus
-  const cor = n > 0 ? 'text-emerald-400' : n < 0 ? 'text-red-400' : 'text-slate-400'
+  const cor = n > 0 ? 'text-success-400' : n < 0 ? 'text-red-400' : 'text-slate-400'
   return (
     <span className={`inline-flex items-center gap-0.5 text-sm font-semibold tabular-nums ${cor} ${className}`}>
       <Seta aria-hidden="true" className="size-4" />

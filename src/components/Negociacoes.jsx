@@ -22,12 +22,17 @@ const campo = 'min-w-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2
 
 const estiloStatus = {
   pendente: 'bg-amber-950 text-amber-300',
-  aceita: 'bg-emerald-950 text-emerald-300',
+  aceita: 'bg-success-950 text-success-300',
   recusada: 'bg-red-950 text-red-300',
   cancelada: 'bg-slate-800 text-slate-300',
   expirada: 'bg-orange-950 text-orange-300',
 }
 const rotuloStatus = { pendente: 'Pendente', aceita: 'Aceita', recusada: 'Recusada', cancelada: 'Cancelada', expirada: 'Expirada' }
+
+const explicacaoStatus = {
+  recusada: 'A outra parte disse não.',
+  cancelada: 'A proposta foi encerrada: desistência, contrato vencido, jogador assinou com outro ou prazo.',
+}
 
 // "expira em 3d", "expira em 5h" ou "prazo encerrado"
 function textoExpira(expiraEm, agora) {
@@ -88,6 +93,7 @@ function Linha({ n, meuClubeId, agora, aoEntrar }) {
           ? ` · ${textoAgenteLivre(n.status, n.data_liga, hoje)}`
           : n.status === 'pendente' && n.expira_em && ` · ${textoExpira(n.expira_em, agora)}`}
       </p>
+      {explicacaoStatus[n.status] && <p className="mt-1 text-xs text-slate-400">{explicacaoStatus[n.status]}</p>}
       {podeEntrar && (
         <button type="button" onClick={() => aoEntrar(n)} className="mt-2 w-full rounded-lg border border-emerald-400/60 py-2 text-sm font-semibold text-emerald-400">
           Entrar na disputa

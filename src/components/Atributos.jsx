@@ -1,7 +1,7 @@
 import { atributosDoJogador } from '../lib/atributos.js'
 
 function corDaBarra(valor) {
-  if (valor >= 80) return 'bg-emerald-400'
+  if (valor >= 80) return 'bg-success-400'
   if (valor >= 65) return 'bg-lime-400'
   if (valor >= 50) return 'bg-amber-400'
   return 'bg-red-400'

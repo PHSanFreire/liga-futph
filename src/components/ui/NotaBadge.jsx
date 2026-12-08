@@ -3,7 +3,7 @@ function estiloDaNota(nota) {
   const n = Number(nota)
   if (!Number.isFinite(n)) return 'bg-slate-800 text-slate-500'
   if (n >= 85) return 'bg-amber-400/15 text-ouro ring-1 ring-amber-400/50'
-  if (n >= 80) return 'bg-emerald-400/15 text-emerald-400 ring-1 ring-emerald-400/50'
+  if (n >= 80) return 'bg-success-400/15 text-success-400 ring-1 ring-success-400/50'
   if (n >= 70) return 'bg-cyan-400/15 text-cyan-300 ring-1 ring-cyan-400/40'
   if (n >= 60) return 'bg-slate-300/10 text-slate-200 ring-1 ring-slate-300/25'
   return 'bg-slate-800 text-slate-400'

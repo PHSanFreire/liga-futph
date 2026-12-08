@@ -77,7 +77,7 @@ export default function TrocasAutomaticas({ clubeId, versao }) {
           <li key={t.id} className={`p-3 text-xs break-words ${t.id > vista ? 'bg-sky-950/40' : ''}`}>
             <p>
               <span className="font-medium">{t.saiu}</span> <span className="text-slate-400">saiu ({motivos[t.motivo] ?? t.motivo})</span> ·{' '}
-              <span className="font-medium text-emerald-400">{t.entrou}</span> <span className="text-slate-400">entrou</span>
+              <span className="font-medium text-success-400">{t.entrou}</span> <span className="text-slate-400">entrou</span>
             </p>
             {t.data_liga && <p className="mt-0.5 text-slate-500">{data(t.data_liga)}</p>}
           </li>

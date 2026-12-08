@@ -153,7 +153,7 @@ function Esqueleto() {
 
 // O destaque da direita: o número da ordenação escolhida (rating, se for nome ou divisão)
 function Destaque({ clube, ordem, valores }) {
-  if (ordem === 'caixa') return <><span className="block text-sm font-bold text-emerald-400">{moeda(clube.saldo)}</span><span className="text-xs text-slate-500">caixa</span></>
+  if (ordem === 'caixa') return <><span className="block text-sm font-bold text-success-400">{moeda(clube.saldo)}</span><span className="text-xs text-slate-500">caixa</span></>
   if (ordem === 'titulos') return <><span className="block text-2xl font-bold">{clube.titulos}</span><span className="text-xs text-slate-500">títulos</span></>
   if (ordem === 'valor')
     return (
@@ -189,7 +189,7 @@ function Lista({ clubes, ordem, valores }) {
               <span className="block truncate text-xs text-slate-500">
                 {[clube.ligas_reais?.nome, clube.perfis?.apelido ?? 'Máquina'].filter(Boolean).join(' · ')}
               </span>
-              <span className="block text-sm text-emerald-400">{moeda(clube.saldo)}</span>
+              <span className="block text-sm text-success-400">{moeda(clube.saldo)}</span>
             </span>
             <span className="max-w-28 shrink-0 text-center">
               <Destaque clube={clube} ordem={ordem} valores={valores} />

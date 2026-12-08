@@ -130,7 +130,7 @@ function Lista({ usuarios, livres, recarregar, atualizando }) {
             </p>
             <p className="text-xs break-all text-slate-500">{u.email}</p>
             <p className="mt-1 text-sm">
-              Carteira <span className="font-semibold text-emerald-400">{moeda(u.saldo)}</span>
+              Carteira <span className="font-semibold text-success-400">{moeda(u.saldo)}</span>
             </p>
             <p className="text-xs text-slate-400">
               {u.clube_nome ?? 'sem clube'} · cadastro em {dataLocal(u.criado_em)}

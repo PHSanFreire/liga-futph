@@ -1,5 +1,5 @@
 const marcas = {
-  promovido: ['▲', 'Promovido', 'text-emerald-400'],
+  promovido: ['▲', 'Promovido', 'text-success-400'],
   rebaixado: ['▼', 'Rebaixado', 'text-red-400'],
 }
 

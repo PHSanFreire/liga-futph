@@ -159,7 +159,7 @@ export default function EscolherClube() {
 
       <Card className="mb-3 p-4 text-center">
         <p className="text-sm text-slate-400">Sua carteira</p>
-        <p className="font-display text-3xl font-bold break-words text-emerald-400">{moeda(saldo)}</p>
+        <p className="font-display text-3xl font-bold break-words text-success-400">{moeda(saldo)}</p>
       </Card>
 
       <div className="mb-3 space-y-2">

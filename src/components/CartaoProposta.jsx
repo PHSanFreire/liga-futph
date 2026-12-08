@@ -60,6 +60,11 @@ export default function Cartao({ item, nome, outraParte, avisoMaquina, enviada, 
         )}
       </p>
 
+      {item.status === 'recusada' && <p className="mt-1 text-xs text-slate-400">A outra parte disse não.</p>}
+      {item.status === 'cancelada' && (
+        <p className="mt-1 text-xs text-slate-400">A proposta foi encerrada: desistência, contrato vencido, jogador assinou com outro ou prazo.</p>
+      )}
+
       {pendente && !vencida && avisoMaquina && (
         <p className="mt-2 text-xs text-amber-300">Clube controlado pela máquina: responde em até 10 minutos</p>
       )}

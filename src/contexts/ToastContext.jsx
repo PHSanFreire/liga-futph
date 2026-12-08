@@ -25,7 +25,7 @@ export function ToastProvider({ children }) {
             className={`pointer-events-auto max-w-md rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${
               aviso.tipo === 'erro'
                 ? 'border-red-800 bg-red-950 text-red-200'
-                : 'border-emerald-800 bg-emerald-950 text-emerald-200'
+                : 'border-success-800 bg-success-950 text-success-200'
             }`}
           >
             {aviso.mensagem}

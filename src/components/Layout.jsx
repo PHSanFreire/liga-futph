@@ -1,4 +1,4 @@
-import { Ellipsis, LogOut, X } from 'lucide-react'
+import { Download, Ellipsis, LogOut, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { LigaProvider } from '../contexts/LigaContext.jsx'
@@ -9,14 +9,34 @@ import { PendenciasProvider } from '../contexts/PendenciasContext.jsx'
 import { usePendencias } from '../contexts/pendencias.js'
 import { useToast } from '../contexts/toast.js'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
+import { useDicaIos, useInstalar } from '../hooks/useInstalar.js'
 import { data } from '../lib/formato.js'
 import { estaNaRota, itensVisiveis } from '../lib/navegacao.js'
 
 function Logo({ className = '' }) {
   return (
-    <span className={`font-display text-2xl leading-none font-bold tracking-wider uppercase ${className}`}>
-      Fut<span className="text-emerald-400 [text-shadow:0_0_14px_rgb(0_224_138/0.55)]">PH</span>
+    <span className={`inline-flex items-center gap-2 font-display text-2xl leading-none font-bold tracking-wider uppercase ${className}`}>
+      <img src="/icons/icon-192.png" alt="" width="32" height="32" className="size-8 shrink-0 rounded-lg" />
+      <span>
+        Fut<span className="text-emerald-400 [text-shadow:0_0_14px_rgb(0_123_255/0.55)]">PH</span>
+      </span>
     </span>
+  )
+}
+
+// Discreto: só aparece quando o navegador oferece instalar e o app ainda não está instalado
+function BotaoInstalar({ className = '' }) {
+  const { podeInstalar, instalar } = useInstalar()
+  if (!podeInstalar) return null
+  return (
+    <button
+      type="button"
+      onClick={instalar}
+      className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-100 ${className}`}
+    >
+      <Download aria-hidden="true" className="size-5 shrink-0" />
+      Instalar app
+    </button>
   )
 }
 
@@ -70,6 +90,9 @@ function Sidebar({ itens }) {
           )
         })}
       </nav>
+      <div className="border-t border-slate-800 p-3 empty:hidden">
+        <BotaoInstalar />
+      </div>
     </aside>
   )
 }
@@ -127,6 +150,9 @@ function BarraInferior({ itens }) {
                   </NavLink>
                 </li>
               ))}
+              <li>
+                <BotaoInstalar className="min-h-12 text-base" />
+              </li>
             </ul>
           </div>
         </div>
@@ -146,7 +172,7 @@ function BarraInferior({ itens }) {
                   <>
                     {indicador(isActive)}
                     <span className="relative">
-                      <Icone aria-hidden="true" className={`size-5 ${isActive ? 'drop-shadow-[0_0_6px_rgb(0_224_138/0.8)]' : ''}`} />
+                      <Icone aria-hidden="true" className={`size-5 ${isActive ? 'drop-shadow-[0_0_6px_rgb(0_123_255/0.8)]' : ''}`} />
                       <Selo item={item} className="absolute -top-2 left-3 border border-slate-900" />
                     </span>
                     {rotulo}
@@ -198,6 +224,7 @@ export default function Layout() {
   const avisar = useToast()
   const { admin } = useEhAdmin()
   const itens = itensVisiveis(admin)
+  useDicaIos(avisar)
 
   async function aoSair() {
     try {

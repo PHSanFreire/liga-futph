@@ -103,7 +103,7 @@ function FormularioRake({ tipo, usuarios, cotacao, recarregar }) {
       </label>
       {rake !== null && rake > 0 && (
         <p className="text-sm text-slate-300">
-          = <span className="font-semibold text-emerald-400">{moeda(rake * cotacao)}</span> à cotação {moeda(cotacao)}
+          = <span className="font-semibold text-success-400">{moeda(rake * cotacao)}</span> à cotação {moeda(cotacao)}
         </p>
       )}
       {texto !== '' && rake === null && <p className="text-xs text-red-400">Valor não reconhecido.</p>}
@@ -160,7 +160,7 @@ function FormularioCotacao({ cotacao, recarregar }) {
 
 // O tipo pode vir como 'entrada' ou 'rake_entrada'
 const semPrefixo = (tipo) => String(tipo).replace(/^rake_/, '')
-const estiloTipo = { entrada: 'bg-emerald-950 text-emerald-300', correcao: 'bg-amber-950 text-amber-300' }
+const estiloTipo = { entrada: 'bg-success-950 text-success-300', correcao: 'bg-amber-950 text-amber-300' }
 const rotuloTipo = { entrada: 'Entrada', correcao: 'Correção' }
 
 function Movimentos({ movimentos, usuarios }) {

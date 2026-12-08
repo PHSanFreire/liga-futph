@@ -66,7 +66,7 @@ function montarFases(dados) {
 
 function Clube({ id, nome, gols, ganhou, perdeu, meu, mostrarGols }) {
   return (
-    <p className={`flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs ${ganhou ? 'font-bold text-emerald-400' : perdeu ? 'text-slate-500' : 'text-slate-200'} ${meu ? 'bg-sky-400/10' : ''}`}>
+    <p className={`flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs ${ganhou ? 'font-bold text-success-400' : perdeu ? 'text-slate-500' : 'text-slate-200'} ${meu ? 'bg-sky-400/10' : ''}`}>
       {id ? (
         <Link to={`/clubes/${id}`} className="min-w-0 truncate">{nome}</Link>
       ) : (

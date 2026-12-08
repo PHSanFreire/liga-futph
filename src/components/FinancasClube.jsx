@@ -22,7 +22,7 @@ function buscarFinancas(clubeId, limite) {
 
 function Valor({ valor }) {
   const n = Number(valor)
-  const cor = n > 0 ? 'text-emerald-400' : n < 0 ? 'text-red-400' : 'text-slate-400'
+  const cor = n > 0 ? 'text-success-400' : n < 0 ? 'text-red-400' : 'text-slate-400'
   return (
     <span className={`shrink-0 text-sm font-semibold tabular-nums ${cor}`}>
       {n > 0 && '+'}
@@ -123,7 +123,7 @@ export default function FinancasClube({ clubeId }) {
     <>
       <div className="rounded-xl border border-slate-800 bg-slate-900 p-5 text-center">
         <p className="text-sm text-slate-400">Saldo atual</p>
-        <p className={`mt-1 text-3xl font-bold break-words ${Number(saldo) < 0 ? 'text-red-400' : 'text-emerald-400'}`}>{moeda(saldo)}</p>
+        <p className={`mt-1 text-3xl font-bold break-words ${Number(saldo) < 0 ? 'text-red-400' : 'text-success-400'}`}>{moeda(saldo)}</p>
       </div>
 
       <MesDaLiga porMes={porMes ?? []} />

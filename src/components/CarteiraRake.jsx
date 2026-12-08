@@ -12,7 +12,7 @@ import Stat from './ui/Stat.jsx'
 
 // O tipo pode vir como 'entrada' ou 'rake_entrada'
 const semPrefixo = (tipo) => String(tipo).replace(/^rake_/, '')
-const estiloTipo = { entrada: 'bg-emerald-950 text-emerald-300', correcao: 'bg-amber-950 text-amber-300' }
+const estiloTipo = { entrada: 'bg-success-950 text-success-300', correcao: 'bg-amber-950 text-amber-300' }
 const rotuloTipo = { entrada: 'Entrada', correcao: 'Correção' }
 
 // Carteira do usuário em ₵, o equivalente em rake e a cotação (separada do caixa do clube)
@@ -66,7 +66,7 @@ export default function CarteiraRake() {
                 </p>
                 {m.motivo && <p className="text-xs break-words text-slate-400">{m.motivo}</p>}
               </div>
-              <p className={`shrink-0 text-sm font-semibold tabular-nums ${semPrefixo(m.tipo) === 'correcao' ? 'text-red-400' : 'text-emerald-400'}`}>
+              <p className={`shrink-0 text-sm font-semibold tabular-nums ${semPrefixo(m.tipo) === 'correcao' ? 'text-red-400' : 'text-success-400'}`}>
                 {semPrefixo(m.tipo) === 'correcao' ? '−' : '+'}
                 {moeda(m.valor_cr)}
               </p>

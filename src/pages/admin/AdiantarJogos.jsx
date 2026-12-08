@@ -130,7 +130,7 @@ function Painel({ temporada, agendadas, recarregar, atualizando }) {
       <div aria-live="polite">
         {progresso && <p className="mt-2 text-xs text-amber-300">{progresso} (não feche o app)</p>}
         {resultado && (
-          <p className={`mt-2 text-xs break-words ${resultado.falhou ? 'text-red-300' : 'text-emerald-400'}`}>{resultado.mensagem}</p>
+          <p className={`mt-2 text-xs break-words ${resultado.falhou ? 'text-red-300' : 'text-success-400'}`}>{resultado.mensagem}</p>
         )}
       </div>
     </>

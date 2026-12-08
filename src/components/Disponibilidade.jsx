@@ -12,7 +12,7 @@ export function Situacao({ indisponivel, cartoes }) {
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
       <span className="text-slate-500">Situação:</span>
-      {indisponivel ? <SeloFora indisponivel={indisponivel} /> : <span className="font-medium text-emerald-400">Disponível</span>}
+      {indisponivel ? <SeloFora indisponivel={indisponivel} /> : <span className="font-medium text-success-400">Disponível</span>}
       <span className="text-slate-400">{textoAmarelos(cartoes)}</span>
     </span>
   )

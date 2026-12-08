@@ -79,7 +79,7 @@ function Lista({ clubes, donos, recarregar, atualizando }) {
               {!c.ativo && ' · inativo'}
             </p>
             <p className="mt-1 text-sm">
-              Caixa <span className="font-semibold text-emerald-400">{moeda(c.saldo)}</span>
+              Caixa <span className="font-semibold text-success-400">{moeda(c.saldo)}</span>
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               <button type="button" disabled={atualizando} onClick={() => setAbertoId(c.id)} className={botao}>

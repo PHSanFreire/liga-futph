@@ -88,7 +88,7 @@ export default function GraficoLinha({ pontos, descricao = 'Cotação do rake' }
 
           {pontos.map((p, i) =>
             p.origem === 'manual' ? (
-              <circle key={`m-${p.dia}`} cx={x(i)} cy={y(p.cotacao)} r="5" fill="#05060f" strokeWidth="2.5" className="stroke-ouro" />
+              <circle key={`m-${p.dia}`} cx={x(i)} cy={y(p.cotacao)} r="5" fill="#0a1220" strokeWidth="2.5" className="stroke-ouro" />
             ) : null,
           )}
           {/* Último ponto: onde a cotação está hoje */}

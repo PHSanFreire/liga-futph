@@ -84,7 +84,7 @@ function Formulario({ jogador, meuClube, iniciais, aoConcluir }) {
     <form onSubmit={enviar} className="space-y-3">
       <p className="rounded-lg bg-slate-900 p-3 text-sm break-words">O jogador pede {pedido(condicoes)}.</p>
       <p className="text-sm text-slate-400">
-        Saldo do clube: <span className="font-semibold text-emerald-400">{moeda(saldo)}</span>
+        Saldo do clube: <span className="font-semibold text-success-400">{moeda(saldo)}</span>
       </p>
       {Number(condicoes.luvas_min) > saldo && <Aviso cor="vermelho">Seu caixa não cobre as luvas que ele pede.</Aviso>}
 
@@ -122,7 +122,7 @@ function Formulario({ jogador, meuClube, iniciais, aoConcluir }) {
         {resposta === 'recusa' && <Aviso cor="vermelho">Recusei. Não quero jogar neste clube.</Aviso>}
       </div>
 
-      <button type="submit" disabled={!podeEnviar} className="w-full rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40">
+      <button type="submit" disabled={!podeEnviar} className="min-h-12 w-full rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40">
         {ocupado ? 'Aguarde…' : 'Fazer oferta'}
       </button>
       <p className="text-xs text-slate-500">

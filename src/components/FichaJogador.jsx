@@ -12,7 +12,7 @@ import { Carregando, Erro } from './Estado.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import NegociacaoLivre from './NegociacaoLivre.jsx'
 
-const botao = 'w-full rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40'
+const botao = 'min-h-12 w-full rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40'
 
 function Campo({ rotulo, dica, ...props }) {
   return (
@@ -49,7 +49,7 @@ function Custo({ rotulo, valor, pct, saldo }) {
       <Linha rotulo={rotulo} valor={moeda(valor)} />
       <Linha rotulo={`Imposto (${pct}%)`} valor={moeda(taxa)} />
       <Linha rotulo="Custo total" valor={moeda(Number(valor) + taxa)} />
-      <Linha rotulo="Seu saldo" valor={moeda(saldo)} destaque={suficiente ? 'text-emerald-400' : 'text-red-400'} />
+      <Linha rotulo="Seu saldo" valor={moeda(saldo)} destaque={suficiente ? 'text-success-400' : 'text-red-400'} />
       {!suficiente && <p className="text-xs text-red-400">Saldo insuficiente.</p>}
     </div>
   )

@@ -38,7 +38,7 @@ function Grupo({ numero, linhas, partidas, classificam, nomes, meuClubeId }) {
               <tr key={l.clube_id} className={`border-t border-slate-800 ${l.clube_id === meuClubeId ? 'bg-sky-950/70 font-semibold' : ''}`}>
                 <td className="relative py-2 pr-1 pl-2 text-center text-slate-400">
                   {l.pos <= classificam && (
-                    <span className="absolute inset-y-0 left-0 w-1 bg-emerald-500">
+                    <span className="absolute inset-y-0 left-0 w-1 bg-success-500">
                       <span className="sr-only">Classificado</span>
                     </span>
                   )}
@@ -80,7 +80,7 @@ export function Grupos({ copa, linhas, partidas, nomes, meuClubeId }) {
   return (
     <div className="space-y-4">
       <p className="flex items-center gap-1.5 text-xs text-slate-500">
-        <span aria-hidden="true" className="size-2.5 rounded-sm bg-emerald-500" />
+        <span aria-hidden="true" className="size-2.5 rounded-sm bg-success-500" />
         {classificam === 1 ? 'O 1º de cada grupo se classifica' : `Os ${classificam} primeiros de cada grupo se classificam`}
       </p>
       {grupos.map((g) => (

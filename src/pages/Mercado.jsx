@@ -273,7 +273,7 @@ export default function Mercado() {
       {!meuClube && <SemClube />}
       {meuClube && (
         <p className="mb-3 text-sm text-slate-400">
-          Saldo <span className="font-semibold text-emerald-400">{moeda(meuClube.saldo)}</span>
+          Saldo <span className="font-semibold text-success-400">{moeda(meuClube.saldo)}</span>
           {!mercadoAberto && <span className="text-amber-300"> · Mercado fechado</span>}
         </p>
       )}
