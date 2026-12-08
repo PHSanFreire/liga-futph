@@ -18,7 +18,7 @@ function Logo({ className = '' }) {
     <span className={`inline-flex items-center gap-2 font-display text-2xl leading-none font-bold tracking-wider uppercase ${className}`}>
       <img src="/icons/icon-192.png" alt="" width="32" height="32" className="size-8 shrink-0 rounded-lg" />
       <span>
-        Fut<span className="text-emerald-400 [text-shadow:0_0_14px_rgb(0_123_255/0.55)]">PH</span>
+        Fut<span className="text-emerald-400 [text-shadow:0_0_14px_rgb(0_224_138/0.55)]">PH</span>
       </span>
     </span>
   )
@@ -172,7 +172,7 @@ function BarraInferior({ itens }) {
                   <>
                     {indicador(isActive)}
                     <span className="relative">
-                      <Icone aria-hidden="true" className={`size-5 ${isActive ? 'drop-shadow-[0_0_6px_rgb(0_123_255/0.8)]' : ''}`} />
+                      <Icone aria-hidden="true" className={`size-5 ${isActive ? 'drop-shadow-[0_0_6px_rgb(0_224_138/0.8)]' : ''}`} />
                       <Selo item={item} className="absolute -top-2 left-3 border border-slate-900" />
                     </span>
                     {rotulo}
