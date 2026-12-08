@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useLiga } from '../contexts/liga.js'
 import { useAcoesProposta } from '../hooks/useAcoesProposta.js'
 import { normalizar } from '../lib/busca.js'
 import { data, moeda, textoAgenteLivre } from '../lib/formato.js'
@@ -42,6 +43,7 @@ const linkClube = 'underline decoration-slate-700 underline-offset-2'
 const NomeClube = ({ id, nome }) => (id ? <Link to={`/clubes/${id}`} className={linkClube}>{nome}</Link> : <span>Agente livre</span>)
 
 function Linha({ n, meuClubeId, agora }) {
+  const { hoje } = useLiga()
   const livre = n.clube_origem_id == null
   const meu = meuClubeId && (n.clube_origem_id === meuClubeId || n.clube_destino_id === meuClubeId)
   return (
@@ -67,7 +69,7 @@ function Linha({ n, meuClubeId, agora }) {
       <p className="mt-0.5 text-xs text-slate-500">
         {data(n.data_liga)}
         {livre
-          ? ` · ${textoAgenteLivre(n.status)}`
+          ? ` · ${textoAgenteLivre(n.status, n.data_liga, hoje)}`
           : n.status === 'pendente' && n.expira_em && ` · ${textoExpira(n.expira_em, agora)}`}
       </p>
     </li>

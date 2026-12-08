@@ -42,8 +42,13 @@ export function data(iso) {
 export const dataCurta = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '—')
 
 // Texto de situação de uma proposta a agente livre (sem prazo em tempo real)
-export function textoAgenteLivre(status) {
-  if (status === 'pendente') return 'Em disputa · resposta em 1 a 5 dias da liga'
+export function textoAgenteLivre(status, dataLiga, hoje) {
+  if (status === 'pendente') {
+    // Dias da liga desde o envio; sem as datas, trata como enviada hoje
+    const dias = dataLiga && hoje ? Math.max(0, diasEntre(dataLiga.slice(0, 10), hoje.slice(0, 10))) : 0
+    if (dias === 0) return 'Em disputa · enviada hoje · resposta em 1 a 5 dias da liga'
+    return `Em disputa · há ${dias} ${dias === 1 ? 'dia' : 'dias'} · resposta em até 5 dias da liga`
+  }
   if (status === 'aceita') return 'Contratado'
   return 'Outro clube foi escolhido ou o jogador recusou'
 }

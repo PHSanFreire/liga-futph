@@ -50,6 +50,7 @@ NUNCA mexer no projeto sumare-market.
 - Todo `create or replace function` reafirma `security definer set search_path=public`, e depois `revoke ... from public, anon; grant ... to authenticated` (o replace zera isso).
 - Não há função de reset: resets são SQL avulso (restaurar contratos iniciais, relógio em 2026-08-08, parâmetros, saldos).
 - Valor do jogador: `round(3334000*power(1.2336, nota-70), -3)`.
+- ATENÇÃO: `admin_avancar_dias` (botão do Admin) e `_avancar_interno` são duas cópias do ciclo diário. Qualquer passo novo do dia tem que entrar nas DUAS.
 - Teste destrutivo sempre dentro de `do $$ ... raise exception ... $$` (rollback).
 
 ## Como pedir trabalho (formato)
