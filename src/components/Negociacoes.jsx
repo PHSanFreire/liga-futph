@@ -97,8 +97,12 @@ function Linha({ n, meuClubeId, agora, aoEntrar }) {
   )
 }
 
+// Agente livre: sem clube de origem, ou disputa por jogador de clube-máquina.
+// Jogador de clube: o resto (origem preenchida). As duas partes somam o total.
+const ehAgenteLivre = (n, porId) => n.clube_origem_id == null || (Boolean(n.em_disputa) && porId?.get(n.clube_origem_id)?.tipo === 'maquina')
+
 // Em curso e Recusadas: lista com busca, filtro "meu clube / liga toda" e ordenação
-function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtualizar, vazio, ficha }) {
+function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtualizar, vazio, ficha, porId }) {
   const [params, setParams] = useSearchParams()
   const [emDisputa, setEmDisputa] = useState(null) // negociação aberta em "Entrar na disputa"
   const [texto, setTexto] = useState(params.get('q') ?? '')
@@ -122,15 +126,21 @@ function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtua
   const quem = meuId && params.get('quem') === 'meu' ? 'meu' : 'liga'
   const ordem = params.get('ord') === 'valor' ? 'valor' : 'recentes'
   const termo = normalizar(params.get('q') ?? '')
+  const origem = grupo === 'em_curso' && ['livres', 'clubes'].includes(params.get('tipo')) ? params.get('tipo') : ''
+  const contagem = useMemo(() => {
+    const livres = linhas.filter((n) => ehAgenteLivre(n, porId)).length
+    return { todas: linhas.length, livres, clubes: linhas.length - livres }
+  }, [linhas, porId])
 
   const lista = useMemo(() => {
     const filtradas = linhas.filter(
       (n) =>
         (quem !== 'meu' || n.clube_origem_id === meuId || n.clube_destino_id === meuId) &&
+        (!origem || ehAgenteLivre(n, porId) === (origem === 'livres')) &&
         (!termo || [n.jogador, n.clube_origem, n.clube_destino].some((t) => normalizar(t).includes(termo))),
     )
     return filtradas.sort((a, b) => (ordem === 'valor' ? Number(b.valor ?? 0) - Number(a.valor ?? 0) || maisRecente(a, b) : maisRecente(a, b)))
-  }, [linhas, quem, meuId, termo, ordem])
+  }, [linhas, quem, meuId, termo, ordem, origem, porId])
 
   const visiveis = lista.slice(0, limite)
   const nomeParaConfirmar = (n) => n.jogador ?? 'o jogador'
@@ -189,6 +199,19 @@ function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtua
           <option value="valor">Maior valor</option>
         </select>
       </div>
+
+      {grupo === 'em_curso' && (
+        <Tabs
+          className="mb-2"
+          opcoes={[
+            ['', `Todas · ${contagem.todas}`],
+            ['livres', `Agentes livres · ${contagem.livres}`],
+            ['clubes', `Jogadores de clubes · ${contagem.clubes}`],
+          ]}
+          ativa={origem}
+          aoMudar={(nova) => mudar({ tipo: nova })}
+        />
+      )}
 
       <p className="mb-2 text-xs text-slate-400" aria-live="polite">
         {lista.length} {lista.length === 1 ? 'negociação' : 'negociações'}
@@ -259,7 +282,7 @@ export default function Negociacoes({ meuClube, porId, parametros, versao, merca
       (atual) => {
         const novo = new URLSearchParams(atual)
         novo.set('sub', nova)
-        for (const k of ['q', 'quem', 'ord', 'vis']) novo.delete(k) // filtros valem para uma sub-aba só
+        for (const k of ['q', 'quem', 'ord', 'vis', 'tipo']) novo.delete(k) // filtros valem para uma sub-aba só
         return novo
       },
       { replace: true },
@@ -301,6 +324,7 @@ export default function Negociacoes({ meuClube, porId, parametros, versao, merca
               agora={agora}
               aoAtualizar={recarregar}
               ficha={ficha}
+              porId={porId}
               vazio="Nenhuma negociação em curso"
             />
           }
@@ -315,6 +339,7 @@ export default function Negociacoes({ meuClube, porId, parametros, versao, merca
           agora={agora}
           aoAtualizar={recarregar}
           ficha={ficha}
+          porId={porId}
           vazio={sub === 'em_curso' ? 'Nenhuma negociação em curso' : 'Nenhuma proposta recusada ainda'}
         />
       )}

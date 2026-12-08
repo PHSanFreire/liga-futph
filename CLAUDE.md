@@ -11,6 +11,9 @@ PH (Paulo Henrique), Piritiba-BA, dev autodidata. Windows + PowerShell. Fala por
 - Não faça commit sozinho. Deploy do PH: `git add .; git commit -m "msg"; git push`.
 - Ao terminar: rode build e lint e reporte os arquivos alterados em lista curta.
 
+## Manutenção deste arquivo
+Ao terminar qualquer tarefa que mude estrutura de pastas, tela, regra de negócio, RPC usada ou comportamento descrito neste arquivo, atualize o CLAUDE.md no mesmo trabalho, antes de reportar. Mantenha o arquivo enxuto: substitua informação velha em vez de acumular.
+
 ## Stack
 React + Vite + Tailwind v4 + Supabase + Vercel (liga-futph.vercel.app).
 Repo: PHSanFreire/liga-futph, pasta `app`. Supabase: projeto FutPH, id `amkevysfkmaycnolicby`.
@@ -25,16 +28,25 @@ NUNCA mexer no projeto sumare-market.
 - `lib/navegacao.js`: itens de navegação. `lib/formato.js`: formatação de ₵, datas (dd/mm/aa).
 - `components/ui/*`: Card, NotaBadge, Tabs, Stat, SectionTitle, Skeleton, EmptyState. Use sempre estes.
 - `index.css`: tokens (Rajdhani + Inter; paleta #05060f / #00e08a / #22d3ee). Estética gamer.
-- Páginas principais: Meu Clube, Liga (Divisões, Copas, Meu Time, Notícias), Mercado (Negociações com Em curso > Recebidas/Enviadas/Liga toda, Concluídas, Recusadas; Agentes livres; Elencos), Clubes, Jogadores, Carteira, Admin.
-- Peças relevantes: BuscaJogador, Chaveamento, Artilharia, Negociacoes, CartaoProposta, `hooks/useAcoesProposta.js`, EscolherClube, admin/Rake, GraficoLinha, CarteiraRake, CotacaoRake.
+- Páginas principais: Meu Clube, Liga (Divisões, Copas, Meu Time, Notícias), Mercado (Negociações com Em curso > Liga toda/Recebidas/Enviadas, Concluídas, Recusadas; Agentes livres; Elencos), Clubes, Jogadores, Carteira, Admin (Usuários, Clubes, Rake, Nacionalidades, Parâmetros).
+- Peças relevantes: BuscaJogador, Chaveamento, Artilharia, Negociacoes, CartaoProposta, `hooks/useAcoesProposta.js`, EscolherClube, admin/Rake, admin/Nacionalidades, CarteiraRake, CotacaoRake, Bandeira, FichaDaDisputa.
+- `components/GraficoLinha.jsx`: gráfico SVG sem biblioteca (Carteira 30 dias, Admin Rake 90 dias). Mede a largura real do contêiner (ResizeObserver) e desenha em px: texto fixo em 12px, margem esquerda calculada pelo maior rótulo, eixo Y compacto ("10 mi"), tooltip com valor completo em ₵.
 
 ## Origem do clube
-A origem do clube é o PAÍS (Espanha, Inglaterra, Alemanha...), nunca o nome da liga real (Premier League, La Liga...). No banco `ligas_reais.nome` já guarda o país; qualquer campo `liga`, `liga_origem`, `liga_destino` vindo das RPCs é, na prática, o país. Na UI chame de "país" ou "origem", não de "liga". Origem é só rótulo, nunca filtro (exceto onde o PH pedir). "Liga" no app significa as ligas do jogo (Liga Imperial, Meridiana, Aurora...).
+A origem do clube é o PAÍS (Espanha, Inglaterra, Alemanha...), nunca o nome da liga real (Premier League, La Liga...). No banco `ligas_reais.nome` já guarda o país; qualquer campo `liga`, `liga_origem`, `liga_destino` vindo das RPCs é, na prática, o país. Na UI chame de "país" ou "origem", não de "liga". Origem é só rótulo, nunca filtro (exceto onde o PH pedir: Contratações e Escolher clube). "Liga" no app significa as ligas do jogo (Liga Imperial, Meridiana, Aurora...).
+
+## Bandeiras e nacionalidade
+- Bandeiras SVG com `flag-icons` (classe `fi fi-{cod}`, CSS importado em `main.jsx`). Nunca emoji de bandeira (Windows não renderiza).
+- `contexts/OrigensContext.jsx` (provider dentro do `Layout`, depois do login) carrega UMA vez as RPCs `mapa_origem_clubes()` (clube_id, codigo, pais) e `mapa_nacionalidades()` (jogador_id, codigo, pais), em blocos (`buscarEmBlocos`, pois passam de 1000 linhas), e guarda em memória. Hook `useOrigens` em `contexts/origens.js`.
+- `components/Bandeira.jsx`: `<Bandeira codigo pais />`, `<BandeiraClube id />`, `<BandeiraJogador id />` (cruzam pelo id; sem código não mostram nada). Usadas ao lado do nome de clube e de jogador em listas, cartões, fichas e cabeçalhos.
+- Admin > Nacionalidades (`pages/admin/Nacionalidades.jsx`): jogadores sem país via `admin_jogadores_sem_pais(p_busca, p_limite)`, países da tabela `nacoes` (en, pt, cod), grava com `admin_definir_nacionalidade(p_jogador, p_codigo)`. O mapa de bandeiras só reflete a mudança depois de recarregar o app.
 
 ## Regras de UI
 - Mobile primeiro. Desktop com navegação lateral, mobile com barra inferior.
 - Erros do banco vêm em português: mostre a mensagem num toast.
-- Propostas NÃO é mais aba do menu: vive em Mercado > Negociações > Em curso (chips Recebidas, Enviadas, Liga toda; abre em Recebidas se houver pendente). O item Mercado (sidebar e barra mobile) mostra selo com as propostas recebidas pendentes (PendenciasContext, atualiza a cada 1 min). A rota /propostas redireciona para /mercado?aba=negociacoes&sub=em_curso&vis=recebidas. Componente: components/PropostasClube.jsx. Não existe contraproposta entre clubes.
+- Propostas NÃO é mais aba do menu: vive em Mercado > Negociações > Em curso (chips Liga toda, Recebidas, Enviadas; SEMPRE abre em Liga toda, e Liga toda tem filtro Todas / Agentes livres / Jogadores de clubes com contador, param `tipo` na URL; agente livre = origem nula ou disputa de clube-máquina). O item Mercado (sidebar e barra mobile) mostra selo com as propostas recebidas pendentes (PendenciasContext, atualiza a cada 1 min). A rota /propostas redireciona para /mercado?aba=negociacoes&sub=em_curso&vis=recebidas. Componente: components/PropostasClube.jsx. Não existe contraproposta entre clubes.
+- Mercado > Elencos filtra por DIVISÃO do jogo (select "Todas as divisões", pelo nível; divisão com um grupo só mostra o nome da liga, D3 a D5 mostram "Nª divisão") e o select de clubes lista só os da divisão; trocar a divisão zera o clube. País só como texto.
+- Disputa (`em_disputa`): em Negociações > Liga toda a proposta mostra o selo "Em disputa" e o botão "Entrar na disputa", que abre `FichaDaDisputa` (mesma ficha de proposta do Mercado). Texto: `textoAgenteLivre` em `lib/formato.js`.
 - Não remova abas existentes sem pedido explícito (Liga mantém Meu Time e Notícias).
 - Datas da liga em dd/mm/aa. Valores em ₵ com separador de milhar.
 
@@ -61,7 +73,7 @@ A origem do clube é o PAÍS (Espanha, Inglaterra, Alemanha...), nunca o nome da
 Cada pedido ao Claude Code deve ter: objetivo em 1 linha, RPCs/telas envolvidas, comportamento esperado em lista numerada, e o fecho "rode build e lint, reporte os arquivos alterados, não faça commit".
 
 ## Pendências conhecidas
-- Aplicar o prompt de tela do agente livre em disputa ("em disputa, decide em dd/mm/aa") e de compra direta (se faltar).
+- Compra direta de clube (tela EscolherClube): conferir se falta algo.
 - Escudos gerados (campo `clubes.escudo_url`).
 - Ajustes da tela Contratações (data dd/mm/aa, selects curtos, desempate).
 - Fase 2 das Divisões (chips, zonas, rodadas).

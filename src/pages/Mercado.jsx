@@ -188,7 +188,7 @@ export default function Mercado() {
         const novo = new URLSearchParams(atual)
         novo.set('aba', nova)
         // sub-aba e filtros da Negociações não valem nas outras abas
-        for (const k of ['sub', 'q', 'quem', 'ord', 'vis']) novo.delete(k)
+        for (const k of ['sub', 'q', 'quem', 'ord', 'vis', 'tipo']) novo.delete(k)
         return novo
       },
       { replace: true },

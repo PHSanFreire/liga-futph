@@ -25,7 +25,7 @@ async function buscarNegocios(tabela, colunaVendedor, clubeId) {
   return [...pendentes, ...historico]
 }
 
-const VISOES = ['recebidas', 'enviadas', 'liga']
+const VISOES = ['liga', 'recebidas', 'enviadas']
 
 // Propostas do meu clube (recebidas e enviadas) dentro de Mercado > Negociações > Em curso.
 // ligaToda: a lista da liga inteira, mostrada no terceiro chip.
@@ -74,9 +74,9 @@ export default function PropostasClube({ meuClube, porId, parametros, ligaToda, 
   const pendRecebidas = recebidas.filter(pendenteValida).length
   const pendEnviadas = enviadas.filter(pendenteValida).length
 
-  // Sem escolha na URL: Recebidas se houver pendente, senão Enviadas
+  // Sem escolha na URL, abre em Liga toda; Recebidas e Enviadas são escolhidas depois
   const pedida = params.get('vis')
-  const vis = VISOES.includes(pedida) ? pedida : pendRecebidas > 0 ? 'recebidas' : 'enviadas'
+  const vis = VISOES.includes(pedida) ? pedida : 'liga'
   const escolher = (nova) =>
     setParams(
       (atual) => {
@@ -90,9 +90,9 @@ export default function PropostasClube({ meuClube, porId, parametros, ligaToda, 
   const chips = (
     <Tabs
       opcoes={[
+        ['liga', 'Liga toda'],
         ['recebidas', `Recebidas${pendRecebidas ? ` · ${pendRecebidas}` : ''}`],
         ['enviadas', `Enviadas${pendEnviadas ? ` · ${pendEnviadas}` : ''}`],
-        ['liga', 'Liga toda'],
       ]}
       ativa={vis}
       aoMudar={escolher}
