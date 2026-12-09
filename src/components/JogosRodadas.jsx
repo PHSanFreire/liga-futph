@@ -1,15 +1,24 @@
+import { useState } from 'react'
 import { useLiga } from '../contexts/liga.js'
 import { Vazio } from './Estado.jsx'
 import PartidasPorDia from './PartidasPorDia.jsx'
+import Tabs from './ui/Tabs.jsx'
 
 const PLAYOFF = 'playoff'
 
 // O playoff vira uma "rodada" própria, depois de todas as outras
 const chaveDa = (p) => (p.fase === PLAYOFF ? PLAYOFF : String(p.rodada))
 
-export default function JogosRodadas({ partidas, nomes, meuClubeId, escolhida, aoEscolher }) {
+const doClube = (p, clubeId) => p.mandante_id === clubeId || p.visitante_id === clubeId
+
+export default function JogosRodadas({ partidas: todas, nomes, meuClubeId, escolhida, aoEscolher }) {
   const { hoje } = useLiga()
-  if (partidas.length === 0) return <Vazio>Nenhuma partida nesta competição.</Vazio>
+  const [soMeus, setSoMeus] = useState(false)
+  // "Meus jogos" filtra pelo CLUBE (mandante ou visitante), nunca pelo grupo: na Série C o clube
+  // joga contra o outro grupo
+  const temMeus = Boolean(meuClubeId) && todas.some((p) => doClube(p, meuClubeId))
+  const partidas = soMeus && temMeus ? todas.filter((p) => doClube(p, meuClubeId)) : todas
+  if (todas.length === 0) return <Vazio>Nenhuma partida nesta competição.</Vazio>
 
   // A lista chega em ordem de data; a ordenação por rodada mantém isso dentro de cada uma
   const ordenadas = [...partidas].sort(
@@ -25,6 +34,17 @@ export default function JogosRodadas({ partidas, nomes, meuClubeId, escolhida, a
 
   return (
     <>
+      {temMeus && (
+        <Tabs
+          opcoes={[
+            ['todos', 'Todos os jogos'],
+            ['meus', 'Meus jogos'],
+          ]}
+          ativa={soMeus ? 'meus' : 'todos'}
+          aoMudar={(v) => setSoMeus(v === 'meus')}
+          className="mb-2"
+        />
+      )}
       <div className="mb-3 flex items-center gap-2">
         <button type="button" aria-label="Rodada anterior" disabled={indice <= 0} onClick={() => aoEscolher(rodadas[indice - 1])} className={seta}>‹</button>
         <select

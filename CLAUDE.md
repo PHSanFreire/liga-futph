@@ -1,6 +1,6 @@
 # CLAUDE.md — Liga FutPH
 
-Liga contínua de futebol fictícia entre ~12 amigos. 256 clubes reais, jogadores do EA FC, moeda "₵", Elo, partidas simuladas, contratos, transferências, empréstimos e clubes-máquina (CPU).
+Liga contínua de futebol fictícia entre ~12 amigos (Liga FutPH v2). 72 clubes de nomes inventados e sem escudo, jogadores reais do EA FC, moeda "₵", Elo, partidas simuladas, contratos, transferências, empréstimos e clubes-máquina (CPU).
 
 ## Quem é o dono
 PH (Paulo Henrique), Piritiba-BA, dev autodidata. Windows + PowerShell. Fala português do Brasil.
@@ -28,12 +28,20 @@ NUNCA mexer no projeto sumare-market.
 - `lib/navegacao.js`: itens de navegação. `lib/formato.js`: formatação de ₵, datas (dd/mm/aa).
 - `components/ui/*`: Card, NotaBadge, Tabs, Stat, SectionTitle, Skeleton, EmptyState. Use sempre estes.
 - `index.css`: tokens (Rajdhani + Inter; paleta #05060f / #00e08a / #22d3ee). Estética gamer.
-- Páginas principais: Meu Clube, Liga (Divisões, Copas, Meu Time, Notícias), Mercado (Negociações com Em curso > Liga toda/Recebidas/Enviadas, Concluídas, Recusadas; Agentes livres; Elencos), Clubes, Jogadores, Carteira, Admin (Usuários, Clubes, Rake, Nacionalidades, Parâmetros).
+- Páginas principais: Meu Clube, Liga (Tabela, Jogos, Playoffs, Artilharia, Copas [escondida sem dados], Desfalques, Campeões, Meu Time, Notícias), Mercado (Negociações com Em curso > Liga toda/Recebidas/Enviadas, Concluídas, Recusadas; Agentes livres; Elencos), Clubes, Jogadores, Carteira, Admin (Tempo, Usuários, Clubes, Rake, Nacionalidades, Parâmetros).
 - Peças relevantes: BuscaJogador, Chaveamento, Artilharia, Negociacoes, CartaoProposta, `hooks/useAcoesProposta.js`, EscolherClube, admin/Rake, admin/Nacionalidades, CarteiraRake, CotacaoRake, Bandeira, FichaDaDisputa.
 - `components/GraficoLinha.jsx`: gráfico SVG sem biblioteca (Carteira 30 dias, Admin Rake 90 dias). Mede a largura real do contêiner (ResizeObserver) e desenha em px: texto fixo em 12px, margem esquerda calculada pelo maior rótulo, eixo Y compacto ("10 mi"), tooltip com valor completo em ₵.
 
+## Divisões (v2)
+- Série A (nivel 1): 1 grupo, 20 clubes, sem subida, caem 3. Série B (nivel 2): 1 grupo, 24 clubes, caem 6. Série C (nivel 3): 2 grupos de 14, ninguém cai; cada clube joga 40 jogos (26 no grupo + 14 contra o outro grupo, uma vez cada) e todos contam na tabela do grupo. Não existem divisões 4 e 5. Nomes vêm de `grupos_nomes` ("Série A", "Série C · Grupo 1"...); `textoDivisao` em `lib/formato.js` cai em "Série X" se faltar nome.
+- Playoff (jogo único, `partidas.fase='playoff'`, desempate em `vencedor_penaltis_id`): pos 1 sobe direto; 2º×5º e 3º×4º decidem mais 2 vagas (B: 3 sobem; C: 3 por grupo). Regras lidas de `divisoes` (`sobe_direto`, `sobe_playoff`, `cai`), nada fixo no código: `lib/divisoes.js` (`zonaDa`, playoff = pos 2 até `sobe_playoff + 3`; verde só se nivel > 1). Tabela em `components/Classificacao.jsx` (faixas verde/azul "Playoff"/vermelho + legenda).
+- Liga > Playoffs (`components/Playoffs.jsx`): confrontos por grupo; sem eles, texto "Os playoffs começam quando a liga terminar" + 2º a 5º de hoje.
+- Calendário da Série C: partida de clube do grupo X contra o outro grupo tem o grupo do MANDANTE; `buscarCalendario(temporada, nivel, grupo, clubeIds)` junta os jogos em que o clube do grupo é visitante. "Meus jogos" (`JogosRodadas`) filtra por CLUBE, nunca por grupo.
+- Fim da temporada: `temporada_clubes.resultado` (promovido/rebaixado/permaneceu) vira selo ▲/▼ na tabela encerrada.
+- Copas (nacional e continentais) ainda NÃO existem: voltam nas Fases 2 e 3. Os componentes (`AbaCopas`, `Copa`, `Chaveamento`, `lib/copas.js`) ficam no código; a aba Copas só aparece se a temporada tiver copas.
+
 ## Origem do clube
-A origem do clube é o PAÍS (Espanha, Inglaterra, Alemanha...), nunca o nome da liga real (Premier League, La Liga...). No banco `ligas_reais.nome` já guarda o país; qualquer campo `liga`, `liga_origem`, `liga_destino` vindo das RPCs é, na prática, o país. Na UI chame de "país" ou "origem", não de "liga". Origem é só rótulo, nunca filtro (exceto onde o PH pedir: Contratações e Escolher clube). "Liga" no app significa as ligas do jogo (Liga Imperial, Meridiana, Aurora...).
+A origem do clube é o PAÍS (Espanha, Inglaterra, Alemanha...), nunca o nome da liga real (Premier League, La Liga...). No banco `ligas_reais.nome` já guarda o país; qualquer campo `liga`, `liga_origem`, `liga_destino` vindo das RPCs é, na prática, o país. Na UI chame de "país" ou "origem", não de "liga". Origem é só rótulo, nunca filtro (exceto onde o PH pedir: Contratações e Escolher clube). No app, divisão/grupo é "Série A", "Série B", "Série C · Grupo 1/2".
 
 ## Bandeiras e nacionalidade
 - Bandeiras SVG com `flag-icons` (classe `fi fi-{cod}`, CSS importado em `main.jsx`). Nunca emoji de bandeira (Windows não renderiza).
@@ -45,20 +53,20 @@ A origem do clube é o PAÍS (Espanha, Inglaterra, Alemanha...), nunca o nome da
 - Mobile primeiro. Desktop com navegação lateral, mobile com barra inferior.
 - Erros do banco vêm em português: mostre a mensagem num toast.
 - Propostas NÃO é mais aba do menu: vive em Mercado > Negociações > Em curso (chips Liga toda, Recebidas, Enviadas; SEMPRE abre em Liga toda, e Liga toda tem filtro Todas / Agentes livres / Jogadores de clubes com contador, param `tipo` na URL; agente livre = origem nula ou disputa de clube-máquina). O item Mercado (sidebar e barra mobile) mostra selo com as propostas recebidas pendentes (PendenciasContext, atualiza a cada 1 min). A rota /propostas redireciona para /mercado?aba=negociacoes&sub=em_curso&vis=recebidas. Componente: components/PropostasClube.jsx. Não existe contraproposta entre clubes.
-- Mercado > Elencos filtra por DIVISÃO do jogo (select "Todas as divisões", pelo nível; divisão com um grupo só mostra o nome da liga, D3 a D5 mostram "Nª divisão") e o select de clubes lista só os da divisão; trocar a divisão zera o clube. País só como texto.
+- Mercado > Elencos filtra por DIVISÃO do jogo (select "Todas as divisões", pelo nível; A e B mostram o nome, a C mostra "Série C") e o select de clubes lista só os da divisão; trocar a divisão zera o clube. País só como texto.
 - Disputa (`em_disputa`): em Negociações > Liga toda a proposta mostra o selo "Em disputa" e o botão "Entrar na disputa", que abre `FichaDaDisputa` (mesma ficha de proposta do Mercado). Texto: `textoAgenteLivre` em `lib/formato.js`.
 - Não remova abas existentes sem pedido explícito (Liga mantém Meu Time e Notícias).
 - Datas da liga em dd/mm/aa. Valores em ₵ com separador de milhar.
 
 ## Banco: como funciona (resumo)
-- Relógio MANUAL da liga (`liga_relogio.data_atual`), avançado pelo Admin: `admin_avancar_dias` → `_avancar_interno` (cobra salários, simula partidas, gere temporada, resolve agentes livres, contratações e trocas das máquinas).
+- Tempo da liga: `liga_tempo()` (jsonb `data_liga, horas_por_dia, congelado, proximo_dia_em`), `admin_tempo_congelar(p_congelar)`, `admin_tempo_definir(p_horas)`; o cron `rotina_liga` avança 1 dia a cada `horas_por_dia` horas reais quando NÃO está congelado (padrão: 1 h; começa congelado). Admin > Tempo (`pages/admin/Tempo.jsx`) controla isso e traz o avanço manual (`AdiantarJogos`). Avanço manual (`liga_relogio.data_atual`): `admin_avancar_dias` → `_avancar_interno` (cobra salários, simula partidas, gere temporada, resolve agentes livres, contratações e trocas das máquinas).
 - Cron `rotina-liga` a cada 5 min (tempo REAL): fecha propostas vencidas e faz as máquinas responderem (5 a 10 min).
 - Prazos de proposta entre clubes correm em tempo real (3 dias reais). Janela de decisão em dias da LIGA, SORTEADA por jogador entre 1 e 30 (parâmetros `agente_livre_janela_min/max`, coluna `transferencias.decide_em`, trigger `decide_em_agente_livre`). Vale para agente livre E para jogadores de clubes MÁQUINA (exceto multa rescisória, que é imediata). A tela NUNCA mostra o prazo sorteado, só 'há N dias' e 'em até 30 dias'. Use a coluna `em_disputa` de `negociacoes_liga` para saber se a negociação tem janela.
 - Agente livre: a proposta fica pendente (clube_origem_id nulo), as máquinas também propõem, e ao fim da janela o jogador escolhe a melhor oferta (salário vs mínimo + atratividade do clube). Salário e luvas acima do mínimo pesam na escolha; só o vencedor paga as luvas ofertadas (coluna `transferencias.luvas_oferta`).
 - Transferências entre clubes máquina e propostas humanas por jogador de máquina ficam PENDENTES (não executam na hora). Todas as ofertas pelo mesmo jogador entram na mesma decisão; ao vencer o prazo, `resolver_ofertas_maquina()` escolhe a melhor (valor + 12× salário) que atinja o preço mínimo do vendedor, as outras viram recusadas. Cada máquina compradora tem no máx. 3 ofertas pendentes. Se o mercado estiver fechado no vencimento, a decisão espera. Propostas por jogador de clube HUMANO continuam com resposta manual do dono.
 - Compra de clube: direta, `clubes_a_venda()` e `comprar_clube(p_clube)`. Preço = valor do elenco + caixa. O que sobra na carteira vira caixa do clube. Leilão de clube foi removido.
 - Rake: carteira em ₵ (`carteiras.saldo`). Rake entra como crédito pela cotação do dia (100 Rake = 1 bi ₵ na cotação base). Admin: `admin_rake_entrada`, `admin_rake_correcao`, `admin_rake_definir_cotacao`. Painel: `rake_painel()`, `rake_minha_carteira()`.
-- Copas: Copa Aberta (256 clubes, mata-mata) e Solstício/Equinócio/Alvorada (grupos + mata-mata). Chaveamento: `copa_chaveamento(p_copa)`. Artilharia: view `artilharia_copa`.
+- Copas (v1, inexistentes na v2 por enquanto; voltam nas Fases 2/3): Chaveamento: `copa_chaveamento(p_copa)`. Artilharia: view `artilharia_copa`.
 - Mercado/Negociações: `negociacoes_liga(p_grupo, p_clube, p_limite)`; contratações: `contratacoes_liga`; busca: `buscar_jogadores`, `historico_jogador`.
 - Status: `partidas.status` ∈ agendada, simulada, wo, cancelada. `transferencias.status` ∈ pendente, aceita, recusada, cancelada, expirada.
 
@@ -76,6 +84,6 @@ Cada pedido ao Claude Code deve ter: objetivo em 1 linha, RPCs/telas envolvidas,
 - Compra direta de clube (tela EscolherClube): conferir se falta algo.
 - Escudos gerados (campo `clubes.escudo_url`).
 - Ajustes da tela Contratações (data dd/mm/aa, selects curtos, desempate).
-- Fase 2 das Divisões (chips, zonas, rodadas).
+- Fase 2 (copa nacional) e Fase 3 (copas continentais) da v2; liga-futph-v2/REGRAS.md tem as regras.
 - Remover as funções `reiki_*` do banco depois do deploy do Rake.
 - PWA, só depois de existir logomarca.

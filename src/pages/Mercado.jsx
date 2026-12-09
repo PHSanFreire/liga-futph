@@ -256,7 +256,7 @@ export default function Mercado() {
   const nomeOrigem = new Map(ligas.map((l) => [l.id, l.nome]))
   const origemDe = (c) => nomeOrigem.get(c.liga_real_id)
   const divisoes = [...new Set(clubes.map((c) => c.nivel).filter(Boolean))].sort((a, b) => a - b)
-  // Divisão com um grupo só mostra o nome da liga; com vários (D3 a D5), só "Nª divisão"
+  // Divisão com um grupo só mostra o nome dele; com vários (Série C), só "Série C"
   const rotuloDivisao = (n) => {
     const grupos = [...new Set(clubes.filter((c) => c.nivel === n).map((c) => c.grupo))]
     return textoDivisao(n, grupos.length === 1 ? nomeLiga(n, grupos[0]) : '')

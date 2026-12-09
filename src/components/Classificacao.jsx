@@ -1,9 +1,8 @@
 import { BandeiraClube } from './Bandeira.jsx'
 import { Link } from 'react-router-dom'
-import CartaoPartida from './CartaoPartida.jsx'
 import { Vazio } from './Estado.jsx'
 import Resultado from './Resultado.jsx'
-import SectionTitle from '../components/ui/SectionTitle.jsx'
+import { porClassificacao, zonaDa } from '../lib/divisoes.js'
 
 const zerado = { jogos: 0, vitorias: 0, empates: 0, derrotas: 0, gols_pro: 0, gols_contra: 0, saldo_gols: 0, pontos: 0 }
 
@@ -18,9 +17,9 @@ const colunas = [
 ]
 
 const zonas = {
-  sobe: { cor: 'bg-success-500', rotulo: 'Sobe direto' },
-  playoff: { cor: 'bg-sky-500', rotulo: 'Vaga no playoff' },
-  cai: { cor: 'bg-red-500', rotulo: 'Rebaixamento' },
+  sobe: { cor: 'bg-success-500', fundo: 'bg-success-500/10', rotulo: 'Sobe direto' },
+  playoff: { cor: 'bg-sky-500', fundo: 'bg-sky-500/10', rotulo: 'Playoff (jogo único)' },
+  cai: { cor: 'bg-red-500', fundo: 'bg-red-500/10', rotulo: 'Desce' },
 }
 
 // Todos os clubes do grupo, mesmo sem jogo. O último desempate (id do clube) é o mesmo
@@ -37,24 +36,13 @@ function montarTabela(inscritos, linhas, nomes) {
       resultado,
       nome: nomes.get(clube_id)?.nome ?? '—',
     }))
-    .sort(
-      (a, b) =>
-        (a.pos ?? 0) - (b.pos ?? 0) || b.pontos - a.pontos || b.saldo_gols - a.saldo_gols || b.gols_pro - a.gols_pro || a.clube_id - b.clube_id,
-    )
+    .sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0) || porClassificacao(a, b))
 }
 
-function zonaDa(pos, total, divisao) {
-  if (pos <= divisao.sobe_direto) return 'sobe'
-  if (divisao.sobe_playoff > 0 && (pos === 2 || pos === 3)) return 'playoff'
-  if (pos > total - divisao.cai) return 'cai'
-  return null
-}
-
-export default function Classificacao({ encerrada, divisao, inscritos, linhas, partidas, nomes, meuClubeId }) {
+export default function Classificacao({ encerrada, divisao, inscritos, linhas, nomes, meuClubeId }) {
   const tabela = montarTabela(inscritos, linhas, nomes)
-  const playoff = partidas.filter((p) => p.fase === 'playoff')
   const legenda = [
-    divisao.sobe_direto > 0 && zonas.sobe,
+    divisao.nivel > 1 && divisao.sobe_direto > 0 && zonas.sobe,
     divisao.sobe_playoff > 0 && zonas.playoff,
     divisao.cai > 0 && zonas.cai,
   ].filter(Boolean)
@@ -64,7 +52,7 @@ export default function Classificacao({ encerrada, divisao, inscritos, linhas, p
   return (
     <>
       <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900 lg:overflow-visible">
-        <table className="w-full text-[11px] tabular-nums lg:text-sm">
+        <table className="w-full min-w-[22rem] text-[11px] tabular-nums lg:text-sm">
           <thead className="text-slate-500 [&_th]:bg-slate-900 lg:[&_th]:sticky lg:[&_th]:top-[var(--topo)] lg:[&_th]:z-[1]">
             <tr>
               <th className="py-2 pr-1 pl-2 text-center font-medium">Pos</th>
@@ -79,10 +67,10 @@ export default function Classificacao({ encerrada, divisao, inscritos, linhas, p
             {tabela.map((l, i) => {
               const zona = zonaDa(i + 1, tabela.length, divisao)
               return (
-                <tr key={l.clube_id} className={`border-t border-slate-800 transition-colors hover:bg-emerald-400/5 ${l.clube_id === meuClubeId ? 'bg-sky-950/70 font-semibold' : ''}`}>
+                <tr key={l.clube_id} className={`border-t border-slate-800 transition-colors hover:bg-emerald-400/5 ${l.clube_id === meuClubeId ? 'bg-sky-900/60 font-semibold text-sky-200' : zona ? zonas[zona].fundo : ''}`}>
                   <td className="relative py-2.5 pr-1 pl-2 text-center text-slate-400">
                     {zona && (
-                      <span className={`absolute inset-y-0 left-0 w-1 ${zonas[zona].cor}`}>
+                      <span className={`absolute inset-y-0 left-0 w-1.5 ${zonas[zona].cor}`}>
                         <span className="sr-only">{zonas[zona].rotulo}</span>
                       </span>
                     )}
@@ -95,6 +83,9 @@ export default function Classificacao({ encerrada, divisao, inscritos, linhas, p
                       )}
                       <BandeiraClube id={l.clube_id} />
                       <Link to={`/clubes/${l.clube_id}`} className="truncate">{l.nome}</Link>
+                      {zona === 'playoff' && (
+                        <span className="shrink-0 rounded bg-sky-500/20 px-1 text-[9px] font-bold tracking-wide text-sky-300 uppercase">Playoff</span>
+                      )}
                       {encerrada && <Resultado resultado={l.resultado} />}
                     </span>
                   </td>
@@ -121,17 +112,6 @@ export default function Classificacao({ encerrada, divisao, inscritos, linhas, p
       )}
 
       {encerrada && <p className="mt-1 text-xs text-slate-500">👑 Campeão · ▲ Promovido · ▼ Rebaixado</p>}
-
-      {playoff.length > 0 && (
-        <>
-          <SectionTitle>Playoff</SectionTitle>
-          <ul className="space-y-2">
-            {playoff.map((p) => (
-              <CartaoPartida key={p.id} partida={p} nomes={nomes} meuClubeId={meuClubeId} />
-            ))}
-          </ul>
-        </>
-      )}
     </>
   )
 }

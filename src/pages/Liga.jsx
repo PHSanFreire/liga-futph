@@ -11,6 +11,7 @@ import { SeloFora } from '../components/Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import JogosRodadas from '../components/JogosRodadas.jsx'
 import Noticias from '../components/Noticias.jsx'
+import Playoffs from '../components/Playoffs.jsx'
 import SeletorCompeticao from '../components/SeletorCompeticao.jsx'
 import SeletorTemporada from '../components/SeletorTemporada.jsx'
 import SemClube from '../components/SemClube.jsx'
@@ -112,7 +113,7 @@ export default function Liga() {
   const { usuario } = useAuth()
   // Aba, temporada e competição ficam no endereço (/liga?aba=jogos&temp=5&div=3&grupo=2 ou &copa=topo)
   const [busca, setBusca] = useSearchParams()
-  const aba = busca.get('aba') ?? 'tabela'
+  const abaUrl = busca.get('aba') ?? 'tabela'
   const setAba = (nova) =>
     setBusca(
       (atual) => {
@@ -153,6 +154,9 @@ export default function Liga() {
   const { ligas } = useNomesLigas()
   const buscarCopasDaTemporada = useCallback(async () => ({ data: temporadaId ? await buscarCopas(temporadaId) : [] }), [temporadaId])
   const copas = useConsulta(buscarCopasDaTemporada)
+  // Ainda não existem copas (voltam nas Fases 2 e 3): sem dados, a aba some
+  const semCopas = !copas.carregando && !copas.erro && (copas.dados ?? []).length === 0
+  const aba = abaUrl === 'copas' && semCopas ? 'tabela' : abaUrl
 
   // A artilharia é só das ligas: ali as copas não aparecem no seletor
   const copasNoSeletor = aba === 'tabela' || aba === 'jogos' ? (copas.dados ?? []) : []
@@ -161,6 +165,7 @@ export default function Liga() {
   const ondeEstou = minha.dados ?? (clubeAtual?.nivel ? { nivel: clubeAtual.nivel, grupo: clubeAtual.grupo } : null)
   const competicao = useCompeticao(divisoes.dados, ondeEstou, copasNoSeletor)
   const { nivel, grupo, copa } = competicao
+  const variosGrupos = (competicao.divisao?.grupos ?? 1) > 1
   const copaId = copa?.id
   // Espera saber onde o clube estava, para não buscar uma liga à toa e trocar em seguida
   const pronta = Boolean(temporadaId) && nivel !== null && !minha.carregando
@@ -176,13 +181,14 @@ export default function Liga() {
     if (!pronta || copaId) return { data: null }
     const doGrupo = (tabela, colunas) =>
       supabase.from(tabela).select(colunas).eq('temporada_id', temporadaId).eq('nivel', nivel).eq('grupo', grupo).then(exigir)
-    const [inscritos, linhas, partidas] = await Promise.all([
+    const [inscritos, linhas] = await Promise.all([
       doGrupo('temporada_clubes', 'clube_id, pos, resultado'),
       doGrupo('classificacao', '*'),
-      buscarCalendario(temporadaId, nivel, grupo),
     ])
+    // Série C: os jogos contra o outro grupo também são deste calendário (clubes do grupo como visitantes)
+    const partidas = await buscarCalendario(temporadaId, nivel, grupo, variosGrupos ? inscritos.map((i) => i.clube_id) : [])
     return { data: { inscritos, linhas, partidas } }
-  }, [pronta, copaId, temporadaId, nivel, grupo])
+  }, [pronta, copaId, temporadaId, nivel, grupo, variosGrupos])
 
   const jogos = useConsulta(buscarCompeticao)
 
@@ -251,7 +257,7 @@ export default function Liga() {
 
   const naCompeticao = aba === 'tabela' || aba === 'jogos' || naArtilharia
   const ativa = temporadas.find((t) => t.ativa)
-  const nomeNoTopo = naCompeticao || aba === 'copas' ? temporada?.nome : ativa?.nome
+  const nomeNoTopo = naCompeticao || aba === 'copas' || aba === 'playoffs' ? temporada?.nome : ativa?.nome
 
   function conteudoCopa() {
     if (daCopa.erro) return <Erro erro={daCopa.erro} aoTentar={recarregar} />
@@ -308,8 +314,9 @@ export default function Liga() {
         opcoes={[
           ['tabela', 'Tabela'],
           ['jogos', 'Jogos'],
+          ['playoffs', 'Playoffs'],
           ['artilharia', 'Artilharia'],
-          ['copas', 'Copas'],
+          ...(semCopas ? [] : [['copas', 'Copas']]),
           ['desfalques', 'Desfalques'],
           ['campeoes', 'Campeões'],
           ['time', 'Meu time'],
@@ -326,6 +333,19 @@ export default function Liga() {
           {conteudoCompeticao()}
         </>
       )}
+      {aba === 'playoffs' && temporada && (
+        <>
+          <SeletorTemporada temporadas={temporadas} temporada={temporada} aoEscolher={escolherTemporada} />
+          {divisoes.erro ? (
+            <Erro erro={divisoes.erro} aoTentar={recarregar} />
+          ) : divisoes.carregando || !divisoes.dados ? (
+            <Carregando />
+          ) : (
+            <Playoffs temporada={temporada} divisoes={divisoes.dados} nomes={porId} meuClubeId={meuClube?.id} versao={base.dados} />
+          )}
+        </>
+      )}
+      {aba === 'playoffs' && !temporada && <Vazio>Nenhuma temporada cadastrada.</Vazio>}
       {aba === 'copas' && temporada && (
         <AbaCopas
           temporadas={temporadas}

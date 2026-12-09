@@ -71,15 +71,36 @@ export async function buscarProximos(clubeId, hoje) {
   )
 }
 
-// Calendário de um grupo (divisão + grupo) numa temporada, incluindo o playoff dele
-export function buscarCalendario(temporadaId, nivel, grupo) {
-  return buscarEmBlocos(() =>
-    supabase
+// Calendário de um grupo (divisão + grupo) numa temporada, incluindo o playoff dele.
+// Na Série C, o jogo contra o outro grupo tem o grupo do MANDANTE: quando o clube do grupo
+// é o visitante, a partida vem com o outro grupo. Por isso, além dos jogos com o grupo
+// pedido, entram os jogos do mesmo nível em que um clube do grupo (clubeIds) é visitante.
+export async function buscarCalendario(temporadaId, nivel, grupo, clubeIds = []) {
+  const base = () =>
+    supabase.from('partidas').select(colunasDoCartao).eq('temporada_id', temporadaId).eq('nivel', nivel)
+  const [doGrupo, deFora] = await Promise.all([
+    buscarEmBlocos(() => base().eq('grupo', grupo).order('agendada_para').order('id')),
+    clubeIds.length
+      ? buscarEmBlocos(() => base().neq('grupo', grupo).in('visitante_id', clubeIds).order('agendada_para').order('id'))
+      : [],
+  ])
+  if (deFora.length === 0) return doGrupo
+  // Mesma ordem do banco: data e depois id
+  return [...doGrupo, ...deFora].sort(
+    (a, b) => (a.agendada_para ?? 'z').localeCompare(b.agendada_para ?? 'z') || a.id - b.id,
+  )
+}
+
+// Todos os jogos de playoff de uma temporada (poucos: cabem numa consulta só)
+export async function buscarPlayoffs(temporadaId) {
+  return exigir(
+    await supabase
       .from('partidas')
-      .select(colunasDoCartao)
+      .select(`${colunasDoCartao}, nivel`)
       .eq('temporada_id', temporadaId)
-      .eq('nivel', nivel)
-      .eq('grupo', grupo)
+      .eq('fase', 'playoff')
+      .order('nivel')
+      .order('grupo')
       .order('agendada_para')
       .order('id'),
   )
