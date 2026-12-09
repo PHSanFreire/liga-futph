@@ -11,7 +11,7 @@ import { useToast } from '../contexts/toast.js'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import { useDicaIos, useInstalar } from '../hooks/useInstalar.js'
 import { data } from '../lib/formato.js'
-import { estaNaRota, itensVisiveis } from '../lib/navegacao.js'
+import { estaNaRota, itensVisiveis, ordemDaBarra } from '../lib/navegacao.js'
 
 function Logo({ className = '' }) {
   return (
@@ -101,7 +101,7 @@ function Sidebar({ itens }) {
 function BarraInferior({ itens }) {
   const [aberta, setAberta] = useState(false)
   const { pathname } = useLocation()
-  const principais = itens.filter((i) => i.principal)
+  const principais = ordemDaBarra(itens.filter((i) => i.principal))
   const extras = itens.filter((i) => !i.principal)
   const dentroDoMais = extras.some((i) => estaNaRota(i, pathname))
 

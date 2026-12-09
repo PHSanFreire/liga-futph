@@ -1,0 +1,176 @@
+import { useCallback, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { BandeiraClube } from '../components/Bandeira.jsx'
+import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
+import GolsDaPartida from '../components/GolsDaPartida.jsx'
+import SectionTitle from '../components/ui/SectionTitle.jsx'
+import { useAuth } from '../contexts/auth.js'
+import { buscarClubes, exigir } from '../lib/dados.js'
+import { data, moeda } from '../lib/formato.js'
+import { supabase } from '../lib/supabase.js'
+import { useConsulta } from '../lib/useConsulta.js'
+
+const LIMITE = 200
+
+// Selos de status das propostas (transferência e empréstimo)
+const selos = {
+  pendente: ['Pendente', 'bg-slate-800 text-slate-300'],
+  aceita: ['Contratação concluída', 'bg-success-950 text-success-300'],
+  recusada: ['Recusada', 'bg-red-950 text-red-300'],
+  cancelada: ['Cancelada', 'bg-slate-800 text-slate-500'],
+}
+const seloDe = (status, emprestimo) => {
+  const [texto, cor] = selos[status] ?? [status ? status[0].toUpperCase() + status.slice(1) : '—', 'bg-slate-800 text-slate-500']
+  return [status === 'aceita' && emprestimo ? 'Empréstimo concluído' : texto, cor]
+}
+
+const origens = { maquina: 'Clube-máquina', humano: 'Dono humano' }
+
+function Clube({ id, nomes }) {
+  return (
+    <span className="inline-flex items-center gap-1 font-medium">
+      <BandeiraClube id={id} />
+      <Link to={`/clubes/${id}`} className="hover:underline">{nomes.get(id)?.nome ?? '—'}</Link>
+    </span>
+  )
+}
+
+function Jogador({ item }) {
+  return item.jogador_id ? (
+    <Link to={`/jogadores?jogador=${item.jogador_id}`} className="font-medium text-slate-100 hover:underline">{item.jogador_nome ?? '—'}</Link>
+  ) : (
+    <span className="font-medium text-slate-100">{item.jogador_nome ?? '—'}</span>
+  )
+}
+
+const caixa = (meu) => `rounded-xl border ${meu ? 'border-sky-700 bg-sky-950/60' : 'border-slate-800 bg-slate-900'}`
+
+// Partida: toque abre os gols e assistências (mesmo componente do calendário)
+function CartaoPartidaNoticia({ item, nomes, meuClubeId }) {
+  const [aberto, setAberto] = useState(false)
+  const meu = Boolean(meuClubeId) && (item.clube_a_id === meuClubeId || item.clube_b_id === meuClubeId)
+  const nome = (id) => nomes.get(id)?.nome ?? '—'
+  const partida = {
+    id: item.partida_id,
+    mandante_id: item.clube_a_id,
+    visitante_id: item.clube_b_id,
+    gols_mandante: item.gols_a,
+    gols_visitante: item.gols_b,
+  }
+  return (
+    <li className={caixa(meu)}>
+      <button type="button" onClick={() => setAberto((a) => !a)} aria-expanded={aberto} className="block w-full p-3">
+        {item.detalhe && <span className="mb-1 block text-center text-[11px] font-semibold text-amber-300">{item.detalhe}</span>}
+        <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-sm">
+          <span className="flex items-center justify-end gap-1 truncate font-medium">
+            <span className="truncate">{nome(item.clube_a_id)}</span>
+            <BandeiraClube id={item.clube_a_id} />
+          </span>
+          <span className="min-w-12 text-center font-bold tabular-nums">{item.gols_a ?? '–'} x {item.gols_b ?? '–'}</span>
+          <span className="flex items-center gap-1 truncate font-medium">
+            <BandeiraClube id={item.clube_b_id} />
+            <span className="truncate">{nome(item.clube_b_id)}</span>
+          </span>
+        </span>
+        <span aria-hidden="true" className="mt-1 block text-center text-xs text-slate-500">{aberto ? '▲' : '▼'}</span>
+      </button>
+      {aberto && (
+        <div className="border-t border-slate-800 p-3">
+          <GolsDaPartida partida={partida} />
+        </div>
+      )}
+    </li>
+  )
+}
+
+// Transferência e empréstimo: clube_a compra/toma emprestado, clube_b vende/empresta
+function CartaoProposta({ item, nomes, meuClubeId }) {
+  const emprestimo = item.item_tipo === 'emprestimo'
+  const meu = Boolean(meuClubeId) && (item.clube_a_id === meuClubeId || item.clube_b_id === meuClubeId)
+  const [textoSelo, corSelo] = seloDe(item.status, emprestimo)
+  return (
+    <li className={`${caixa(meu)} p-3`}>
+      <p className="text-sm break-words text-slate-300">
+        <Clube id={item.clube_a_id} nomes={nomes} /> {emprestimo ? 'pediu emprestado' : 'fez proposta por'} <Jogador item={item} />{' '}
+        {item.clube_b_id ? (
+          <>
+            (<Clube id={item.clube_b_id} nomes={nomes} />)
+          </>
+        ) : (
+          '(agente livre)'
+        )}
+        {item.valor !== null && item.valor !== undefined && (
+          <>
+            {' '}— <span className="font-semibold text-slate-100 tabular-nums">{emprestimo ? `taxa ${moeda(item.valor)}` : moeda(item.valor)}</span>
+          </>
+        )}
+      </p>
+      {item.detalhe && <p className="mt-1 text-xs break-words text-slate-500">{item.detalhe}</p>}
+      <p className="mt-2 flex flex-wrap items-center gap-2">
+        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${corSelo}`}>{textoSelo}</span>
+        {origens[item.origem] && <span className="text-[11px] text-slate-500">{origens[item.origem]}</span>}
+      </p>
+    </li>
+  )
+}
+
+function CartaoTexto({ item }) {
+  return (
+    <li className={`${caixa(false)} flex gap-3 p-3`}>
+      <span aria-hidden="true" className="text-xl">📰</span>
+      <p className="min-w-0 text-sm break-words">{item.detalhe ?? item.origem}</p>
+    </li>
+  )
+}
+
+function Cartao({ item, nomes, meuClubeId }) {
+  if (item.item_tipo === 'partida') return <CartaoPartidaNoticia item={item} nomes={nomes} meuClubeId={meuClubeId} />
+  if (item.item_tipo === 'transferencia' || item.item_tipo === 'emprestimo') return <CartaoProposta item={item} nomes={nomes} meuClubeId={meuClubeId} />
+  return <CartaoTexto item={item} />
+}
+
+// Já vem em ordem (dia desc, quando desc): só agrupa dias vizinhos
+function porDia(itens) {
+  const dias = []
+  for (const item of itens) {
+    const ultimo = dias.at(-1)
+    if (ultimo && ultimo.dia === item.dia) ultimo.itens.push(item)
+    else dias.push({ dia: item.dia, itens: [item] })
+  }
+  return dias
+}
+
+export default function Noticias() {
+  const { usuario } = useAuth()
+  // Recarrega sozinha quando o dia da liga muda (useConsulta escuta o Realtime)
+  const usuarioId = usuario.id
+  const buscar = useCallback(async () => {
+    const [feed, clubes] = await Promise.all([supabase.rpc('feed_noticias', { p_limite: LIMITE }).then(exigir), buscarClubes(usuarioId)])
+    return { data: { feed, nomes: clubes.porId, meuClubeId: clubes.meuClube?.id } }
+  }, [usuarioId])
+  const { dados, erro, carregando, recarregar } = useConsulta(buscar)
+
+  return (
+    <section>
+      <h2 className="mb-3 text-xl font-semibold">Notícias</h2>
+      {carregando ? (
+        <Carregando />
+      ) : erro || !dados ? (
+        <Erro erro={erro} aoTentar={recarregar} />
+      ) : dados.feed.length === 0 ? (
+        <Vazio>Nenhuma notícia ainda.</Vazio>
+      ) : (
+        porDia(dados.feed).map(({ dia, itens }) => (
+          <div key={dia}>
+            <SectionTitle className="mt-4 mb-2">{data(dia)}</SectionTitle>
+            <ul className="space-y-2">
+              {itens.map((item, i) => (
+                <Cartao key={`${item.item_tipo}-${item.ref_id ?? item.partida_id}-${i}`} item={item} nomes={dados.nomes} meuClubeId={dados.meuClubeId} />
+              ))}
+            </ul>
+          </div>
+        ))
+      )}
+    </section>
+  )
+}

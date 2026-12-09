@@ -28,7 +28,7 @@ export default function Login() {
   const cadastro = modo === 'cadastrar'
 
   if (carregando) return <Carregando />
-  if (usuario) return <Navigate to={local.state?.de ?? '/clubes'} replace />
+  if (usuario) return <Navigate to={local.state?.de ?? '/'} replace />
 
   async function aoEnviar(evento) {
     evento.preventDefault()

@@ -10,6 +10,7 @@ import EscolherClube from './pages/EscolherClube.jsx'
 import Liga from './pages/Liga.jsx'
 import Login from './pages/Login.jsx'
 import Mercado from './pages/Mercado.jsx'
+import Noticias from './pages/Noticias.jsx'
 import MeuClube from './pages/MeuClube.jsx'
 
 export default function App() {
@@ -18,7 +19,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route element={<RotaProtegida />}>
         <Route element={<Layout />}>
-          <Route path="/" element={<Navigate to="/clubes" replace />} />
+          <Route path="/" element={<Noticias />} />
           <Route path="/meu-clube" element={<MeuClube />} />
           <Route path="/clubes" element={<Clubes />} />
           <Route path="/clubes/:id" element={<Clube />} />
