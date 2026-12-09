@@ -44,6 +44,17 @@ const seloDe = (status, emprestimo) => {
   return [status === 'aceita' && emprestimo ? 'Empréstimo concluído' : texto, cor]
 }
 
+// Etiqueta por competição (sem verde, vermelho nem cinza, que são dos selos de status)
+const competicoes = {
+  'Série A': 'bg-yellow-400/15 text-yellow-300',
+  'Série B': 'bg-cyan-400/15 text-cyan-300',
+  'Série C': 'bg-violet-400/15 text-violet-300',
+  'Copa Nacional': 'bg-orange-400/15 text-orange-300',
+  'Liga dos Campeões': 'bg-blue-400/15 text-blue-300',
+  'Liga Continental': 'bg-pink-400/15 text-pink-300',
+}
+const corNeutraDaCompeticao = 'bg-slate-700/40 text-slate-300'
+
 const origens = { maquina: 'Clube-máquina', humano: 'Dono humano' }
 
 function Clube({ id, nomes }) {
@@ -80,7 +91,14 @@ function CartaoPartidaNoticia({ item, nomes, meuClubeId }) {
   return (
     <li className={caixa(meu)}>
       <button type="button" onClick={() => setAberto((a) => !a)} aria-expanded={aberto} className="block w-full p-3">
-        {item.detalhe && <span className="mb-1 block text-center text-[11px] font-semibold text-amber-300">{item.detalhe}</span>}
+        {(item.competicao || item.detalhe) && (
+          <span className="mb-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[11px]">
+            {item.competicao && (
+              <span className={`rounded-full px-2 py-0.5 font-semibold ${competicoes[item.competicao] ?? corNeutraDaCompeticao}`}>{item.competicao}</span>
+            )}
+            {item.detalhe && <span className="text-slate-400">{item.detalhe}</span>}
+          </span>
+        )}
         <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-sm">
           <span className="flex items-center justify-end gap-1 truncate font-medium">
             <span className="truncate">{nome(item.clube_a_id)}</span>
