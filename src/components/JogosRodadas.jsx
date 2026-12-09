@@ -6,23 +6,32 @@ import Tabs from './ui/Tabs.jsx'
 
 const PLAYOFF = 'playoff'
 
-// O playoff vira uma "rodada" própria, depois de todas as outras
-const chaveDa = (p) => (p.fase === PLAYOFF ? PLAYOFF : String(p.rodada))
+// O playoff vira uma "rodada" própria, depois de todas as outras; cada etapa de copa também
+const chaveDa = (p) => (p.copa_id ? `copa-${p.copa_id}-${p.etapa}` : p.fase === PLAYOFF ? PLAYOFF : String(p.rodada))
+const rotuloDaRodada = (chave, partidas) => {
+  if (chave === PLAYOFF) return 'Playoff'
+  if (!chave.startsWith('copa-')) return `Rodada ${chave}`
+  // "Copa Nacional · Oitavas" (sem Ida/Volta: a etapa reúne as duas)
+  return partidas.find((p) => chaveDa(p) === chave)?.rotulo?.replace(/ · (Ida|Volta)$/, '') ?? 'Copa'
+}
+const ehCopa = (p) => Boolean(p.copa_id)
 
 const doClube = (p, clubeId) => p.mandante_id === clubeId || p.visitante_id === clubeId
 
-export default function JogosRodadas({ partidas: todas, nomes, meuClubeId, escolhida, aoEscolher }) {
+export default function JogosRodadas({ partidas: daLiga, partidasDeCopa = [], nomes, meuClubeId, escolhida, aoEscolher }) {
   const { hoje } = useLiga()
   const [soMeus, setSoMeus] = useState(false)
   // "Meus jogos" filtra pelo CLUBE (mandante ou visitante), nunca pelo grupo: na Série C o clube
   // joga contra o outro grupo
-  const temMeus = Boolean(meuClubeId) && todas.some((p) => doClube(p, meuClubeId))
-  const partidas = soMeus && temMeus ? todas.filter((p) => doClube(p, meuClubeId)) : todas
+  const temMeus = Boolean(meuClubeId) && (daLiga.some((p) => doClube(p, meuClubeId)) || partidasDeCopa.length > 0)
+  // Os jogos de copa do clube só entram em "Meus jogos"
+  const todas = daLiga
+  const partidas = soMeus && temMeus ? [...daLiga.filter((p) => doClube(p, meuClubeId)), ...partidasDeCopa] : todas
   if (todas.length === 0) return <Vazio>Nenhuma partida nesta competição.</Vazio>
 
   // A lista chega em ordem de data; a ordenação por rodada mantém isso dentro de cada uma
   const ordenadas = [...partidas].sort(
-    (a, b) => (a.fase === PLAYOFF) - (b.fase === PLAYOFF) || a.rodada - b.rodada,
+    (a, b) => ehCopa(a) - ehCopa(b) || (a.fase === PLAYOFF) - (b.fase === PLAYOFF) || a.rodada - b.rodada,
   )
   const rodadas = [...new Set(ordenadas.map(chaveDa))]
   // Abre na rodada do próximo jogo a partir da data da liga
@@ -54,7 +63,7 @@ export default function JogosRodadas({ partidas: todas, nomes, meuClubeId, escol
           className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-center text-base"
         >
           {rodadas.map((r) => (
-            <option key={r} value={r}>{r === PLAYOFF ? 'Playoff' : `Rodada ${r}`}</option>
+            <option key={r} value={r}>{rotuloDaRodada(r, ordenadas)}</option>
           ))}
         </select>
         <button type="button" aria-label="Próxima rodada" disabled={indice >= rodadas.length - 1} onClick={() => aoEscolher(rodadas[indice + 1])} className={seta}>›</button>

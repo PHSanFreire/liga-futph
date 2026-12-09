@@ -3,10 +3,10 @@ import { exigir } from './dados.js'
 import { buscarEmBlocos, colunasDoCartao, jogada } from './partidas.js'
 import { supabase } from './supabase.js'
 
-const ORDEM = ['aberta', 'topo', 'meio', 'base']
+const ORDEM = ['nacional', 'aberta', 'topo', 'meio', 'base']
 const ordenar = (copas) => [...copas].sort((a, b) => ORDEM.indexOf(a.codigo) - ORDEM.indexOf(b.codigo))
 
-const colunasDaCopa = 'id, temporada_id, codigo, nome, etapa_atual, etapas, qual_por_grupo, finalizada, campeao_id, vice_id'
+const colunasDaCopa = 'id, temporada_id, codigo, nome, etapa_atual, etapas, pernas, qual_por_grupo, finalizada, campeao_id, vice_id'
 
 const rotulos = {
   grupos: 'Fase de grupos',
@@ -22,6 +22,10 @@ const rotulos = {
 }
 
 export const rotuloEtapa = (etapa) => rotulos[etapa] ?? etapa
+
+// A Copa Nacional (v2) usa nomes próprios para as etapas
+const rotulosNacional = { previa: 'Prévia', r64: '64 avos', r32: '32 avos', r16: 'Oitavas', qf: 'Quartas', sf: 'Semi', final: 'Final' }
+export const rotuloEtapaDaCopa = (codigo, etapa) => (codigo === 'nacional' ? rotulosNacional[etapa] : null) ?? rotuloEtapa(etapa)
 
 export async function buscarCopas(temporadaId) {
   return ordenar(exigir(await supabase.from('copas').select(colunasDaCopa).eq('temporada_id', temporadaId)))
@@ -73,6 +77,15 @@ function vencedor(p) {
   return p.vencedor_penaltis_id ?? p.mandante_id
 }
 
+// Quem passou de um confronto (1 ou 2 jogos do mesmo clube contra o mesmo adversário)
+function vencedorDoConfronto(daEtapa, clubeId) {
+  if (daEtapa.length === 1) return vencedor(daEtapa[0])
+  const saldo = daEtapa.reduce((s, p) => s + (p.mandante_id === clubeId ? 1 : -1) * (p.gols_mandante - p.gols_visitante), 0)
+  if (saldo !== 0) return saldo > 0 ? clubeId : null
+  const penaltis = daEtapa.map((p) => p.vencedor_penaltis_id).filter(Boolean).at(-1)
+  return penaltis ?? clubeId
+}
+
 // jogos: só os do clube nesta copa, em ordem de data. posGrupo: posição na fase de grupos
 function situacao(copa, clubeId, jogos, posGrupo) {
   if (copa.finalizada && copa.campeao_id === clubeId) return 'Campeão'
@@ -80,9 +93,11 @@ function situacao(copa, clubeId, jogos, posGrupo) {
 
   const ultimo = jogos.filter((p) => p.etapa !== 'grupos').at(-1)
   if (ultimo) {
-    const etapa = rotuloEtapa(ultimo.etapa)
-    if (ultimo.status === 'agendada') return `Disputa: ${etapa}`
-    return vencedor(ultimo) === clubeId ? `Classificado (${etapa})` : `Eliminado: ${etapa}`
+    const etapa = rotuloEtapaDaCopa(copa.codigo, ultimo.etapa)
+    // Ida e volta: o confronto é decidido pelo agregado, não só pelo último jogo
+    const daEtapa = jogos.filter((p) => p.etapa === ultimo.etapa)
+    if (daEtapa.some((p) => p.status === 'agendada')) return `Disputa: ${etapa}`
+    return vencedorDoConfronto(daEtapa, clubeId) === clubeId ? `Classificado (${etapa})` : `Eliminado: ${etapa}`
   }
   if (posGrupo) {
     if (copa.etapa_atual === 'grupos') return `Fase de grupos · ${posGrupo}º do grupo`
@@ -150,9 +165,33 @@ export async function buscarCopasDoClube(clubeId) {
 export async function comRotuloDeCopa(partidas) {
   const ids = [...new Set(partidas.map((p) => p.copa_id).filter(Boolean))]
   if (ids.length === 0) return partidas
-  const copas = exigir(await supabase.from('copas').select('id, nome').in('id', ids))
-  const nomes = new Map(copas.map((c) => [c.id, c.nome]))
-  return partidas.map((p) => (p.copa_id ? { ...p, rotulo: `${nomes.get(p.copa_id) ?? 'Copa'} · ${rotuloEtapa(p.etapa)}` } : p))
+  const copas = exigir(await supabase.from('copas').select('id, codigo, nome, etapas, pernas').in('id', ids))
+  const porId = new Map(copas.map((c) => [c.id, c]))
+  // "Copa Nacional · Oitavas · Ida": Ida/Volta só nas etapas de ida e volta
+  const perna = (copa, p) => {
+    const duplo = copa?.pernas?.[copa.etapas?.indexOf(p.etapa)] === 2
+    return duplo && p.perna ? ` · ${p.perna === 1 ? 'Ida' : 'Volta'}` : ''
+  }
+  return partidas.map((p) => {
+    if (!p.copa_id) return p
+    const copa = porId.get(p.copa_id)
+    return { ...p, rotulo: `${copa?.nome ?? 'Copa'} · ${rotuloEtapaDaCopa(copa?.codigo, p.etapa)}${perna(copa, p)}` }
+  })
+}
+
+// Todos os jogos de copa de um clube na temporada (para "Meus jogos"), já com o rótulo
+export async function buscarJogosDeCopaDoClube(temporadaId, clubeId) {
+  const partidas = await buscarEmBlocos(() =>
+    supabase
+      .from('partidas')
+      .select(colunasDoCartao)
+      .eq('temporada_id', temporadaId)
+      .not('copa_id', 'is', null)
+      .or(`mandante_id.eq.${clubeId},visitante_id.eq.${clubeId}`)
+      .order('agendada_para')
+      .order('id'),
+  )
+  return comRotuloDeCopa(partidas)
 }
 
 const colunasArtilhariaCopa = 'jogador_id, jogador, posicao, clube_id, clube, gols, assistencias'

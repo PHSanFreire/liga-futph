@@ -21,7 +21,7 @@ export default function CompeticoesClube({ consulta, liga, destinoLiga }) {
         )}
         {dados.atuais.map((c) => (
           <li key={c.id}>
-            <Link to={`/liga?copa=${c.codigo}`} className="block p-3 active:bg-slate-800">
+            <Link to={`/liga?aba=copas&copa=${c.codigo}`} className="block p-3 active:bg-slate-800">
               <span className="block text-sm font-medium">{c.nome}</span>
               <span className="block text-xs text-emerald-400">{c.situacao}</span>
               {c.jogos > 0 && (

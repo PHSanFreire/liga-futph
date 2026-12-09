@@ -4,6 +4,7 @@ import { buscarCopa, buscarCopas } from '../lib/copas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { ArtilhariaCopa, Grupos } from './Copa.jsx'
 import Chaveamento from './Chaveamento.jsx'
+import ChaveamentoCopa from './ChaveamentoCopa.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import SeletorTemporada from './SeletorTemporada.jsx'
 import Tabs from './ui/Tabs.jsx'
@@ -45,7 +46,9 @@ export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, n
 
   // Copa da URL; sem ela, a primeira em andamento (ou a primeira da lista)
   const copa = copas.find((c) => c.codigo === busca.get('copa')) ?? copas.find((c) => !c.finalizada) ?? copas[0]
-  const temGrupos = copa && copa.codigo !== 'aberta'
+  // Só as copas com fase de grupos mostram a aba Grupos (a Copa Nacional é mata-mata puro)
+  const temGrupos = Boolean(copa?.etapas?.includes('grupos'))
+  const nacional = copa?.codigo === 'nacional'
   const subPadrao = temGrupos && copa.etapa_atual === 'grupos' ? 'grupos' : 'mata'
   const pedida = busca.get('sub')
   const sub = pedida === 'artilharia' || pedida === 'mata' || (pedida === 'grupos' && temGrupos) ? pedida : subPadrao
@@ -64,12 +67,22 @@ export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, n
             className="mb-2"
           />
           <Tabs
-            opcoes={[...(temGrupos ? [['grupos', 'Grupos']] : []), ['mata', 'Mata-mata'], ['artilharia', 'Artilharia']]}
+            opcoes={[...(temGrupos ? [['grupos', 'Grupos']] : []), ['mata', nacional ? 'Confrontos' : 'Mata-mata'], ['artilharia', 'Artilharia']]}
             ativa={sub}
             aoMudar={(nova) => mudarParams({ sub: nova })}
           />
           {sub === 'grupos' && <GruposDaCopa key={copa.id} temporadaId={temporadaId} copa={copa} nomes={nomes} meuClubeId={meuClubeId} />}
-          {sub === 'mata' && (
+          {sub === 'mata' && nacional && (
+            <ChaveamentoCopa
+              key={copa.id}
+              copa={copa}
+              meuClubeId={meuClubeId}
+              fase={busca.get('fase')}
+              aoEscolherFase={(fase) => mudarParams({ fase })}
+              versao={versao}
+            />
+          )}
+          {sub === 'mata' && !nacional && (
             <Chaveamento
               key={copa.id}
               copaId={copa.id}

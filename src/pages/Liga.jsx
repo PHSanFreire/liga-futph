@@ -21,7 +21,7 @@ import { useCompeticao } from '../hooks/useCompeticao.js'
 import { useNomesLigas } from '../hooks/useNomesLigas.js'
 import { useTemporada } from '../hooks/useTemporada.js'
 import { limparCache } from '../lib/cache.js'
-import { buscarCopa, buscarCopas } from '../lib/copas.js'
+import { buscarCopa, buscarCopas, buscarJogosDeCopaDoClube } from '../lib/copas.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
 import { buscarDisponibilidade } from '../lib/disponibilidade.js'
 import { buscarArtilharia } from '../lib/gols.js'
@@ -158,8 +158,8 @@ export default function Liga() {
   const semCopas = !copas.carregando && !copas.erro && (copas.dados ?? []).length === 0
   const aba = abaUrl === 'copas' && semCopas ? 'tabela' : abaUrl
 
-  // A artilharia é só das ligas: ali as copas não aparecem no seletor
-  const copasNoSeletor = aba === 'tabela' || aba === 'jogos' ? (copas.dados ?? []) : []
+  // Tabela, Jogos e Artilharia são só das ligas; as copas ficam na aba Copas
+  const copasNoSeletor = []
   // Onde o clube está: a temporada escolhida manda; sem ela, vale a divisão atual do clube
   const clubeAtual = base.dados?.meuClube
   const ondeEstou = minha.dados ?? (clubeAtual?.nivel ? { nivel: clubeAtual.nivel, grupo: clubeAtual.grupo } : null)
@@ -192,6 +192,13 @@ export default function Liga() {
 
   const jogos = useConsulta(buscarCompeticao)
 
+  // Jogos de copa do clube do usuário, para "Meus jogos" (a liga filtra por nível, que a copa não tem)
+  const buscarCopaDoClube = useCallback(
+    async () => ({ data: temporadaId && meuClubeId && aba === 'jogos' ? await buscarJogosDeCopaDoClube(temporadaId, meuClubeId) : [] }),
+    [temporadaId, meuClubeId, aba],
+  )
+  const jogosDeCopa = useConsulta(buscarCopaDoClube)
+
   const [ordem, setOrdem] = useState('gols')
   const naArtilharia = aba === 'artilharia'
   const buscarGoleadores = useCallback(async () => {
@@ -204,6 +211,7 @@ export default function Liga() {
   const { recarregar: recarregarDivisoes } = divisoes
   const { recarregar: recarregarMinha } = minha
   const { recarregar: recarregarJogos } = jogos
+  const { recarregar: recarregarJogosDeCopa } = jogosDeCopa
   const { recarregar: recarregarGoleadores } = goleadores
   const { recarregar: recarregarCopas } = copas
   const { recarregar: recarregarDaCopa } = daCopa
@@ -212,10 +220,11 @@ export default function Liga() {
     recarregarDivisoes()
     recarregarMinha()
     recarregarJogos()
+    recarregarJogosDeCopa()
     recarregarGoleadores()
     recarregarCopas()
     recarregarDaCopa()
-  }, [recarregarBase, recarregarDivisoes, recarregarMinha, recarregarJogos, recarregarGoleadores, recarregarCopas, recarregarDaCopa])
+  }, [recarregarBase, recarregarDivisoes, recarregarMinha, recarregarJogos, recarregarJogosDeCopa, recarregarGoleadores, recarregarCopas, recarregarDaCopa])
   const atualizando =
     base.atualizando ||
     divisoes.atualizando ||
@@ -288,6 +297,7 @@ export default function Liga() {
         ) : (
           <JogosRodadas
             partidas={jogos.dados.partidas}
+            partidasDeCopa={jogosDeCopa.dados ?? []}
             nomes={porId}
             meuClubeId={meuClube?.id}
             escolhida={escolha.competicao === chave ? escolha.rodada : null}

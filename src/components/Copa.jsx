@@ -164,7 +164,7 @@ function MataMata({ copa, partidas, nomes, meuClubeId }) {
 }
 
 export default function Copa({ copa, linhas, partidas, nomes, meuClubeId }) {
-  const temGrupos = copa.codigo !== 'aberta'
+  const temGrupos = Boolean(copa.etapas?.includes('grupos'))
   const [aba, setAba] = useState(temGrupos && copa.etapa_atual === 'grupos' ? 'grupos' : 'mata')
   const nome = (id) => nomes.get(id)?.nome ?? '—'
 

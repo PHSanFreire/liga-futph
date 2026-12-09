@@ -1,0 +1,150 @@
+import { Trophy } from 'lucide-react'
+import { useCallback, useMemo } from 'react'
+import { Link } from 'react-router-dom'
+import { rotuloEtapaDaCopa } from '../lib/copas.js'
+import { exigir } from '../lib/dados.js'
+import { dataCurta } from '../lib/formato.js'
+import { buscarEmBlocos, dataHoraJogo, jogada } from '../lib/partidas.js'
+import { supabase } from '../lib/supabase.js'
+import { useConsulta } from '../lib/useConsulta.js'
+import { Carregando, Erro, Vazio } from './Estado.jsx'
+import Card from './ui/Card.jsx'
+import Tabs from './ui/Tabs.jsx'
+
+const colunasDasPartidas = 'id, etapa, perna, mandante_id, visitante_id, gols_mandante, gols_visitante, status, agendada_para, data_jogo'
+
+// Confrontos do RPC copa_chaveamento (1 linha por confronto, já com o agregado) mais as
+// partidas da copa, de onde vêm as pernas e a hora de cada jogo.
+async function buscarDaCopa(copaId) {
+  const [chave, partidas] = await Promise.all([
+    supabase.rpc('copa_chaveamento', { p_copa: copaId }).then(exigir),
+    buscarEmBlocos(() => supabase.from('partidas').select(colunasDasPartidas).eq('copa_id', copaId).order('agendada_para').order('id')),
+  ])
+  return { chave, partidas }
+}
+
+// Duas pernas do mesmo confronto: mesma etapa e mesmo par de clubes, em qualquer mando
+const doConfronto = (p, j) =>
+  p.etapa === j.etapa &&
+  ((p.mandante_id === j.mandante_id && p.visitante_id === j.visitante_id) || (p.mandante_id === j.visitante_id && p.visitante_id === j.mandante_id))
+
+function Lado({ id, nome, gols, venceu, perdeu, meu, mostrarGols, penaltis }) {
+  return (
+    <p className={`flex items-center justify-between gap-2 px-3 py-2 text-sm ${venceu ? 'font-bold text-success-400' : perdeu ? 'text-slate-500' : 'text-slate-200'} ${meu ? 'bg-sky-400/10' : ''}`}>
+      <Link to={`/clubes/${id}`} className="min-w-0 truncate">{nome}</Link>
+      <span className="flex shrink-0 items-center gap-2">
+        {venceu && penaltis && <span className="rounded bg-amber-950 px-1.5 text-[10px] font-semibold text-amber-300">(pen.)</span>}
+        {mostrarGols && <span className="font-display text-base tabular-nums">{gols ?? '–'}</span>}
+      </span>
+    </p>
+  )
+}
+
+const situacoes = { cancelada: 'Cancelado', wo: 'W.O.' }
+
+// Rodapé de um jogo: "agendada · sáb 15/08 · 18:00" ou só a data do jogo realizado
+// agendada_para tem a hora; data_jogo é só a data (dd/mm/aa), sem passar por fuso
+const quandoJoga = (p) => (p.agendada_para ? dataHoraJogo(p.agendada_para) : dataCurta(p.data_jogo))
+
+function textoDoJogo(p) {
+  if (!p) return null
+  const quando = quandoJoga(p)
+  if (p.status === 'agendada') return `Agendada · ${quando}`
+  return situacoes[p.status] ? `${situacoes[p.status]} · ${quando}` : quando
+}
+
+function CartaoConfronto({ jogo: j, partidas, meuClubeId }) {
+  const pernas = j.duplo ? partidas.filter((p) => doConfronto(p, j)).sort((a, b) => (a.perna ?? 0) - (b.perna ?? 0)) : []
+  const unica = j.duplo ? null : partidas.find((p) => p.id === j.id)
+  const decidido = j.vencedor_id !== null
+  // O agregado só é definitivo quando todas as pernas foram jogadas (status do confronto)
+  const mostrarGols = j.duplo ? j.status !== 'agendada' : jogada(unica ?? { status: j.status })
+  const meu = (id) => Boolean(meuClubeId) && id === meuClubeId
+  const nomeDe = (id) => (id === j.mandante_id ? j.mandante : j.visitante)
+  const meuConfronto = meu(j.mandante_id) || meu(j.visitante_id)
+
+  return (
+    <li className={`overflow-hidden rounded-xl border bg-slate-900 ${meuConfronto ? 'border-sky-700' : 'border-slate-800'} ${j.status === 'cancelada' ? 'opacity-60' : ''}`}>
+      {j.duplo && <p className="border-b border-slate-800 px-3 py-1 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">Ida e volta · agregado</p>}
+      {['mandante', 'visitante'].map((lado) => (
+        <Lado
+          key={lado}
+          id={j[`${lado}_id`]}
+          nome={j[lado]}
+          gols={j[`gols_${lado}`]}
+          venceu={decidido && j.vencedor_id === j[`${lado}_id`]}
+          perdeu={decidido && j.vencedor_id !== j[`${lado}_id`]}
+          meu={meu(j[`${lado}_id`])}
+          mostrarGols={mostrarGols}
+          penaltis={j.penaltis}
+        />
+      ))}
+      {j.duplo ? (
+        <ul className="divide-y divide-slate-800 border-t border-slate-800 text-xs text-slate-400">
+          {pernas.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-2 px-3 py-1.5">
+              <span className="min-w-0 truncate">
+                <span className="font-semibold text-slate-300">{p.perna === 1 ? 'Ida' : 'Volta'}</span> · {nomeDe(p.mandante_id)}{' '}
+                {jogada(p) ? <span className="font-bold text-slate-200 tabular-nums">{p.gols_mandante} x {p.gols_visitante}</span> : 'x'} {nomeDe(p.visitante_id)}
+              </span>
+              <span className="shrink-0 text-[11px] text-slate-500">{jogada(p) ? quandoJoga(p) : textoDoJogo(p)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="border-t border-slate-800 px-3 py-1 text-[11px] text-slate-500">{textoDoJogo(unica) ?? dataCurta(j.data_jogo)}</p>
+      )}
+      {decidido && j.duplo && (
+        <p className="border-t border-slate-800 px-3 py-1.5 text-xs font-semibold text-success-400">
+          Avançou: {nomeDe(j.vencedor_id)}
+          {j.penaltis && ' (pen.)'}
+        </p>
+      )}
+    </li>
+  )
+}
+
+function CartaoCampeao({ copa }) {
+  return (
+    <Card className="mb-4 p-4 text-center">
+      <Trophy aria-hidden="true" className="mx-auto size-10 text-ouro drop-shadow-[0_0_10px_rgb(251_191_36/0.5)]" />
+      <p className="mt-1 text-xs tracking-widest text-amber-300 uppercase">Campeão · {copa.nome}</p>
+      <p className="font-display text-3xl font-bold break-words">
+        {copa.campeao_id ? <Link to={`/clubes/${copa.campeao_id}`}>{copa.campeao ?? '—'}</Link> : (copa.campeao ?? '—')}
+      </p>
+    </Card>
+  )
+}
+
+// copa: linha de `copas` (id, codigo, etapas, etapa_atual); fase: etapa escolhida (URL);
+// versao: muda quando a Liga se atualiza
+export default function ChaveamentoCopa({ copa, meuClubeId, fase, aoEscolherFase, versao }) {
+  const copaId = copa.id
+  const buscar = useCallback(async () => ({ data: await buscarDaCopa(copaId), versao }), [copaId, versao])
+  const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
+
+  const etapas = copa.etapas ?? []
+  const escolhida = etapas.includes(fase) ? fase : etapas.includes(copa.etapa_atual) ? copa.etapa_atual : etapas[0]
+  const jogos = useMemo(() => (dados?.chave.jogos ?? []).filter((j) => j.etapa === escolhida), [dados, escolhida])
+
+  if (carregando) return <Carregando />
+  if (!dados) return <Erro erro={erro} aoTentar={recarregar} />
+
+  const dadosCopa = dados.chave.copa
+  return (
+    <>
+      {dadosCopa.finalizada && <CartaoCampeao copa={dadosCopa} />}
+      <Tabs opcoes={etapas.map((e) => [e, rotuloEtapaDaCopa(copa.codigo, e)])} ativa={escolhida} aoMudar={aoEscolherFase} className="mb-2" />
+      {jogos.length === 0 ? (
+        <Vazio>A definir</Vazio>
+      ) : (
+        <ul className="space-y-2">
+          {jogos.map((j) => (
+            <CartaoConfronto key={j.id} jogo={j} partidas={dados.partidas} meuClubeId={meuClubeId} />
+          ))}
+        </ul>
+      )}
+      {escolhida === dadosCopa.etapa_atual && <p className="mt-3 text-xs text-slate-500">Etapa atual da copa. Datas da liga, horário da Bahia.</p>}
+    </>
+  )
+}
