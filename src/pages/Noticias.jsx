@@ -1,3 +1,4 @@
+import { Pause, Play } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BandeiraClube } from '../components/Bandeira.jsx'
@@ -5,12 +6,31 @@ import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import GolsDaPartida from '../components/GolsDaPartida.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 import { useAuth } from '../contexts/auth.js'
+import { useAutoRolagem } from '../hooks/useAutoRolagem.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
 import { data, moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
 const LIMITE = 200
+const CHAVE_ROLAGEM = 'noticias-rolagem-automatica'
+
+// Escolha do usuário ('ligada' | 'desligada'); sem escolha, vale o padrão (desligada se o
+// sistema pede menos movimento). localStorage pode estar bloqueado.
+function lerRolagem() {
+  try {
+    const guardada = localStorage.getItem(CHAVE_ROLAGEM)
+    if (guardada === 'ligada') return true
+    if (guardada === 'desligada') return false
+  } catch {
+    // sem localStorage: segue o padrão
+  }
+  try {
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  } catch {
+    return true
+  }
+}
 
 // Selos de status das propostas (transferência e empréstimo)
 const selos = {
@@ -140,6 +160,54 @@ function porDia(itens) {
   return dias
 }
 
+// Lista com altura fixa que rola sozinha, devagar, do mais recente para o mais antigo
+function ListaRolante({ feed, nomes, meuClubeId }) {
+  const [ligada, setLigada] = useState(lerRolagem)
+  const ref = useAutoRolagem({ ativa: ligada, recarga: feed })
+
+  function alternar() {
+    const nova = !ligada
+    setLigada(nova)
+    try {
+      localStorage.setItem(CHAVE_ROLAGEM, nova ? 'ligada' : 'desligada')
+    } catch {
+      // sem localStorage: vale só nesta visita
+    }
+  }
+
+  return (
+    <>
+      <div
+        ref={ref}
+        tabIndex={0}
+        aria-label="Lista de notícias"
+        className="h-[calc(100dvh-13rem-env(safe-area-inset-bottom))] min-h-64 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none] lg:h-[calc(100dvh-9rem)] [&::-webkit-scrollbar]:hidden"
+      >
+        {porDia(feed).map(({ dia, itens }) => (
+          <div key={dia}>
+            <SectionTitle className="mt-4 mb-2 first:mt-0">{data(dia)}</SectionTitle>
+            <ul className="space-y-2">
+              {itens.map((item, i) => (
+                <Cartao key={`${item.item_tipo}-${item.ref_id ?? item.partida_id}-${i}`} item={item} nomes={nomes} meuClubeId={meuClubeId} />
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={alternar}
+        aria-pressed={ligada}
+        aria-label={ligada ? 'Pausar rolagem automática' : 'Retomar rolagem automática'}
+        className="fixed right-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex min-h-11 items-center gap-1.5 rounded-full border border-emerald-400/40 bg-slate-900/95 px-3 text-xs font-semibold text-emerald-400 shadow-lg backdrop-blur lg:right-6 lg:bottom-6"
+      >
+        {ligada ? <Pause aria-hidden="true" className="size-4" /> : <Play aria-hidden="true" className="size-4" />}
+        {ligada ? 'Rolando' : 'Parado'}
+      </button>
+    </>
+  )
+}
+
 export default function Noticias() {
   const { usuario } = useAuth()
   // Recarrega sozinha quando o dia da liga muda (useConsulta escuta o Realtime)
@@ -160,16 +228,7 @@ export default function Noticias() {
       ) : dados.feed.length === 0 ? (
         <Vazio>Nenhuma notícia ainda.</Vazio>
       ) : (
-        porDia(dados.feed).map(({ dia, itens }) => (
-          <div key={dia}>
-            <SectionTitle className="mt-4 mb-2">{data(dia)}</SectionTitle>
-            <ul className="space-y-2">
-              {itens.map((item, i) => (
-                <Cartao key={`${item.item_tipo}-${item.ref_id ?? item.partida_id}-${i}`} item={item} nomes={dados.nomes} meuClubeId={dados.meuClubeId} />
-              ))}
-            </ul>
-          </div>
-        ))
+        <ListaRolante feed={dados.feed} nomes={dados.nomes} meuClubeId={dados.meuClubeId} />
       )}
     </section>
   )
