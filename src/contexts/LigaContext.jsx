@@ -1,22 +1,52 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { limparCache } from '../lib/cache.js'
 import { supabase } from '../lib/supabase.js'
+import { useAuth } from './auth.js'
+import { useToast } from './toast.js'
 import { LigaContext } from './liga.js'
 
 const CINCO_MINUTOS = 5 * 60 * 1000
+const ESPERA_EVENTOS = 500
+
+// "2027-03-24" -> "24/03/2027"
+const dataCompleta = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
 
 export function LigaProvider({ children }) {
-  const [estado, setEstado] = useState({ hoje: null, falhou: false })
+  const { usuario } = useAuth()
+  const avisar = useToast()
+  const usuarioId = usuario?.id
+  const [estado, setEstado] = useState({ hoje: null, falhou: false, versao: 0 })
+  // Última data conhecida, para comparar sem depender do render
+  const hojeAtual = useRef(null)
+
+  // Única porta de entrada de uma data: só quando ela MUDA limpa o cache, avisa e sobe a versão.
+  // A primeira leitura (hojeAtual nulo) não conta como mudança.
+  const aplicarData = useCallback(
+    (nova) => {
+      const anterior = hojeAtual.current
+      hojeAtual.current = nova
+      if (anterior && anterior !== nova) {
+        limparCache()
+        avisar?.(`Novo dia: ${dataCompleta(nova)}`)
+        setEstado((atual) => ({ hoje: nova, falhou: false, versao: atual.versao + 1 }))
+      } else {
+        setEstado((atual) => ({ ...atual, hoje: nova, falhou: false }))
+      }
+    },
+    [avisar],
+  )
 
   // A data da liga vem só do banco: ela anda quando o admin avança o calendário
   const atualizar = useCallback(async () => {
     const { data, error } = await supabase.rpc('data_liga')
     // Se uma atualização falhar, mantém a última data conhecida
-    setEstado((atual) => (error || !data ? { ...atual, falhou: true } : { hoje: data, falhou: false }))
-  }, [])
+    if (error || !data) setEstado((atual) => ({ ...atual, falhou: true }))
+    else aplicarData(String(data).slice(0, 10))
+  }, [aplicarData])
 
   useEffect(() => {
     const primeira = setTimeout(atualizar, 0)
-    // Para quem está com o app aberto enquanto o admin avança os dias
+    // Reserva: se o Realtime falhar, a data ainda se atualiza sozinha
     const timer = setInterval(atualizar, CINCO_MINUTOS)
     return () => {
       clearTimeout(primeira)
@@ -24,5 +54,46 @@ export function LigaProvider({ children }) {
     }
   }, [atualizar])
 
-  return <LigaContext.Provider value={{ ...estado, atualizar }}>{children}</LigaContext.Provider>
+  // Realtime: o banco avisa quando liga_relogio muda. Vários dias de uma vez geram vários
+  // eventos, então espera um instante e usa só o último.
+  useEffect(() => {
+    if (!usuarioId) return undefined
+    let espera = null
+    let canal = null
+    try {
+      canal = supabase
+        .channel('liga-relogio')
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'liga_relogio' }, (payload) => {
+          const nova = payload.new?.data_atual
+          if (!nova) return
+          clearTimeout(espera)
+          espera = setTimeout(() => aplicarData(String(nova).slice(0, 10)), ESPERA_EVENTOS)
+        })
+        .subscribe((status, erro) => {
+          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.warn('Realtime da liga indisponível:', status, erro?.message ?? '')
+        })
+    } catch (e) {
+      console.warn('Realtime da liga indisponível:', e)
+    }
+    return () => {
+      clearTimeout(espera)
+      if (canal) supabase.removeChannel(canal)
+    }
+  }, [usuarioId, aplicarData])
+
+  // O PWA em segundo plano perde o websocket: ao voltar para o app ou à internet, confere a data
+  useEffect(() => {
+    const aoVoltar = () => {
+      if (document.visibilityState === 'visible') atualizar()
+    }
+    document.addEventListener('visibilitychange', aoVoltar)
+    window.addEventListener('online', atualizar)
+    return () => {
+      document.removeEventListener('visibilitychange', aoVoltar)
+      window.removeEventListener('online', atualizar)
+    }
+  }, [atualizar])
+
+  const valor = useMemo(() => ({ ...estado, atualizar }), [estado, atualizar])
+  return <LigaContext.Provider value={valor}>{children}</LigaContext.Provider>
 }

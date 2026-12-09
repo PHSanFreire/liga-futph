@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from './auth.js'
+import { useLiga } from './liga.js'
 import { supabase } from '../lib/supabase.js'
 import { PendenciasContext } from './pendencias.js'
 
@@ -10,6 +11,7 @@ export function PendenciasProvider({ children }) {
   const { usuario } = useAuth()
   const [recebidas, setRecebidas] = useState(0)
   const usuarioId = usuario?.id
+  const { versao: versaoDoDia } = useLiga()
 
   const atualizar = useCallback(async () => {
     if (!usuarioId) return
@@ -42,6 +44,14 @@ export function PendenciasProvider({ children }) {
       clearInterval(timer)
     }
   }, [atualizar])
+
+  // Novo dia da liga: prazos podem ter vencido. Não roda na montagem.
+  const ultimoDia = useRef(versaoDoDia)
+  useEffect(() => {
+    if (ultimoDia.current === versaoDoDia) return
+    ultimoDia.current = versaoDoDia
+    atualizar()
+  }, [versaoDoDia, atualizar])
 
   const valor = useMemo(() => ({ recebidas, atualizar }), [recebidas, atualizar])
   return <PendenciasContext.Provider value={valor}>{children}</PendenciasContext.Provider>
