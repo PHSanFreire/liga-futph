@@ -2,51 +2,95 @@ import { useCallback, useState } from 'react'
 import CampoValor from '../../components/CampoValor.jsx'
 import FolhaInferior from '../../components/FolhaInferior.jsx'
 import { useAcao } from '../../hooks/useAcao.js'
+import { useRpc } from '../../hooks/useRpc.js'
+import { useToast } from '../../contexts/toast.js'
 import { exigir } from '../../lib/dados.js'
-import { dataLocal, moeda } from '../../lib/formato.js'
+import { dataLocal, moeda, qtdRake } from '../../lib/formato.js'
+import { lerRake } from '../../lib/rake.js'
 import { supabase } from '../../lib/supabase.js'
 import { lerValor } from '../../lib/valores.js'
 import { botao, botaoPrincipal, campo, Secao } from './comum.jsx'
 
 async function buscarUsuarios() {
-  const [usuarios, livres] = await Promise.all([
+  const [listaUsuarios, carteiras, livres] = await Promise.all([
     supabase.rpc('admin_listar_usuarios').then(exigir),
+    supabase.from('carteiras').select('perfil_id, rake_saldo').then(exigir),
     supabase.from('clubes').select('id, nome').eq('tipo', 'maquina').eq('ativo', true).order('nome').then(exigir),
   ])
+  const rakePor = new Map(carteiras.map((c) => [c.perfil_id, Number(c.rake_saldo ?? 0)]))
+  const usuarios = listaUsuarios.map((u) => ({ ...u, rake_saldo: rakePor.get(u.perfil_id) ?? 0 }))
   return { data: { usuarios, livres } }
 }
 
 const titulos = {
-  injetar: 'Injetar na carteira',
-  retirar: 'Retirar da carteira',
-  definir: 'Definir saldo da carteira',
+  deposito: 'Adicionar rake',
+  saque: 'Retirar rake',
   atribuir: 'Atribuir clube',
   liberar: 'Liberar clube',
+}
+
+// Adicionar ou retirar rake: o erro do banco aparece na própria tela
+function FormularioRake({ tipo, usuario, aoConcluir }) {
+  const avisar = useToast()
+  const { ocupado, erro, chamar } = useRpc()
+  const [texto, setTexto] = useState('')
+  const [motivo, setMotivo] = useState('')
+  const saque = tipo === 'saque'
+  const rake = lerRake(texto)
+  const invalido = rake === null || rake <= 0
+
+  async function enviar(e) {
+    e.preventDefault()
+    if (invalido) return
+    const pergunta = saque
+      ? `Retirar ${qtdRake(rake)} rake de ${usuario.apelido}? Confirme que o pagamento por fora já foi feito.`
+      : `Adicionar ${qtdRake(rake)} rake ao saldo de ${usuario.apelido}? Ele troca por ₵ sozinho.`
+    if (!window.confirm(pergunta)) return
+    const r = await chamar(saque ? 'admin_rake_saque' : 'admin_rake_deposito', { p_perfil: usuario.perfil_id, p_rake: rake, p_motivo: motivo.trim() || null })
+    if (!r) return
+    avisar(`${saque ? 'Saque' : 'Depósito'} registrado. Saldo em rake: ${qtdRake(r.data?.rake_saldo)}.`)
+    aoConcluir()
+  }
+
+  return (
+    <form onSubmit={enviar} className="space-y-3">
+      <p className="text-sm text-slate-400">
+        {usuario.apelido} · <span className="font-semibold text-slate-200">{qtdRake(usuario.rake_saldo)} rake</span> · carteira {moeda(usuario.saldo)}
+      </p>
+      <label className="block text-sm text-slate-300">
+        Rake {saque ? 'a retirar' : 'a adicionar'}
+        <input type="text" inputMode="decimal" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: 10 ou 0,5" className={campo} />
+        {texto !== '' && rake === null && <span className="mt-1 block text-xs text-amber-300">Valor não reconhecido (até 4 casas decimais).</span>}
+        {rake !== null && rake <= 0 && <span className="mt-1 block text-xs text-amber-300">O valor precisa ser maior que zero.</span>}
+      </label>
+      <label className="block text-sm text-slate-300">
+        Motivo (opcional)
+        <input type="text" maxLength={120} value={motivo} onChange={(e) => setMotivo(e.target.value)} className={campo} />
+      </label>
+      <button type="submit" disabled={ocupado || invalido} className={botaoPrincipal}>
+        {ocupado ? 'Aguarde…' : saque ? 'Retirar rake' : 'Adicionar rake'}
+      </button>
+      {erro && <p role="alert" className="rounded-lg border border-red-900 bg-red-950/50 p-2 text-sm break-words text-red-300">{erro}</p>}
+    </form>
+  )
 }
 
 function Formulario({ tipo, usuario, livres, aoConcluir }) {
   const { ocupado, executar } = useAcao()
   const [texto, setTexto] = useState('')
-  const [descricao, setDescricao] = useState('')
   const [clubeId, setClubeId] = useState('')
   const valor = lerValor(texto)
   const nome = usuario.apelido
 
-  const dinheiro = ['injetar', 'retirar', 'definir'].includes(tipo)
   const valorOpcional = tipo === 'atribuir' || tipo === 'liberar'
   let invalido = false
-  if (dinheiro) invalido = valor === null || (tipo !== 'definir' && valor === 0)
   if (valorOpcional) invalido = texto !== '' && valor === null
   if (tipo === 'atribuir' && !clubeId) invalido = true
 
   function montar() {
-    const descricaoFinal = descricao.trim() || null
     // Caixa vazio = deixa o banco usar o padrão dele
     const caixa = texto === '' ? {} : { p_saldo_clube: valor }
 
-    if (tipo === 'definir') {
-      return ['admin_definir_carteira', { p_perfil: usuario.perfil_id, p_saldo: valor, p_descricao: descricaoFinal }, `Definir a carteira de ${nome} em ${moeda(valor)}?`]
-    }
     if (tipo === 'atribuir') {
       const clube = livres.find((c) => c.id === Number(clubeId))
       return ['admin_atribuir_clube', { p_clube: clube.id, p_perfil: usuario.perfil_id, ...caixa }, `Entregar o ${clube.nome} a ${nome} com caixa de ${moeda(texto === '' ? 0 : valor)}?`]
@@ -54,12 +98,7 @@ function Formulario({ tipo, usuario, livres, aoConcluir }) {
     if (tipo === 'liberar') {
       return ['admin_liberar_clube', { p_clube: usuario.clube_id, ...caixa }, `Tirar o ${usuario.clube_nome} de ${nome}? O caixa do clube será ${texto === '' ? 'o padrão do banco' : moeda(valor)}.`]
     }
-    const assinado = tipo === 'retirar' ? -valor : valor
-    return [
-      'admin_ajustar_carteira',
-      { p_perfil: usuario.perfil_id, p_valor: assinado, p_descricao: descricaoFinal },
-      `${tipo === 'retirar' ? 'Retirar' : 'Injetar'} ${moeda(valor)} ${tipo === 'retirar' ? 'da' : 'na'} carteira de ${nome}?`,
-    ]
+    throw new Error(`Ação desconhecida: ${tipo}`)
   }
 
   function enviar(e) {
@@ -73,7 +112,7 @@ function Formulario({ tipo, usuario, livres, aoConcluir }) {
   return (
     <form onSubmit={enviar} className="space-y-3">
       <p className="text-sm text-slate-400">
-        {nome} · carteira {moeda(usuario.saldo)} · {usuario.clube_nome ?? 'sem clube'}
+        {nome} · {qtdRake(usuario.rake_saldo)} rake · carteira {moeda(usuario.saldo)} · {usuario.clube_nome ?? 'sem clube'}
       </p>
 
       {tipo === 'atribuir' && (
@@ -94,13 +133,6 @@ function Formulario({ tipo, usuario, livres, aoConcluir }) {
         aoMudar={setTexto}
         dica={tipo === 'atribuir' ? 'Vazio = caixa zero' : tipo === 'liberar' ? 'Vazio = padrão do banco (1 bi)' : undefined}
       />
-
-      {dinheiro && (
-        <label className="block text-sm text-slate-300">
-          Descrição (opcional)
-          <input type="text" maxLength={120} value={descricao} onChange={(e) => setDescricao(e.target.value)} className={campo} />
-        </label>
-      )}
 
       <button type="submit" disabled={ocupado || invalido} className={botaoPrincipal}>
         {ocupado ? 'Aguarde…' : 'Confirmar'}
@@ -130,16 +162,15 @@ function Lista({ usuarios, livres, recarregar, atualizando }) {
             </p>
             <p className="text-xs break-all text-slate-500">{u.email}</p>
             <p className="mt-1 text-sm">
-              Carteira <span className="font-semibold text-success-400">{moeda(u.saldo)}</span>
+              Rake <span className="font-semibold">{qtdRake(u.rake_saldo)}</span> · Carteira <span className="font-semibold text-success-400">{moeda(u.saldo)}</span>
             </p>
             <p className="text-xs text-slate-400">
               {u.clube_nome ?? 'sem clube'} · cadastro em {dataLocal(u.criado_em)}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {[
-                ['injetar', 'Injetar'],
-                ['retirar', 'Retirar'],
-                ['definir', 'Definir saldo'],
+                ['deposito', 'Adicionar rake'],
+                ['saque', 'Retirar rake'],
                 u.clube_id ? ['liberar', 'Liberar clube'] : ['atribuir', 'Atribuir clube'],
               ].map(([tipo, rotulo]) => (
                 <button key={tipo} type="button" disabled={atualizando} onClick={() => setAberto({ tipo, perfilId: u.perfil_id })} className={botao}>
@@ -153,7 +184,11 @@ function Lista({ usuarios, livres, recarregar, atualizando }) {
 
       {usuario && (
         <FolhaInferior titulo={titulos[aberto.tipo]} aoFechar={fechar}>
-          <Formulario key={`${aberto.tipo}-${usuario.perfil_id}`} tipo={aberto.tipo} usuario={usuario} livres={livres} aoConcluir={concluir} />
+          {['deposito', 'saque'].includes(aberto.tipo) ? (
+            <FormularioRake key={`${aberto.tipo}-${usuario.perfil_id}`} tipo={aberto.tipo} usuario={usuario} aoConcluir={concluir} />
+          ) : (
+            <Formulario key={`${aberto.tipo}-${usuario.perfil_id}`} tipo={aberto.tipo} usuario={usuario} livres={livres} aoConcluir={concluir} />
+          )}
         </FolhaInferior>
       )}
     </>
