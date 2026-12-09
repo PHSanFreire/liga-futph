@@ -6,6 +6,7 @@ import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import Clubes from './admin/Clubes.jsx'
 import Nacionalidades from './admin/Nacionalidades.jsx'
 import Parametros from './admin/Parametros.jsx'
+import NomesClubes from './admin/NomesClubes.jsx'
 import Rake from './admin/Rake.jsx'
 import Tempo from './admin/Tempo.jsx'
 import Usuarios from './admin/Usuarios.jsx'
@@ -14,6 +15,7 @@ const secoes = {
   tempo: ['Tempo', Tempo],
   usuarios: ['Usuários', Usuarios],
   clubes: ['Clubes', Clubes],
+  nomes: ['Nomes', NomesClubes],
   rake: ['Rake', Rake],
   nacionalidades: ['Nacionalidades', Nacionalidades],
   parametros: ['Parâmetros', Parametros],
