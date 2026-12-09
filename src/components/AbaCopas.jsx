@@ -1,11 +1,13 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { buscarCopa, buscarCopas } from '../lib/copas.js'
+import { useLiga } from '../contexts/liga.js'
+import { buscarCopa, buscarCopas, ehContinental } from '../lib/copas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { ArtilhariaCopa, Grupos } from './Copa.jsx'
 import Chaveamento from './Chaveamento.jsx'
 import ChaveamentoCopa from './ChaveamentoCopa.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
+import FaseDeLiga from './FaseDeLiga.jsx'
 import SeletorTemporada from './SeletorTemporada.jsx'
 import Tabs from './ui/Tabs.jsx'
 
@@ -21,6 +23,7 @@ function GruposDaCopa({ temporadaId, copa, nomes, meuClubeId }) {
 // ?aba=copas&temp=5&copa=topo&sub=mata&fase=qf&q=flamengo
 export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, nomes, meuClubeId, versao }) {
   const [busca, setBusca] = useSearchParams()
+  const { hoje } = useLiga()
   const mudarParams = useCallback(
     (mudancas) =>
       setBusca(
@@ -49,9 +52,12 @@ export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, n
   // Só as copas com fase de grupos mostram a aba Grupos (a Copa Nacional é mata-mata puro)
   const temGrupos = Boolean(copa?.etapas?.includes('grupos'))
   const nacional = copa?.codigo === 'nacional'
-  const subPadrao = temGrupos && copa.etapa_atual === 'grupos' ? 'grupos' : 'mata'
+  // Continentais: fase de liga (etapa_atual 'grupos') e depois mata-mata; usam o mesmo chaveamento da Nacional
+  const continental = ehContinental(copa?.codigo)
+  const subPadrao = temGrupos && copa.etapa_atual === 'grupos' ? 'grupos' : continental && copa.etapa_atual === 'grupos' ? 'liga' : 'mata'
   const pedida = busca.get('sub')
-  const sub = pedida === 'artilharia' || pedida === 'mata' || (pedida === 'grupos' && temGrupos) ? pedida : subPadrao
+  const sub =
+    pedida === 'artilharia' || pedida === 'mata' || (pedida === 'grupos' && temGrupos) || (pedida === 'liga' && continental) ? pedida : subPadrao
 
   return (
     <>
@@ -67,22 +73,32 @@ export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, n
             className="mb-2"
           />
           <Tabs
-            opcoes={[...(temGrupos ? [['grupos', 'Grupos']] : []), ['mata', nacional ? 'Confrontos' : 'Mata-mata'], ['artilharia', 'Artilharia']]}
+            opcoes={[
+              ...(temGrupos ? [['grupos', 'Grupos']] : []),
+              ...(continental ? [['liga', 'Fase de liga']] : []),
+              ['mata', nacional ? 'Confrontos' : 'Mata-mata'],
+              ['artilharia', 'Artilharia'],
+            ]}
             ativa={sub}
             aoMudar={(nova) => mudarParams({ sub: nova })}
           />
           {sub === 'grupos' && <GruposDaCopa key={copa.id} temporadaId={temporadaId} copa={copa} nomes={nomes} meuClubeId={meuClubeId} />}
-          {sub === 'mata' && nacional && (
+          {sub === 'liga' && <FaseDeLiga key={copa.id} copa={copa} temporadaId={temporadaId} nomes={nomes} meuClubeId={meuClubeId} hoje={hoje} versao={versao} />}
+          {sub === 'mata' && continental && !copa.finalizada && copa.etapa_atual === 'grupos' && (
+            <Vazio>Começa após a fase de liga.</Vazio>
+          )}
+          {sub === 'mata' && (nacional || (continental && (copa.finalizada || copa.etapa_atual !== 'grupos'))) && (
             <ChaveamentoCopa
               key={copa.id}
               copa={copa}
+              nomes={nomes}
               meuClubeId={meuClubeId}
               fase={busca.get('fase')}
               aoEscolherFase={(fase) => mudarParams({ fase })}
               versao={versao}
             />
           )}
-          {sub === 'mata' && !nacional && (
+          {sub === 'mata' && !nacional && !continental && (
             <Chaveamento
               key={copa.id}
               copaId={copa.id}

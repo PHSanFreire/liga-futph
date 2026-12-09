@@ -25,7 +25,7 @@ import { buscarCopa, buscarCopas, buscarJogosDeCopaDoClube } from '../lib/copas.
 import { buscarClubes, exigir } from '../lib/dados.js'
 import { buscarDisponibilidade } from '../lib/disponibilidade.js'
 import { buscarArtilharia } from '../lib/gols.js'
-import { buscarCalendario } from '../lib/partidas.js'
+import { buscarCalendario, buscarPausas } from '../lib/partidas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
@@ -199,6 +199,10 @@ export default function Liga() {
   )
   const jogosDeCopa = useConsulta(buscarCopaDoClube)
 
+  // Períodos sem jogos (Data FIFA, férias), para avisar na lista de jogos
+  const buscarPausasDaTemporada = useCallback(async () => ({ data: aba === 'jogos' ? await buscarPausas(temporadaId) : [] }), [aba, temporadaId])
+  const pausas = useConsulta(buscarPausasDaTemporada)
+
   const [ordem, setOrdem] = useState('gols')
   const naArtilharia = aba === 'artilharia'
   const buscarGoleadores = useCallback(async () => {
@@ -298,6 +302,7 @@ export default function Liga() {
           <JogosRodadas
             partidas={jogos.dados.partidas}
             partidasDeCopa={jogosDeCopa.dados ?? []}
+            pausas={pausas.dados ?? []}
             nomes={porId}
             meuClubeId={meuClube?.id}
             escolhida={escolha.competicao === chave ? escolha.rodada : null}

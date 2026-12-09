@@ -3,13 +3,14 @@ import { exigir } from './dados.js'
 import { buscarEmBlocos, colunasDoCartao, jogada } from './partidas.js'
 import { supabase } from './supabase.js'
 
-const ORDEM = ['nacional', 'aberta', 'topo', 'meio', 'base']
+const ORDEM = ['nacional', 'champions', 'continental', 'aberta', 'topo', 'meio', 'base']
 const ordenar = (copas) => [...copas].sort((a, b) => ORDEM.indexOf(a.codigo) - ORDEM.indexOf(b.codigo))
 
 const colunasDaCopa = 'id, temporada_id, codigo, nome, etapa_atual, etapas, pernas, qual_por_grupo, finalizada, campeao_id, vice_id'
 
 const rotulos = {
   grupos: 'Fase de grupos',
+  playoff: 'Playoff',
   previa: 'Fase prévia',
   r256: 'Fase de abertura',
   r128: 'Primeira fase',
@@ -22,6 +23,25 @@ const rotulos = {
 }
 
 export const rotuloEtapa = (etapa) => rotulos[etapa] ?? etapa
+
+// Copas continentais (Fase 3): fase de liga (etapa 'grupos', 8 rodadas) e depois mata-mata
+export const ehContinental = (codigo) => codigo === 'champions' || codigo === 'continental'
+
+// "Liga dos Campeões · Rodada 3" (fase de liga) ou "Liga dos Campeões · Oitavas" (mata-mata)
+export const rotuloDoJogoContinental = (copa, p) =>
+  p.etapa === 'grupos' ? `${copa.nome} · Rodada ${p.rodada}` : `${copa.nome} · ${rotuloEtapa(p.etapa)}`
+
+// Ranking da fase de liga (36 linhas, já ordenadas por pos)
+export async function buscarRankingContinental(copaId) {
+  return exigir(await supabase.rpc('ranking_continental', { p_copa: copaId }))
+}
+
+// Jogos da fase de liga de uma continental
+export function buscarJogosFaseDeLiga(copaId) {
+  return buscarEmBlocos(() =>
+    supabase.from('partidas').select(colunasDoCartao).eq('copa_id', copaId).eq('etapa', 'grupos').order('agendada_para').order('id'),
+  )
+}
 
 // A Copa Nacional (v2) usa nomes próprios para as etapas
 const rotulosNacional = { previa: 'Prévia', r64: '64 avos', r32: '32 avos', r16: 'Oitavas', qf: 'Quartas', sf: 'Semi', final: 'Final' }
@@ -99,6 +119,12 @@ function situacao(copa, clubeId, jogos, posGrupo) {
     if (daEtapa.some((p) => p.status === 'agendada')) return `Disputa: ${etapa}`
     return vencedorDoConfronto(daEtapa, clubeId) === clubeId ? `Classificado (${etapa})` : `Eliminado: ${etapa}`
   }
+  if (ehContinental(copa.codigo) && posGrupo) {
+    if (copa.etapa_atual === 'grupos') return `Fase de liga · ${posGrupo}º lugar`
+    if (posGrupo <= 8) return 'Classificado direto às oitavas'
+    if (posGrupo <= 24) return 'Foi ao playoff'
+    return 'Eliminado na fase de liga'
+  }
   if (posGrupo) {
     if (copa.etapa_atual === 'grupos') return `Fase de grupos · ${posGrupo}º do grupo`
     return posGrupo <= copa.qual_por_grupo ? 'Classificado para o mata-mata' : `Eliminado na fase de grupos · ${posGrupo}º do grupo`
@@ -142,6 +168,17 @@ export async function buscarCopasDoClube(clubeId) {
     supabase.from('classificacao_copa').select('copa_id, pos').eq('temporada_id', ativa.id).eq('clube_id', clubeId).then(exigir),
   ])
 
+  // Posição na fase de liga das continentais em que o clube está
+  const posContinental = new Map()
+  await Promise.all(
+    copas
+      .filter((c) => ehContinental(c.codigo) && inscricoes.some((i) => i.copa_id === c.id))
+      .map(async (c) => {
+        const linha = (await buscarRankingContinental(c.id)).find((l) => l.clube_id === clubeId)
+        if (linha) posContinental.set(c.id, linha.pos)
+      }),
+  )
+
   const atuais = copas
     .filter((c) => inscricoes.some((i) => i.copa_id === c.id))
     .map((copa) => {
@@ -154,7 +191,7 @@ export async function buscarCopasDoClube(clubeId) {
         vitorias: disputados.filter((p) => saldo(p) > 0).length,
         empates: disputados.filter((p) => saldo(p) === 0).length,
         derrotas: disputados.filter((p) => saldo(p) < 0).length,
-        situacao: situacao(copa, clubeId, jogos, linhas.find((l) => l.copa_id === copa.id)?.pos),
+        situacao: situacao(copa, clubeId, jogos, posContinental.get(copa.id) ?? linhas.find((l) => l.copa_id === copa.id)?.pos),
       }
     })
 
@@ -175,6 +212,7 @@ export async function comRotuloDeCopa(partidas) {
   return partidas.map((p) => {
     if (!p.copa_id) return p
     const copa = porId.get(p.copa_id)
+    if (copa && ehContinental(copa.codigo)) return { ...p, rotulo: `${rotuloDoJogoContinental(copa, p)}${p.etapa === 'grupos' ? '' : perna(copa, p)}` }
     return { ...p, rotulo: `${copa?.nome ?? 'Copa'} · ${rotuloEtapaDaCopa(copa?.codigo, p.etapa)}${perna(copa, p)}` }
   })
 }

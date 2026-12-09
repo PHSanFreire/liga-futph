@@ -104,7 +104,9 @@ function CartaoConfronto({ jogo: j, partidas, meuClubeId }) {
   )
 }
 
-function CartaoCampeao({ copa }) {
+// Campeão e, quando a copa informa, o vice (nomes: Map clube_id -> clube)
+function CartaoCampeao({ copa, viceId, nomes }) {
+  const vice = viceId ? (nomes?.get(viceId)?.nome ?? null) : null
   return (
     <Card className="mb-4 p-4 text-center">
       <Trophy aria-hidden="true" className="mx-auto size-10 text-ouro drop-shadow-[0_0_10px_rgb(251_191_36/0.5)]" />
@@ -112,13 +114,18 @@ function CartaoCampeao({ copa }) {
       <p className="font-display text-3xl font-bold break-words">
         {copa.campeao_id ? <Link to={`/clubes/${copa.campeao_id}`}>{copa.campeao ?? '—'}</Link> : (copa.campeao ?? '—')}
       </p>
+      {vice && (
+        <p className="mt-2 text-xs text-slate-400">
+          Vice: <Link to={`/clubes/${viceId}`} className="font-semibold text-slate-200">{vice}</Link>
+        </p>
+      )}
     </Card>
   )
 }
 
 // copa: linha de `copas` (id, codigo, etapas, etapa_atual); fase: etapa escolhida (URL);
 // versao: muda quando a Liga se atualiza
-export default function ChaveamentoCopa({ copa, meuClubeId, fase, aoEscolherFase, versao }) {
+export default function ChaveamentoCopa({ copa, nomes, meuClubeId, fase, aoEscolherFase, versao }) {
   const copaId = copa.id
   const buscar = useCallback(async () => ({ data: await buscarDaCopa(copaId), versao }), [copaId, versao])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
@@ -133,7 +140,7 @@ export default function ChaveamentoCopa({ copa, meuClubeId, fase, aoEscolherFase
   const dadosCopa = dados.chave.copa
   return (
     <>
-      {dadosCopa.finalizada && <CartaoCampeao copa={dadosCopa} />}
+      {dadosCopa.finalizada && <CartaoCampeao copa={dadosCopa} viceId={copa.vice_id} nomes={nomes} />}
       <Tabs opcoes={etapas.map((e) => [e, rotuloEtapaDaCopa(copa.codigo, e)])} ativa={escolhida} aoMudar={aoEscolherFase} className="mb-2" />
       {jogos.length === 0 ? (
         <Vazio>A definir</Vazio>

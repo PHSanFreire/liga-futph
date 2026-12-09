@@ -91,6 +91,12 @@ export async function buscarCalendario(temporadaId, nivel, grupo, clubeIds = [])
   )
 }
 
+// Períodos sem jogos (Data FIFA, férias): [{ inicio, fim, nome, tipo: 'fifa' | 'ferias' }]
+export async function buscarPausas(temporadaId) {
+  if (!temporadaId) return []
+  return exigir(await supabase.rpc('calendario_pausas_temporada', { p_temp: temporadaId }))
+}
+
 // Todos os jogos de playoff de uma temporada (poucos: cabem numa consulta só)
 export async function buscarPlayoffs(temporadaId) {
   return exigir(
@@ -112,7 +118,7 @@ export async function buscarResultados(clubeId) {
   return exigir(
     await supabase
       .from('partidas')
-      .select('id, mandante_id, visitante_id, gols_mandante, gols_visitante, status, wo_clube_id, agendada_para, copa_id, etapa, perna')
+      .select('id, mandante_id, visitante_id, gols_mandante, gols_visitante, status, wo_clube_id, agendada_para, copa_id, etapa, perna, rodada')
       .in('status', ['simulada', 'wo'])
       .or(`mandante_id.eq.${clubeId},visitante_id.eq.${clubeId}`)
       .order('agendada_para', { ascending: false, nullsFirst: false })

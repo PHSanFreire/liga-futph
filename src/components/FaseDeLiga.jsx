@@ -1,0 +1,173 @@
+import { useCallback, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { buscarJogosFaseDeLiga, buscarRankingContinental } from '../lib/copas.js'
+import { buscarPausas } from '../lib/partidas.js'
+import { useConsulta } from '../lib/useConsulta.js'
+import { BandeiraClube } from './Bandeira.jsx'
+import { Carregando, Erro, Vazio } from './Estado.jsx'
+import PartidasPorDia from './PartidasPorDia.jsx'
+import Tabs from './ui/Tabs.jsx'
+
+const colunas = [
+  ['J', 'jogos'],
+  ['V', 'vitorias'],
+  ['E', 'empates'],
+  ['D', 'derrotas'],
+  ['GP', 'gols_pro'],
+  ['GC', 'gols_contra'],
+  ['SG', 'saldo'],
+]
+
+// 1–8 direto às oitavas; 9–24 playoff; 25–36 eliminados
+const zonas = {
+  oitavas: { cor: 'bg-success-500', fundo: 'bg-success-500/10', rotulo: 'Oitavas' },
+  playoff: { cor: 'bg-amber-500', fundo: 'bg-amber-500/10', rotulo: 'Playoff' },
+  fora: { cor: 'bg-red-500', fundo: 'bg-red-500/10', rotulo: 'Eliminado' },
+}
+const zonaDaPos = (pos) => (pos <= 8 ? 'oitavas' : pos <= 24 ? 'playoff' : 'fora')
+
+const seta = 'rounded-lg border border-slate-700 px-4 py-2 disabled:opacity-30'
+const doClube = (p, id) => p.mandante_id === id || p.visitante_id === id
+
+function Ranking({ linhas, nomes, meuClubeId }) {
+  if (linhas.length === 0) return <Vazio>Nenhum clube nesta copa.</Vazio>
+  // Sem nenhum jogo disputado, a ordem é só desempate de id: não mostra posição nem faixas
+  const comecou = linhas.some((l) => Number(l.jogos) > 0)
+  return (
+    <>
+      <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900 lg:overflow-visible">
+        <table className="w-full min-w-[26rem] text-[11px] tabular-nums lg:text-sm">
+          <thead className="text-slate-500 [&_th]:bg-slate-900">
+            <tr>
+              <th className="py-2 pr-1 pl-2 text-center font-medium">Pos</th>
+              <th className="px-1 py-2 text-left font-medium">Clube</th>
+              <th className="px-1 py-2 text-center font-medium">Pote</th>
+              {colunas.map(([titulo]) => (
+                <th key={titulo} className="px-1 py-2 text-center font-medium">{titulo}</th>
+              ))}
+              <th className="py-2 pr-2 pl-1 text-center font-medium">Pts</th>
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map((l) => {
+              const zona = comecou ? zonas[zonaDaPos(l.pos)] : null
+              return (
+                <tr key={l.clube_id} className={`border-t border-slate-800 ${l.clube_id === meuClubeId ? 'bg-sky-900/60 font-semibold text-sky-200' : (zona?.fundo ?? '')}`}>
+                  <td className="relative py-2.5 pr-1 pl-2 text-center text-slate-400">
+                    {zona && (
+                      <span className={`absolute inset-y-0 left-0 w-1.5 ${zona.cor}`}>
+                        <span className="sr-only">{zona.rotulo}</span>
+                      </span>
+                    )}
+                    {comecou ? l.pos : '–'}
+                  </td>
+                  <td className="max-w-28 px-1 py-2.5">
+                    <span className="flex items-center gap-1">
+                      <BandeiraClube id={l.clube_id} />
+                      <Link to={`/clubes/${l.clube_id}`} className="truncate">{nomes.get(l.clube_id)?.nome ?? '—'}</Link>
+                    </span>
+                  </td>
+                  <td className="px-1 py-2.5 text-center text-slate-400">{l.pote}</td>
+                  {colunas.map(([titulo, campo]) => (
+                    <td key={titulo} className="px-1 py-2.5 text-center text-slate-300">{l[campo]}</td>
+                  ))}
+                  <td className="py-2.5 pr-2 pl-1 text-center font-bold text-emerald-400">{l.pontos}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      {!comecou && <p className="mt-2 text-xs text-slate-500">A classificação começa após a 1ª rodada.</p>}
+      {comecou && (
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+        {Object.entries(zonas).map(([chave, z]) => (
+          <li key={chave} className="flex items-center gap-1.5">
+            <span aria-hidden="true" className={`size-2.5 rounded-sm ${z.cor}`} />
+            {chave === 'oitavas' ? '1º ao 8º · ' : chave === 'playoff' ? '9º ao 24º · ' : '25º ao 36º · '}
+            {z.rotulo}
+          </li>
+        ))}
+      </ul>
+      )}
+    </>
+  )
+}
+
+function Jogos({ partidas, pausas, nomes, meuClubeId, hoje }) {
+  const [soMeus, setSoMeus] = useState(false)
+  const [escolhida, setEscolhida] = useState(null)
+  const temMeus = Boolean(meuClubeId) && partidas.some((p) => doClube(p, meuClubeId))
+  const lista = soMeus && temMeus ? partidas.filter((p) => doClube(p, meuClubeId)) : partidas
+  const rodadas = [...new Set(lista.map((p) => p.rodada))].sort((a, b) => a - b)
+  if (rodadas.length === 0) return <Vazio>Os jogos aparecem quando o calendário for gerado.</Vazio>
+
+  // Abre na rodada do próximo jogo a partir da data da liga
+  const proxima = lista.find((p) => p.status === 'agendada' && (!hoje || p.data_jogo >= hoje)) ?? lista.find((p) => p.status === 'agendada')
+  const rodada = rodadas.includes(escolhida) ? escolhida : (proxima?.rodada ?? rodadas.at(-1))
+  const indice = rodadas.indexOf(rodada)
+  const daRodada = lista.filter((p) => p.rodada === rodada)
+  const primeira = daRodada.reduce((m, p) => (p.data_jogo && (!m || p.data_jogo < m) ? p.data_jogo : m), null)
+  const desde = lista.reduce((m, p) => (primeira && p.data_jogo && p.data_jogo < primeira && (!m || p.data_jogo > m) ? p.data_jogo : m), null)
+
+  return (
+    <>
+      {temMeus && (
+        <Tabs
+          opcoes={[
+            ['todos', 'Todos os jogos'],
+            ['meus', 'Meus jogos'],
+          ]}
+          ativa={soMeus ? 'meus' : 'todos'}
+          aoMudar={(v) => setSoMeus(v === 'meus')}
+          className="mb-2"
+        />
+      )}
+      <div className="mb-3 flex items-center gap-2">
+        <button type="button" aria-label="Rodada anterior" disabled={indice <= 0} onClick={() => setEscolhida(rodadas[indice - 1])} className={seta}>‹</button>
+        <select
+          value={rodada}
+          onChange={(e) => setEscolhida(Number(e.target.value))}
+          aria-label="Rodada"
+          className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-center text-base"
+        >
+          {rodadas.map((r) => (
+            <option key={r} value={r}>Rodada {r}</option>
+          ))}
+        </select>
+        <button type="button" aria-label="Próxima rodada" disabled={indice >= rodadas.length - 1} onClick={() => setEscolhida(rodadas[indice + 1])} className={seta}>›</button>
+      </div>
+      <PartidasPorDia partidas={daRodada} nomes={nomes} meuClubeId={meuClubeId} pausas={pausas} desde={desde} />
+      <p className="mt-3 text-xs text-slate-500">Datas da liga, horário da Bahia. Os jogos acontecem quando o calendário avança.</p>
+    </>
+  )
+}
+
+// Fase de liga de uma copa continental: ranking de 36 clubes + jogos por rodada (1 a 8)
+export default function FaseDeLiga({ copa, temporadaId, nomes, meuClubeId, hoje, versao }) {
+  const copaId = copa.id
+  const buscar = useCallback(
+    async () => {
+      const [ranking, partidas, pausas] = await Promise.all([
+        buscarRankingContinental(copaId),
+        buscarJogosFaseDeLiga(copaId),
+        // Falha nas pausas não derruba a tela
+        buscarPausas(temporadaId).catch(() => []),
+      ])
+      return { data: { ranking, partidas, pausas }, versao }
+    },
+    [copaId, temporadaId, versao],
+  )
+  const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
+
+  if (carregando) return <Carregando />
+  if (!dados) return <Erro erro={erro} aoTentar={recarregar} />
+
+  return (
+    <>
+      <Ranking linhas={dados.ranking} nomes={nomes} meuClubeId={meuClubeId} />
+      <h3 className="font-display mt-5 mb-2 text-sm font-semibold tracking-wide text-slate-300 uppercase">Jogos</h3>
+      <Jogos partidas={dados.partidas} pausas={dados.pausas} nomes={nomes} meuClubeId={meuClubeId} hoje={hoje} />
+    </>
+  )
+}
