@@ -16,12 +16,16 @@ import { lerValor } from '../../lib/valores.js'
 import { botao, botaoPrincipal, campo, Secao } from './comum.jsx'
 
 async function buscarPainel() {
-  const [painel, usuarios, descricoes] = await Promise.all([
+  const [painel, listaUsuarios, carteiras, descricoes] = await Promise.all([
     supabase.rpc('rake_painel').then(exigir),
     supabase.rpc('admin_listar_usuarios').then(exigir),
+    // Saldo em rake de cada jogador (o admin lê todas as carteiras)
+    supabase.from('carteiras').select('perfil_id, rake_saldo').then(exigir),
     // A descrição curta dos parâmetros; se falhar, o editor só mostra a chave
     supabase.from('parametros').select('chave, valor, descricao').like('chave', 'rake_%').order('chave').then(({ data }) => data ?? []),
   ])
+  const rakePor = new Map(carteiras.map((c) => [c.perfil_id, Number(c.rake_saldo ?? 0)]))
+  const usuarios = listaUsuarios.map((u) => ({ ...u, rake_saldo: rakePor.get(u.perfil_id) ?? 0 }))
   return { data: { painel, usuarios, descricoes } }
 }
 
@@ -55,9 +59,17 @@ function Erro({ texto }) {
   return texto ? <p role="alert" className="mt-2 rounded-lg border border-red-900 bg-red-950/50 p-2 text-sm break-words text-red-300">{texto}</p> : null
 }
 
-// Entrada e correção: mesmo formato (usuário, rake, motivo), muda a função e o aviso
+// Depósito, saque, entrada direta (legado) e correção: mesmo formato (usuário, rake, motivo)
+const formas = {
+  deposito: { titulo: 'Depósito de rake', funcao: 'admin_rake_deposito', botao: 'Registrar depósito', sucesso: 'Depósito registrado!', nota: 'Credita só o saldo em rake do jogador, sem converter em Eurofic.' },
+  saque: { titulo: 'Saque de rake', funcao: 'admin_rake_saque', botao: 'Registrar saque', sucesso: 'Saque registrado!', nota: 'Use depois de pagar o jogador por fora: baixa o rake do saldo dele. Dá erro se o saldo não cobrir.' },
+  entrada: { titulo: 'Entrada direta em Eurofic (legado)', funcao: 'admin_rake_entrada', botao: 'Registrar entrada', sucesso: 'Entrada de rake registrada!', nota: 'Legado: converte o rake em Eurofic e credita direto na carteira do jogador.' },
+  correcao: { titulo: 'Correção', funcao: 'admin_rake_correcao', botao: 'Registrar correção', sucesso: 'Correção registrada!', nota: 'Debita o saldo do usuário e tira o rake do fundo. Dá erro se o saldo não cobrir.' },
+}
+
 function FormularioRake({ tipo, usuarios, cotacao, recarregar }) {
-  const entrada = tipo === 'entrada'
+  const forma = formas[tipo]
+  const convertido = tipo === 'entrada' || tipo === 'correcao'
   const { ocupado, erro, enviar } = useEnvio(recarregar)
   const [perfil, setPerfil] = useState('')
   const [texto, setTexto] = useState('')
@@ -69,15 +81,14 @@ function FormularioRake({ tipo, usuarios, cotacao, recarregar }) {
   async function aoEnviar(e) {
     e.preventDefault()
     if (invalido) return
-    const aviso = entrada
-      ? `Entrada de ${qtdRake(rake)} rake para ${apelido}? Vira ${moeda(rake * cotacao)} na carteira à cotação ${moeda(cotacao)}.`
-      : `Correção: debitar ${qtdRake(rake)} rake de ${apelido}? Tira ${moeda(rake * cotacao)} da carteira e devolve ao fundo.`
-    if (!window.confirm(aviso)) return
-    const ok = await enviar(
-      entrada ? 'admin_rake_entrada' : 'admin_rake_correcao',
-      { p_perfil: perfil, p_rake: rake, p_motivo: motivo.trim() || null },
-      entrada ? 'Entrada de rake registrada!' : 'Correção registrada!',
-    )
+    const avisos = {
+      deposito: `Depositar ${qtdRake(rake)} rake no saldo de ${apelido}? Não converte em Eurofic.`,
+      saque: `Sacar ${qtdRake(rake)} rake de ${apelido}? Confirme que você já pagou o jogador por fora.`,
+      entrada: `Entrada de ${qtdRake(rake)} rake para ${apelido}? Vira ${moeda(rake * cotacao)} na carteira à cotação ${moeda(cotacao)}.`,
+      correcao: `Correção: debitar ${qtdRake(rake)} rake de ${apelido}? Tira ${moeda(rake * cotacao)} da carteira e devolve ao fundo.`,
+    }
+    if (!window.confirm(avisos[tipo])) return
+    const ok = await enviar(forma.funcao, { p_perfil: perfil, p_rake: rake, p_motivo: motivo.trim() || null }, forma.sucesso)
     if (ok) {
       setTexto('')
       setMotivo('')
@@ -86,14 +97,14 @@ function FormularioRake({ tipo, usuarios, cotacao, recarregar }) {
 
   return (
     <form onSubmit={aoEnviar} className="space-y-2 rounded-xl border border-slate-800 bg-slate-900 p-3">
-      <h4 className="font-display text-base font-bold tracking-wide uppercase">{entrada ? 'Entrada de rake' : 'Correção'}</h4>
-      {!entrada && <p className="text-xs text-amber-300">Debita o saldo do usuário e tira o rake do fundo. Dá erro se o saldo não cobrir.</p>}
+      <h4 className="font-display text-base font-bold tracking-wide uppercase">{forma.titulo}</h4>
+      <p className="text-xs text-amber-300">{forma.nota}</p>
       <label className="block text-sm">
         Usuário
         <select value={perfil} onChange={(e) => setPerfil(e.target.value)} className={campo}>
           <option value="">Escolha…</option>
           {usuarios.map((u) => (
-            <option key={u.perfil_id} value={u.perfil_id}>{u.apelido}</option>
+            <option key={u.perfil_id} value={u.perfil_id}>{u.apelido} · {qtdRake(u.rake_saldo)} rake</option>
           ))}
         </select>
       </label>
@@ -101,7 +112,7 @@ function FormularioRake({ tipo, usuarios, cotacao, recarregar }) {
         Rake
         <input type="text" inputMode="decimal" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: 150" className={campo} />
       </label>
-      {rake !== null && rake > 0 && (
+      {convertido && rake !== null && rake > 0 && (
         <p className="text-sm text-slate-300">
           = <span className="font-semibold text-success-400">{moeda(rake * cotacao)}</span> à cotação {moeda(cotacao)}
         </p>
@@ -112,7 +123,7 @@ function FormularioRake({ tipo, usuarios, cotacao, recarregar }) {
         <input type="text" value={motivo} onChange={(e) => setMotivo(e.target.value)} className={campo} />
       </label>
       <button type="submit" disabled={ocupado || invalido} className={botaoPrincipal}>
-        {ocupado ? 'Aguarde…' : entrada ? 'Registrar entrada' : 'Registrar correção'}
+        {ocupado ? 'Aguarde…' : forma.botao}
       </button>
       <Erro texto={erro} />
     </form>
@@ -160,8 +171,8 @@ function FormularioCotacao({ cotacao, recarregar }) {
 
 // O tipo pode vir como 'entrada' ou 'rake_entrada'
 const semPrefixo = (tipo) => String(tipo).replace(/^rake_/, '')
-const estiloTipo = { entrada: 'bg-success-950 text-success-300', correcao: 'bg-amber-950 text-amber-300' }
-const rotuloTipo = { entrada: 'Entrada', correcao: 'Correção' }
+const estiloTipo = { entrada: 'bg-success-950 text-success-300', deposito: 'bg-success-950 text-success-300', saque: 'bg-red-950 text-red-300', correcao: 'bg-amber-950 text-amber-300' }
+const rotuloTipo = { entrada: 'Entrada', deposito: 'Depósito', saque: 'Saque', correcao: 'Correção' }
 
 function Movimentos({ movimentos, usuarios }) {
   const [perfil, setPerfil] = useState('')
@@ -201,7 +212,7 @@ function Movimentos({ movimentos, usuarios }) {
                   <td className="px-2 py-2">
                     <span className={`rounded px-1.5 py-0.5 font-semibold ${estiloTipo[semPrefixo(m.tipo)] ?? 'bg-slate-800 text-slate-300'}`}>{rotuloTipo[semPrefixo(m.tipo)] ?? m.tipo}</span>
                   </td>
-                  <td className="px-2 py-2 tabular-nums">{qtdRake(m.rake)}</td>
+                  <td className="px-2 py-2 tabular-nums">{Number(m.rake) > 0 && semPrefixo(m.tipo) === 'deposito' ? '+' : ''}{qtdRake(m.rake)}</td>
                   <td className="px-2 py-2 tabular-nums">{moeda(m.cotacao)}</td>
                   <td className="px-2 py-2 tabular-nums">{moeda(m.valor_cr)}</td>
                   <td className="px-2 py-2 break-words text-slate-400">{m.motivo ?? '—'}</td>
@@ -249,7 +260,7 @@ function Parametro({ chave, valor, descricao, recarregar }) {
 
 function Painel({ dados, recarregar }) {
   const { painel, usuarios, descricoes } = dados
-  const [forma, setForma] = useState('entrada')
+  const [forma, setForma] = useState('deposito')
   const historico = useMemo(() => [...(painel.historico ?? [])].sort((a, b) => String(a.dia).localeCompare(String(b.dia))).slice(-90), [painel.historico])
   const descricaoDe = new Map(descricoes.map((d) => [d.chave, d.descricao]))
   const parametros = Object.entries(painel.parametros ?? {}).sort(([a], [b]) => a.localeCompare(b))
@@ -274,12 +285,22 @@ function Painel({ dados, recarregar }) {
       )}
 
       <SectionTitle>Lançamentos</SectionTitle>
-      <Tabs opcoes={[['entrada', 'Entrada'], ['correcao', 'Correção'], ['cotacao', 'Cotação']]} ativa={forma} aoMudar={setForma} />
+      <Tabs opcoes={[['deposito', 'Depósito'], ['saque', 'Saque'], ['correcao', 'Correção'], ['entrada', 'Entrada direta (legado)'], ['cotacao', 'Cotação']]} ativa={forma} aoMudar={setForma} />
       {forma === 'cotacao' ? (
         <FormularioCotacao cotacao={Number(painel.cotacao)} recarregar={recarregar} />
       ) : (
         <FormularioRake key={forma} tipo={forma} usuarios={usuarios} cotacao={Number(painel.cotacao)} recarregar={recarregar} />
       )}
+
+      <SectionTitle>Saldo em rake por jogador</SectionTitle>
+      <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
+        {usuarios.map((u) => (
+          <li key={u.perfil_id} className="flex items-center justify-between gap-3 p-3 text-sm">
+            <span className="min-w-0 break-words">{u.apelido}</span>
+            <span className="shrink-0 font-semibold tabular-nums">{qtdRake(u.rake_saldo)} rake</span>
+          </li>
+        ))}
+      </ul>
 
       <Movimentos movimentos={painel.movimentos ?? []} usuarios={usuarios} />
 

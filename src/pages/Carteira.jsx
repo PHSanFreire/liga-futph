@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
-import CarteiraRake from '../components/CarteiraRake.jsx'
+import CambioRake from '../components/CambioRake.jsx'
+import ClubeCarteira from '../components/ClubeCarteira.jsx'
+import VendasClube from '../components/VendasClube.jsx'
 import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useToast } from '../contexts/toast.js'
@@ -109,6 +111,8 @@ function Extrato({ clubeId, primeiraPagina }) {
 
 export default function Carteira() {
   const { usuario } = useAuth()
+  // Sobe quando aporte, câmbio ou venda mexem na carteira: as partes da tela se recarregam
+  const [mexeu, setMexeu] = useState(0)
 
   const buscar = useCallback(async () => {
     const { meuClube } = await buscarClubes(usuario.id)
@@ -126,7 +130,20 @@ export default function Carteira() {
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
   const { meuClube, primeiraPagina, folha } = dados
-  if (!meuClube) return <section><CarteiraRake /><SemClube /></section>
+  function aoMudar() {
+    setMexeu((n) => n + 1)
+    recarregar()
+  }
+
+  if (!meuClube) {
+    return (
+      <section>
+        <CambioRake versao={mexeu} aoMudar={aoMudar} />
+        <VendasClube versao={mexeu} aoMudar={aoMudar} />
+        <SemClube />
+      </section>
+    )
+  }
 
   return (
     <section>
@@ -138,7 +155,9 @@ export default function Carteira() {
         </button>
       </div>
 
-      <CarteiraRake />
+      <CambioRake versao={mexeu} aoMudar={aoMudar} />
+      <ClubeCarteira clube={meuClube} usuarioId={usuario.id} versao={mexeu} aoMudar={aoMudar} />
+      <VendasClube versao={mexeu} aoMudar={aoMudar} />
 
       <SectionTitle>Próxima folha salarial</SectionTitle>
       <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
