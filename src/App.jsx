@@ -8,6 +8,7 @@ import Clube from './pages/Clube.jsx'
 import Clubes from './pages/Clubes.jsx'
 import EscolherClube from './pages/EscolherClube.jsx'
 import Liga from './pages/Liga.jsx'
+import Convite from './pages/Convite.jsx'
 import Login from './pages/Login.jsx'
 import Mercado from './pages/Mercado.jsx'
 import Noticias from './pages/Noticias.jsx'
@@ -17,6 +18,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/convite/:token" element={<Convite />} />
       <Route element={<RotaProtegida />}>
         <Route element={<Layout />}>
           <Route path="/" element={<Noticias />} />

@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
 import { Carregando } from '../components/Estado.jsx'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
+import Convites from './admin/Convites.jsx'
 import Clubes from './admin/Clubes.jsx'
 import Nacionalidades from './admin/Nacionalidades.jsx'
 import Parametros from './admin/Parametros.jsx'
@@ -13,6 +14,7 @@ import Usuarios from './admin/Usuarios.jsx'
 
 const secoes = {
   tempo: ['Tempo', Tempo],
+  convites: ['Convites', Convites],
   usuarios: ['Usuários', Usuarios],
   clubes: ['Clubes', Clubes],
   nomes: ['Nomes', NomesClubes],

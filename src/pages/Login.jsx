@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { Carregando } from '../components/Estado.jsx'
 import { useAuth } from '../contexts/auth.js'
+import { emailDoWhatsapp, mascararWhatsapp, whatsappValido } from '../lib/convites.js'
 
 const mensagens = {
-  invalid_credentials: 'E-mail ou senha incorretos.',
+  invalid_credentials: 'Login ou senha incorretos.',
   email_not_confirmed: 'Confirme seu e-mail antes de entrar.',
   user_already_exists: 'Já existe uma conta com este e-mail.',
   weak_password: 'Senha fraca. Use uma senha mais longa.',
@@ -21,11 +22,14 @@ export default function Login() {
   const [modo, setModo] = useState('entrar')
   const [apelido, setApelido] = useState('')
   const [email, setEmail] = useState('')
+  const [via, setVia] = useState('email') // email | whatsapp (só no modo entrar)
+  const [whatsapp, setWhatsapp] = useState('')
   const [senha, setSenha] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const cadastro = modo === 'cadastrar'
+  const porWhatsapp = !cadastro && via === 'whatsapp'
 
   if (carregando) return <Carregando />
   if (usuario) return <Navigate to={local.state?.de ?? '/'} replace />
@@ -38,6 +42,10 @@ export default function Login() {
       setErro('Informe um apelido.')
       return
     }
+    if (porWhatsapp && !whatsappValido(whatsapp)) {
+      setErro('Informe o WhatsApp com DDD.')
+      return
+    }
     setEnviando(true)
     try {
       if (cadastro) {
@@ -47,7 +55,7 @@ export default function Login() {
           setModo('entrar')
         }
       } else {
-        await entrar(email.trim(), senha)
+        await entrar(porWhatsapp ? emailDoWhatsapp(whatsapp) : email.trim(), senha)
       }
     } catch (e) {
       setErro(mensagens[e.code] ?? e.message)
@@ -72,17 +80,51 @@ export default function Login() {
       </h1>
       <p className="mt-2 text-center text-sm text-slate-400">{cadastro ? 'Crie sua conta' : 'Entre na sua conta'}</p>
 
-      <form onSubmit={aoEnviar} className="mt-8 space-y-4">
+      {!cadastro && (
+        <div className="mt-6 grid grid-cols-2 gap-1 rounded-lg border border-slate-800 bg-slate-900 p-1 text-sm font-medium">
+          {[['email', 'E-mail'], ['whatsapp', 'WhatsApp']].map(([chave, rotulo]) => (
+            <button
+              key={chave}
+              type="button"
+              onClick={() => {
+                setVia(chave)
+                setErro('')
+              }}
+              className={`rounded-md py-2 ${via === chave ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'}`}
+            >
+              {rotulo}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <form onSubmit={aoEnviar} className="mt-6 space-y-4">
         {cadastro && (
           <label className="block text-sm text-slate-300">
             Apelido
             <input className={campo} value={apelido} onChange={(e) => setApelido(e.target.value)} required maxLength={30} autoComplete="nickname" />
           </label>
         )}
-        <label className="block text-sm text-slate-300">
-          E-mail
-          <input className={campo} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
-        </label>
+        {porWhatsapp ? (
+          <label className="block text-sm text-slate-300">
+            WhatsApp
+            <input
+              className={campo}
+              type="tel"
+              inputMode="tel"
+              placeholder="(74) 99999-9999"
+              value={whatsapp}
+              onChange={(e) => setWhatsapp(mascararWhatsapp(e.target.value))}
+              required
+              autoComplete="username"
+            />
+          </label>
+        ) : (
+          <label className="block text-sm text-slate-300">
+            E-mail
+            <input className={campo} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+          </label>
+        )}
         <label className="block text-sm text-slate-300">
           Senha
           <input
@@ -104,7 +146,9 @@ export default function Login() {
         </button>
       </form>
 
-      <button type="button" onClick={trocarModo} className="mt-6 text-sm text-slate-400 underline">
+      {!cadastro && <p className="mt-4 text-xs text-slate-500">Esqueceu a senha? Peça um novo convite ao admin.</p>}
+
+      <button type="button" onClick={trocarModo} className="mt-4 self-start text-sm text-slate-400 underline">
         {cadastro ? 'Já tenho conta' : 'Criar uma conta'}
       </button>
     </div>
