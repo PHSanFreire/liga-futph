@@ -11,7 +11,7 @@ import { useAcao } from '../hooks/useAcao.js'
 import { useNomesLigas } from '../hooks/useNomesLigas.js'
 import { buscarClubes, buscarParametros, exigir, imposto } from '../lib/dados.js'
 import { buscarDisponibilidade } from '../lib/disponibilidade.js'
-import { AVISO_SALARIO, diasEntre, estaProtegido, formatarPrazo, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
+import { AVISO_SALARIO, data, diasEntre, estaProtegido, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Card from '../components/ui/Card.jsx'
@@ -59,7 +59,7 @@ function AlertaContrato({ fim, hoje, emprestimo }) {
   return (
     <p className="rounded-lg border border-amber-800 bg-amber-950/50 px-3 py-2 text-xs font-medium text-amber-300">
       {faltam > 0
-        ? `${emprestimo ? 'Empréstimo termina' : 'Contrato vence'} em ${formatarPrazo(faltam)}`
+        ? `${emprestimo ? 'Empréstimo termina' : 'Contrato vence'} em ${data(fim)}`
         : 'Contrato vencido'}
     </p>
   )

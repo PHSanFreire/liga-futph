@@ -112,14 +112,39 @@ export function formatarPrazo(dias) {
   return partes.join(' e ')
 }
 
-// "termina em 05/12/2027 (faltam 1 ano)". hoje é a data da liga (pode ser null)
+// Contrato vai até o fim da temporada (31/12): "termina em 31/12/2028 (Temporada 2028)". hoje é a data da liga (pode ser null)
 export function textoContrato(fim, hoje) {
   if (!fim) return '—'
-  if (!hoje) return `termina em ${data(fim)}`
-  const dias = diasEntre(hoje, fim)
-  if (dias <= 0) return `terminou em ${data(fim)} (vencido)`
-  const prazo = formatarPrazo(dias)
-  return `termina em ${data(fim)} (${['1 mês', '1 ano', 'menos de 1 mês'].includes(prazo) ? 'falta' : 'faltam'} ${prazo})`
+  if (hoje && diasEntre(hoje, fim) <= 0) return `terminou em ${data(fim)} (vencido)`
+  const fimDeTemporada = String(fim).slice(5, 10) === '12-31'
+  return `termina em ${data(fim)}${fimDeTemporada ? ` (Temporada ${String(fim).slice(0, 4)})` : ''}`
+}
+
+// "contrato até 31/12/2028 (Temporada 2028)"; vazio se não houver data
+export function textoFimContrato(fim) {
+  if (!fim) return ''
+  const ano = String(fim).slice(0, 4)
+  return `contrato até ${data(fim)}${String(fim).slice(5, 10) === '12-31' ? ` (Temporada ${ano})` : ''}`
+}
+
+// Opções de contrato por temporada: 1 = até o fim da temporada atual (31/12 do ano da liga).
+// n de 1 a 5; hoje = data da liga "aaaa-mm-dd".
+export const MAX_TEMPORADAS = 5
+export const TEMPORADAS_PADRAO = '2' // até o fim da temporada seguinte
+
+// Primeira opção liberada (fim depois de "apos"); a padrão se estiver liberada
+export function temporadaInicial(hoje, apos) {
+  const livres = opcoesTemporada(hoje).filter((o) => !apos || o.fim > apos)
+  if (livres.length === 0) return null
+  return String(livres.find((o) => String(o.n) === TEMPORADAS_PADRAO)?.n ?? livres[0].n)
+}
+export function opcoesTemporada(hoje) {
+  const ano0 = Number(String(hoje).slice(0, 4))
+  return Array.from({ length: MAX_TEMPORADAS }, (_, i) => {
+    const ano = ano0 + i
+    const fim = `${ano}-12-31`
+    return { n: i + 1, ano, fim, rotulo: `Temporada ${ano} (até ${data(fim)})` }
+  })
 }
 
 // Fim de empréstimo, com o prazo que falta

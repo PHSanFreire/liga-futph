@@ -1,17 +1,16 @@
 import { useCallback, useRef, useState } from 'react'
+import { useLiga } from '../contexts/liga.js'
 import { useToast } from '../contexts/toast.js'
 import { limparCache } from '../lib/cache.js'
 import { exigir } from '../lib/dados.js'
 import { traduzirErro } from '../lib/erros.js'
-import { formatarPrazo, moeda } from '../lib/formato.js'
+import { moeda, TEMPORADAS_PADRAO } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { lerValor } from '../lib/valores.js'
 import CampoValor from './CampoValor.jsx'
 import { Carregando, Erro } from './Estado.jsx'
-
-const MIN_DIAS = 30
-const MAX_DIAS = 1825
+import SeletorTemporadas from './SeletorTemporadas.jsx'
 
 const pedido = (c) => `salário ${moeda(c.salario_min)} /mês e luvas ${moeda(c.luvas_min)}`
 
@@ -25,21 +24,20 @@ function Aviso({ cor, children }) {
 
 function Formulario({ jogador, meuClube, iniciais, aoConcluir }) {
   const avisar = useToast()
+  const { hoje } = useLiga()
   const [condicoes, setCondicoes] = useState(iniciais)
   const [salario, setSalario] = useState(String(iniciais.salario_min))
   const [luvas, setLuvas] = useState(String(iniciais.luvas_min))
-  const [dias, setDias] = useState('672')
+  const [temporadas, setTemporadas] = useState(TEMPORADAS_PADRAO)
   const [resposta, setResposta] = useState(null) // 'contra' | 'recusa'
   const [ocupado, setOcupado] = useState(false)
   const emAndamento = useRef(false) // impede toque duplo
 
   const valorSalario = lerValor(salario)
   const valorLuvas = lerValor(luvas)
-  const numeroDias = Number(dias)
-  const diasValidos = Number.isInteger(numeroDias) && numeroDias >= MIN_DIAS && numeroDias <= MAX_DIAS
   const saldo = Number(meuClube.saldo)
   const semCaixa = valorLuvas !== null && valorLuvas > saldo
-  const podeEnviar = !ocupado && valorSalario !== null && valorLuvas !== null && diasValidos && !semCaixa
+  const podeEnviar = !ocupado && valorSalario !== null && valorLuvas !== null && Boolean(hoje) && !semCaixa
 
   async function enviar(e) {
     e.preventDefault()
@@ -54,7 +52,7 @@ function Formulario({ jogador, meuClube, iniciais, aoConcluir }) {
           p_clube: meuClube.id,
           p_salario: valorSalario,
           p_luvas: valorLuvas,
-          p_dias: numeroDias,
+          p_temporadas: Number(temporadas),
         }),
       )
       if (r.condicoes) setCondicoes(r.condicoes)
@@ -92,23 +90,7 @@ function Formulario({ jogador, meuClube, iniciais, aoConcluir }) {
       <CampoValor rotulo="Luvas (pagas uma vez, na assinatura)" valor={luvas} aoMudar={setLuvas} />
       {semCaixa && <Aviso cor="vermelho">As luvas oferecidas passam do caixa do clube.</Aviso>}
 
-      <label className="block text-sm text-slate-300">
-        Duração (dias da liga)
-        <input
-          type="number"
-          inputMode="numeric"
-          min={MIN_DIAS}
-          max={MAX_DIAS}
-          step={1}
-          required
-          value={dias}
-          onChange={(e) => setDias(e.target.value)}
-          className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base outline-none focus:border-emerald-400"
-        />
-        <span className="mt-1 block text-xs text-slate-500">
-          {diasValidos ? `= ${formatarPrazo(numeroDias)} · ` : ''}de {MIN_DIAS} a {MAX_DIAS} dias
-        </span>
-      </label>
+      <SeletorTemporadas valor={temporadas} aoMudar={setTemporadas} />
 
       <div aria-live="polite" className="space-y-2">
         {resposta === 'contra' && (

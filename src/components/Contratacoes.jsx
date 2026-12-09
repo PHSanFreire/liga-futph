@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { normalizar } from '../lib/busca.js'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
-import { dataCurta, moeda } from '../lib/formato.js'
+import { dataCurta, moeda, textoFimContrato } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
@@ -86,7 +86,7 @@ function Linha({ c, meuClubeId }) {
         <Selo classe={estiloPor[c.por] ?? 'bg-slate-800 text-slate-300'}>{c.por}</Selo>
       </p>
       <p className="mt-1 text-xs text-slate-500">
-        Valor {moeda(c.valor)} · Salário {moeda(c.salario_mensal)}/mês · Luvas {moeda(c.luvas)}
+        Valor {moeda(c.valor)} · Salário {moeda(c.salario_mensal)}/mês · Luvas {moeda(c.luvas)}{c.fim_contrato ? ` · ${textoFimContrato(c.fim_contrato)}` : ''}
       </p>
     </li>
   )

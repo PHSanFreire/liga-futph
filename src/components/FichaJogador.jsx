@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { imposto } from '../lib/dados.js'
-import { AVISO_SALARIO, DIAS_POR_MES, estaProtegido, formatarPrazo, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
+import { AVISO_SALARIO, DIAS_POR_MES, estaProtegido, TEMPORADAS_PADRAO, formatarPrazo, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Atributos from './Atributos.jsx'
@@ -11,6 +11,7 @@ import CarreiraJogador from './CarreiraJogador.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import NegociacaoLivre from './NegociacaoLivre.jsx'
+import SeletorTemporadas from './SeletorTemporadas.jsx'
 
 const botao = 'min-h-12 w-full rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40'
 
@@ -65,14 +66,15 @@ function ValorDeMercado({ jogador }) {
 
 // Estado comum de salário e duração
 function useContrato(piso) {
+  const { hoje } = useLiga()
   const [salario, setSalario] = useState(String(piso))
-  const [meses, setMeses] = useState('24')
-  const valores = { p_salario: Number(salario), p_dias: Number(meses) * DIAS_POR_MES }
-  return { piso, salario, setSalario, meses, setMeses, valores }
+  const [temporadas, setTemporadas] = useState(TEMPORADAS_PADRAO)
+  const valores = { p_salario: Number(salario), p_temporadas: Number(temporadas) }
+  return { piso, salario, setSalario, temporadas, setTemporadas, valores, pronto: Boolean(hoje) }
 }
 
 function CamposContrato({ contrato, rotuloSalario = 'Salário oferecido /mês' }) {
-  const { piso, salario, setSalario, meses, setMeses } = contrato
+  const { piso, salario, setSalario, temporadas, setTemporadas } = contrato
   return (
     <>
       <Campo
@@ -83,16 +85,7 @@ function CamposContrato({ contrato, rotuloSalario = 'Salário oferecido /mês' }
         min={piso}
         step="any"
       />
-      <Campo
-        rotulo="Duração (meses)"
-        dica={`= ${formatarPrazo(meses * DIAS_POR_MES)} · de 6 a 60 meses`}
-        value={meses}
-        onChange={(e) => setMeses(e.target.value)}
-        inputMode="numeric"
-        min={6}
-        max={60}
-        step={1}
-      />
+      <SeletorTemporadas valor={temporadas} aoMudar={setTemporadas} />
     </>
   )
 }
@@ -119,7 +112,7 @@ function FormProposta({ jogador, piso, meuClube, pct, acao, aoConcluir }) {
       <p className="text-xs text-slate-400">Clubes máquina costumam exigir de 5% a 25% acima do valor de mercado</p>
       <CamposContrato contrato={contrato} />
       <Custo rotulo="Valor" valor={valor} pct={pct} saldo={meuClube.saldo} />
-      <button type="submit" disabled={acao.ocupado || !cobre(valor, pct, meuClube.saldo)} className={botao}>
+      <button type="submit" disabled={acao.ocupado || !contrato.pronto || !cobre(valor, pct, meuClube.saldo)} className={botao}>
         {acao.ocupado ? 'Aguarde…' : 'Enviar proposta'}
       </button>
     </form>
@@ -150,7 +143,7 @@ function FormMulta({ jogador, piso, meuClube, pct, acao, aoConcluir }) {
     <form onSubmit={enviar} className="space-y-3">
       <Custo rotulo="Multa" valor={multa} pct={pct} saldo={meuClube.saldo} />
       <CamposContrato contrato={contrato} />
-      <button type="submit" disabled={acao.ocupado || protegido || !cobre(multa, pct, meuClube.saldo)} className={botao}>
+      <button type="submit" disabled={acao.ocupado || !contrato.pronto || protegido || !cobre(multa, pct, meuClube.saldo)} className={botao}>
         {acao.ocupado ? 'Aguarde…' : !protegido ? 'Pagar multa' : hoje ? textoProtecao(jogador.protegido_ate, hoje) : 'Aguardando a data da liga'}
       </button>
     </form>

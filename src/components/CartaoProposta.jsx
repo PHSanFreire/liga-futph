@@ -1,6 +1,6 @@
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import { useLiga } from '../contexts/liga.js'
-import { dataLocal, formatarPrazo, moeda, tempoRestante, textoAgenteLivre } from '../lib/formato.js'
+import { dataLocal, formatarPrazo, moeda, tempoRestante, textoAgenteLivre, textoFimContrato } from '../lib/formato.js'
 
 const rotulosStatus = {
   pendente: 'Pendente',
@@ -47,7 +47,7 @@ export default function Cartao({ item, nome, outraParte, avisoMaquina, enviada, 
       <p className="mt-2 text-sm text-slate-300">
         {emprestimo
           ? `Taxa ${moeda(item.taxa)} · ${formatarPrazo(item.dias)} · destino paga ${Number(item.pct_salario_destino)}% do salário · opção de compra: ${item.opcao_compra == null ? 'não' : moeda(item.opcao_compra)}`
-          : `Valor ${moeda(item.valor)} · salário ${moeda(item.salario_mensal)}/mês · contrato de ${formatarPrazo(item.duracao_dias)}`}
+          : `Valor ${moeda(item.valor)} · salário ${moeda(item.salario_mensal)}/mês${item.fim_contrato ? ` · ${textoFimContrato(item.fim_contrato)}` : ''}`}
       </p>
       <p className="mt-1 text-xs text-slate-500">
         {disputa ? (

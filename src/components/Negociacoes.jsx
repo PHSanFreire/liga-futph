@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useLiga } from '../contexts/liga.js'
 import { useAcoesProposta } from '../hooks/useAcoesProposta.js'
 import { normalizar } from '../lib/busca.js'
-import { data, moeda, textoAgenteLivre } from '../lib/formato.js'
+import { data, moeda, textoAgenteLivre, textoFimContrato } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
@@ -85,7 +85,7 @@ function Linha({ n, meuClubeId, agora, aoEntrar }) {
         </div>
       </div>
       <p className="mt-2 text-xs text-slate-300">
-        Oferta {moeda(n.valor)} · Salário {moeda(n.salario_mensal)}/mês · Luvas {moeda(n.luvas)}
+        Oferta {moeda(n.valor)} · Salário {moeda(n.salario_mensal)}/mês · Luvas {moeda(n.luvas)}{n.fim_contrato ? ` · ${textoFimContrato(n.fim_contrato)}` : ''}
       </p>
       <p className="mt-0.5 text-xs text-slate-500">
         {data(n.data_liga)}
