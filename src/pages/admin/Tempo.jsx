@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase.js'
 import SectionTitle from '../../components/ui/SectionTitle.jsx'
 import Stat from '../../components/ui/Stat.jsx'
 import AdiantarJogos from './AdiantarJogos.jsx'
+import ReiniciarTemporada from './ReiniciarTemporada.jsx'
 import { botao, botaoPrincipal, campo, Secao } from './comum.jsx'
 
 const MAXIMO_HORAS = 168
@@ -112,9 +113,14 @@ export default function Tempo() {
   return (
     <>
       <SectionTitle className="mb-2">Tempo da liga</SectionTitle>
-      <Secao consulta={buscarTempo}>{(tempo, recarregar) => <Painel tempo={tempo} recarregar={recarregar} />}</Secao>
+      <Secao consulta={buscarTempo}>
+        {/* A key refaz o campo de horas se o valor mudar no banco (ex.: depois de reiniciar a temporada) */}
+        {(tempo, recarregar) => <Painel key={tempo.horas_por_dia} tempo={tempo} recarregar={recarregar} />}
+      </Secao>
       <SectionTitle className="mt-6 mb-2">Avanço manual</SectionTitle>
       <AdiantarJogos />
+      <SectionTitle className="mt-6 mb-2">Zona de perigo</SectionTitle>
+      <ReiniciarTemporada />
     </>
   )
 }

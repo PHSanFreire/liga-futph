@@ -44,6 +44,15 @@ export function LigaProvider({ children }) {
     else aplicarData(String(data).slice(0, 10))
   }, [aplicarData])
 
+  // Para quando o banco muda por inteiro (reinício da temporada): limpa o cache e sobe a versão
+  // mesmo que a data continue a mesma, sem o aviso de "Novo dia"
+  const recarregarTudo = useCallback(async () => {
+    limparCache()
+    const { data, error } = await supabase.rpc('data_liga')
+    if (!error && data) hojeAtual.current = String(data).slice(0, 10)
+    setEstado((atual) => ({ hoje: hojeAtual.current, falhou: Boolean(error), versao: atual.versao + 1 }))
+  }, [])
+
   useEffect(() => {
     const primeira = setTimeout(atualizar, 0)
     // Reserva: se o Realtime falhar, a data ainda se atualiza sozinha
@@ -94,6 +103,6 @@ export function LigaProvider({ children }) {
     }
   }, [atualizar])
 
-  const valor = useMemo(() => ({ ...estado, atualizar }), [estado, atualizar])
+  const valor = useMemo(() => ({ ...estado, atualizar, recarregarTudo }), [estado, atualizar, recarregarTudo])
   return <LigaContext.Provider value={valor}>{children}</LigaContext.Provider>
 }
