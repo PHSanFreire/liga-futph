@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Abas from './Abas.jsx'
 import { Vazio } from './Estado.jsx'
 import SiglaSuperliga from './SiglaSuperliga.jsx'
+import PosBadge from './PosBadge.jsx'
 
 const subAbas = [
   ['gols', 'Artilheiros'],
@@ -56,7 +57,7 @@ export default function Artilharia({ listas, ordem, aoMudarOrdem, meuClubeId, va
                       <BandeiraJogador id={l.jogador_id} className="mr-1.5" />
                       <Link to={`/jogadores?jogador=${l.jogador_id}`}>{l.jogador}</Link>
                     </span>
-                    <span className="block text-[10px] text-slate-500">{l.posicao}</span>
+                    <span className="block"><PosBadge pos={l.posicao} /></span>
                   </td>
                   <td className="px-1 py-2">
                     <Link to={`/clubes/${l.clube_id}`} className="block truncate text-slate-300 underline decoration-slate-700 underline-offset-2">

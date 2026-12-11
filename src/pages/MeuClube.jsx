@@ -17,6 +17,7 @@ import { useConsulta } from '../lib/useConsulta.js'
 import Card from '../components/ui/Card.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 import Stat from '../components/ui/Stat.jsx'
+import PosBadge from '../components/PosBadge.jsx'
 
 // Jogadores do meu clube que estão emprestados a outros
 async function buscarCedidos(clubeId) {
@@ -224,7 +225,7 @@ export default function MeuClube() {
                   {j.nome}
                 </p>
                 <p className="flex flex-wrap gap-x-3 text-xs text-slate-400">
-                  <span className="font-semibold text-slate-300">{j.posicao}</span>
+                  <PosBadge pos={j.posicao} />
                   <span>
                     Clube: <BandeiraClube id={j.destinoId} className="mr-1" />
                     {porId.get(j.destinoId)?.nome ?? '—'}

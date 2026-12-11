@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Atributos from './Atributos.jsx'
 import { BandeiraJogador } from './Bandeira.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
+import PosBadge from './PosBadge.jsx'
 
 // detalhes: lista de [rótulo, valor] abaixo do nome
 // aoAbrir: se informado, o toque abre a ficha em vez de expandir os atributos
@@ -25,7 +26,7 @@ export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, 
             {jogador.nome}
           </span>
           <span className="flex flex-wrap gap-x-3 text-xs text-slate-400">
-            <span className="font-semibold text-slate-300">{jogador.posicao}</span>
+            <PosBadge pos={jogador.posicao} />
             {detalhes.map(([rotulo, valor]) => (
               <span key={rotulo || valor}>
                 {rotulo ? `${rotulo}: ${valor}` : valor}

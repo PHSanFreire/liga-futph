@@ -1,6 +1,7 @@
 import { BandeiraJogador } from './Bandeira.jsx'
 import { textoAmarelos, textoFora, textoGravidade } from '../lib/disponibilidade.js'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
+import PosBadge from './PosBadge.jsx'
 
 export function SeloFora({ indisponivel }) {
   const cor = indisponivel.motivo === 'lesao' ? 'bg-red-950 text-red-300' : 'bg-amber-950 text-amber-300'
@@ -40,7 +41,7 @@ export function Enfermaria({ jogadores, fora }) {
                   {j.nome}
                 </span>
                 <span className="text-xs text-slate-500">
-                  {j.posicao} · {textoGravidade(j.indisponivel)}
+                  <PosBadge pos={j.posicao} className="mr-1.5" />{textoGravidade(j.indisponivel)}
                 </span>
               </span>
               <span className="shrink-0">

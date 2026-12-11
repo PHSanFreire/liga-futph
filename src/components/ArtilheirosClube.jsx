@@ -1,6 +1,7 @@
 import { BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
+import PosBadge from './PosBadge.jsx'
 
 // consulta: resultado do useConsulta com a artilharia do clube (a mesma usada no elenco)
 export default function ArtilheirosClube({ consulta }) {
@@ -21,7 +22,7 @@ export default function ArtilheirosClube({ consulta }) {
                 <BandeiraJogador id={l.jogador_id} className="mr-1.5" />
                 {l.jogador}
               </span>
-              <span className="text-xs text-slate-500">{l.posicao}</span>
+              <PosBadge pos={l.posicao} />
             </span>
             <span className="shrink-0 tabular-nums">
               <span className="font-bold text-emerald-400">{l.gols} G</span>

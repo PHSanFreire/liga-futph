@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
+import PosBadge from './PosBadge.jsx'
 
 const LIMITE_LIGA = 1000 // aba da Liga: carrega tudo e filtra no aparelho
 const LIMITE_CLUBE = 5 // retrato do clube
@@ -67,7 +68,7 @@ function Linha({ c, meuClubeId }) {
         <span className="shrink-0 text-xs text-slate-500">{dataCurta(c.data_liga)}</span>
       </p>
       <p className="text-xs text-slate-400">
-        {c.posicao} · {c.nota} ·{' '}
+        <PosBadge pos={c.posicao} className="mr-1.5" />{c.nota} ·{' '}
         {livre ? (
           'Livre'
         ) : (

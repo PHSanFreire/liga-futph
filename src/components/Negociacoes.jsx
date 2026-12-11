@@ -15,6 +15,7 @@ import FichaDaDisputa from './FichaDaDisputa.jsx'
 import PropostasClube from './PropostasClube.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import Tabs from './ui/Tabs.jsx'
+import PosBadge from './PosBadge.jsx'
 
 const LIMITE_RPC = 1000
 const POR_PAGINA = 300 // quantas linhas aparecem de início; "Carregar mais" soma 300 até 1000
@@ -79,7 +80,7 @@ function Linha({ n, meuClubeId, agora, aoEntrar }) {
             </span>
           </p>
           <p className="text-xs text-slate-400">
-            {n.posicao} · <NomeClube id={n.clube_origem_id} nome={n.clube_origem} /> → <NomeClube id={n.clube_destino_id} nome={n.clube_destino} />
+            <PosBadge pos={n.posicao} className="mr-1.5" /><NomeClube id={n.clube_origem_id} nome={n.clube_origem} /> → <NomeClube id={n.clube_destino_id} nome={n.clube_destino} />
           </p>
           {n.liga_destino && <p className="text-[11px] text-slate-500">{n.liga_destino}</p>}
         </div>

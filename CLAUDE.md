@@ -74,6 +74,9 @@ A origem do clube é o PAÍS (Espanha, Inglaterra, Alemanha...), nunca o nome da
 - `components/Bandeira.jsx`: `<Bandeira codigo pais />`, `<BandeiraClube id />`, `<BandeiraJogador id />` (cruzam pelo id; sem código não mostram nada). Usadas ao lado do nome de clube e de jogador em listas, cartões, fichas e cabeçalhos.
 - Admin > Nacionalidades (`pages/admin/Nacionalidades.jsx`): jogadores sem país via `admin_jogadores_sem_pais(p_busca, p_limite)`, países da tabela `nacoes` (en, pt, cod), grava com `admin_definir_nacionalidade(p_jogador, p_codigo)`. O mapa de bandeiras só reflete a mudança depois de recarregar o app.
 
+## Posição do jogador
+- Sempre use `components/PosBadge.jsx` (`<PosBadge pos={...} />`), nunca a sigla em texto puro. Cores por setor em `lib/posicao.js` (`corPosicao`): GK dourado, defesa (CB LB RB LWB RWB SW) azul, meio (CDM CM CAM LM RM DM AM) verde, ataque (ST CF SS LW RW) vermelho; código desconhecido = cinza. Caixa com min-w 34px, 11px negrito.
+
 ## Regras de UI
 - Mobile primeiro. Desktop com navegação lateral, mobile com barra inferior.
 - Erros do banco vêm em português: mostre a mensagem num toast.

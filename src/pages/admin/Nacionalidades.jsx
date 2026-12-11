@@ -7,6 +7,7 @@ import { useToast } from '../../contexts/toast.js'
 import { exigir } from '../../lib/dados.js'
 import { traduzirErro } from '../../lib/erros.js'
 import { supabase } from '../../lib/supabase.js'
+import PosBadge from '../../components/PosBadge.jsx'
 
 const LIMITE = 50
 const ESPERA = 300
@@ -61,7 +62,7 @@ function Linha({ jogador, nacoes, aoDefinir }) {
         <NotaBadge nota={jogador.nota} className="size-10 text-lg" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{jogador.nome}</p>
-          <p className="text-xs text-slate-400">{jogador.posicao}</p>
+          <p><PosBadge pos={jogador.posicao} /></p>
         </div>
       </div>
       <div className="mt-2 flex items-center gap-2">

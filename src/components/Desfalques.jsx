@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { SeloFora } from './Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
+import PosBadge from './PosBadge.jsx'
 
 const IDS_POR_CONSULTA = 200 // para o endereço da consulta não ficar grande demais
 const seletor = 'min-w-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base'
@@ -106,7 +107,7 @@ export default function Desfalques({ clubes, versao, meuClubeId }) {
                     {d.nome}
                   </span>
                   <span className="block truncate text-xs text-slate-400">
-                    {d.posicao} · {d.nota} · <BandeiraClube id={d.clubeId} className="mx-0.5" /> {clubes.get(d.clubeId)?.nome ?? '—'}
+                    <PosBadge pos={d.posicao} className="mr-1.5" />{d.nota} · <BandeiraClube id={d.clubeId} className="mx-0.5" /> {clubes.get(d.clubeId)?.nome ?? '—'}
                   </span>
                   <span className="block truncate text-xs text-slate-500">
                     {[textoDoClube(clubes.get(d.clubeId)), textoGravidade(d)].filter(Boolean).join(' · ')}

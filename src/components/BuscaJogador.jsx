@@ -7,6 +7,7 @@ import { useConsulta } from '../lib/useConsulta.js'
 import Atributos from './Atributos.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
+import PosBadge from './PosBadge.jsx'
 
 const MINIMO_LETRAS = 2
 const ATRASO_MS = 300
@@ -72,7 +73,7 @@ function Historico({ jogadorId, aoVoltar }) {
           {jogador.nome}
         </h2>
         <p className="text-sm text-slate-400">
-          {jogador.posicao} · Nota {jogador.nota} · Valor {moeda(jogador.valor)}
+          <PosBadge pos={jogador.posicao} className="mr-1.5" />Nota {jogador.nota} · Valor {moeda(jogador.valor)}
         </p>
 
         <div className="mt-3 space-y-1.5 border-t border-slate-800 pt-3">
@@ -208,7 +209,7 @@ export default function BuscaJogador() {
                     {j.nome}
                   </span>
                   <span className="block truncate text-xs text-slate-400">
-                    {j.posicao} · {j.nota} · {j.situacao === 'agente livre' || !j.clube ? 'Agente livre' : j.clube}
+                    <PosBadge pos={j.posicao} className="mr-1.5" />{j.nota} · {j.situacao === 'agente livre' || !j.clube ? 'Agente livre' : j.clube}
                     {j.situacao === 'emprestado' && ' (emprestado)'}
                   </span>
                 </span>

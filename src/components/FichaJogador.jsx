@@ -12,6 +12,7 @@ import { Carregando, Erro } from './Estado.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import NegociacaoLivre from './NegociacaoLivre.jsx'
 import SeletorTemporadas from './SeletorTemporadas.jsx'
+import PosBadge from './PosBadge.jsx'
 
 const botao = 'min-h-12 w-full rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40'
 
@@ -293,7 +294,7 @@ export default function FichaJogador({ jogador, clube, meuClube, mercadoAberto, 
           {jogador.nota ?? '—'}
         </span>
         <div className="text-sm text-slate-400">
-          <p className="font-semibold text-slate-200">{jogador.posicao}</p>
+          <p><PosBadge pos={jogador.posicao} /></p>
           <p>
             {clube?.nome ?? 'Agente livre'}
             {jogador.idade != null && ` · ${jogador.idade} anos`}

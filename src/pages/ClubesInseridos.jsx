@@ -8,6 +8,7 @@ import FolhaInferior from '../components/FolhaInferior.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import PosBadge from '../components/PosBadge.jsx'
 
 const buscarEstrutura = () => supabase.rpc('estrutura_superligas')
 
@@ -134,7 +135,7 @@ function TabelaElenco({ jogadores }) {
           <tbody className="divide-y divide-slate-800">
             {jogadores.map((j) => (
               <tr key={j.jogador_id}>
-                <td className="py-1.5 pr-2 text-xs text-slate-400">{j.posicao}</td>
+                <td className="py-1.5 pr-2"><PosBadge pos={j.posicao} /></td>
                 <td className="py-1.5 pr-2 whitespace-nowrap">
                   <Bandeira codigo={j.nacionalidade_cod} pais={j.nacionalidade} className="mr-1.5" />
                   {j.nome}

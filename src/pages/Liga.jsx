@@ -30,6 +30,7 @@ import { supabase } from '../lib/supabase.js'
 import { buscarSuperligas } from '../lib/superligas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
+import PosBadge from '../components/PosBadge.jsx'
 
 const ordemEmCampo = ['GK', 'LB', 'CB', 'RB', 'CM', 'LW', 'ST', 'RW']
 
@@ -92,10 +93,10 @@ function MeuTime({ clubeId, escalacao }) {
           <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
             {escalacao.titulares.map((t) => (
               <li key={t.slot} className={`flex items-center gap-3 p-3 ${fora.has(t.jogador_id) ? 'bg-red-950/30' : ''}`}>
-                <span className="w-9 shrink-0 text-xs font-bold text-slate-400">{t.posicao_slot}</span>
+                <PosBadge pos={t.posicao_slot} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{t.jogador?.nome ?? '—'}</span>
-                  <span className="text-xs text-slate-500">Posição: {t.jogador?.posicao ?? '—'}</span>
+                  <span className="text-xs text-slate-500">Posição: {t.jogador?.posicao ? <PosBadge pos={t.jogador.posicao} /> : '—'}</span>
                   {fora.has(t.jogador_id) && (
                     <span className="mt-1 block">
                       <SeloFora indisponivel={fora.get(t.jogador_id)} />
