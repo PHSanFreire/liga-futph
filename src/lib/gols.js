@@ -19,14 +19,15 @@ export function buscarGols(partidaId) {
 
 const colunas = 'jogador_id, jogador, posicao, clube_id, clube, gols, assistencias'
 
-// Top 20 de uma competição. principal: 'gols' ou 'assistencias'
-function top20(temporadaId, nivel, grupo, principal, desempate) {
+// Top 20 de uma série. A view não tem superliga: o filtro é pelos clubes dela.
+// principal: 'gols' ou 'assistencias'
+function top20(temporadaId, nivel, clubeIds, principal, desempate) {
   return supabase
     .from('artilharia_temporada')
     .select(colunas)
     .eq('temporada_id', temporadaId)
     .eq('nivel', nivel)
-    .eq('grupo', grupo)
+    .in('clube_id', clubeIds)
     .gt(principal, 0)
     .order(principal, { ascending: false })
     .order(desempate, { ascending: false })
@@ -35,11 +36,12 @@ function top20(temporadaId, nivel, grupo, principal, desempate) {
     .then(exigir)
 }
 
-export function buscarArtilharia(temporadaId, nivel, grupo) {
-  return comCache(`artilharia-${temporadaId}-${nivel}-${grupo}`, async () => {
+export function buscarArtilharia(temporadaId, nivel, clubeIds) {
+  if (clubeIds.length === 0) return Promise.resolve({ gols: [], assistencias: [] })
+  return comCache(`artilharia-${temporadaId}-${nivel}-${clubeIds.join(',')}`, async () => {
     const [gols, assistencias] = await Promise.all([
-      top20(temporadaId, nivel, grupo, 'gols', 'assistencias'),
-      top20(temporadaId, nivel, grupo, 'assistencias', 'gols'),
+      top20(temporadaId, nivel, clubeIds, 'gols', 'assistencias'),
+      top20(temporadaId, nivel, clubeIds, 'assistencias', 'gols'),
     ])
     return { gols, assistencias }
   })

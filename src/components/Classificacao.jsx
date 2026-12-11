@@ -2,9 +2,7 @@ import { BandeiraClube } from './Bandeira.jsx'
 import { Link } from 'react-router-dom'
 import { Vazio } from './Estado.jsx'
 import Resultado from './Resultado.jsx'
-import { porClassificacao, zonaDa } from '../lib/divisoes.js'
-
-const zerado = { jogos: 0, vitorias: 0, empates: 0, derrotas: 0, gols_pro: 0, gols_contra: 0, saldo_gols: 0, pontos: 0 }
+import { montarTabela, zonaDa } from '../lib/divisoes.js'
 
 const colunas = [
   ['J', 'jogos'],
@@ -18,36 +16,19 @@ const colunas = [
 
 const zonas = {
   sobe: { cor: 'bg-success-500', fundo: 'bg-success-500/10', rotulo: 'Sobe direto' },
-  playoff: { cor: 'bg-sky-500', fundo: 'bg-sky-500/10', rotulo: 'Playoff (jogo único)' },
-  cai: { cor: 'bg-red-500', fundo: 'bg-red-500/10', rotulo: 'Desce' },
-}
-
-// Todos os clubes do grupo, mesmo sem jogo. O último desempate (id do clube) é o mesmo
-// que o banco usa para definir quem vai ao playoff.
-// Em temporada encerrada, a posição oficial (pos) manda na ordem.
-function montarTabela(inscritos, linhas, nomes) {
-  const porClube = new Map(linhas.map((l) => [l.clube_id, l]))
-  return inscritos
-    .map(({ clube_id, pos, resultado }) => ({
-      ...zerado,
-      ...porClube.get(clube_id),
-      clube_id,
-      pos,
-      resultado,
-      nome: nomes.get(clube_id)?.nome ?? '—',
-    }))
-    .sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0) || porClassificacao(a, b))
+  playoff: { cor: 'bg-amber-400', fundo: 'bg-amber-400/10', rotulo: 'Playoff de acesso (ida e volta)' },
+  cai: { cor: 'bg-red-500', fundo: 'bg-red-500/10', rotulo: 'Rebaixado' },
 }
 
 export default function Classificacao({ encerrada, divisao, inscritos, linhas, nomes, meuClubeId }) {
   const tabela = montarTabela(inscritos, linhas, nomes)
   const legenda = [
-    divisao.nivel > 1 && divisao.sobe_direto > 0 && zonas.sobe,
+    divisao.sobe_direto > 0 && zonas.sobe,
     divisao.sobe_playoff > 0 && zonas.playoff,
     divisao.cai > 0 && zonas.cai,
   ].filter(Boolean)
 
-  if (tabela.length === 0) return <Vazio>Nenhum clube neste grupo.</Vazio>
+  if (tabela.length === 0) return <Vazio>Nenhum clube nesta série.</Vazio>
 
   return (
     <>
@@ -83,9 +64,6 @@ export default function Classificacao({ encerrada, divisao, inscritos, linhas, n
                       )}
                       <BandeiraClube id={l.clube_id} />
                       <Link to={`/clubes/${l.clube_id}`} className="truncate">{l.nome}</Link>
-                      {zona === 'playoff' && (
-                        <span className="shrink-0 rounded bg-sky-500/20 px-1 text-[9px] font-bold tracking-wide text-sky-300 uppercase">Playoff</span>
-                      )}
                       {encerrada && <Resultado resultado={l.resultado} />}
                     </span>
                   </td>

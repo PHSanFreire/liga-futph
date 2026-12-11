@@ -5,35 +5,38 @@ import AbaCopas from '../components/AbaCopas.jsx'
 import Artilharia from '../components/Artilharia.jsx'
 import Campeoes from '../components/Campeoes.jsx'
 import Classificacao from '../components/Classificacao.jsx'
-import Copa from '../components/Copa.jsx'
 import Desfalques from '../components/Desfalques.jsx'
 import { SeloFora } from '../components/Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import JogosRodadas from '../components/JogosRodadas.jsx'
 import Noticias from '../components/Noticias.jsx'
-import Playoffs from '../components/Playoffs.jsx'
+import Playoffs, { ConfrontoDoPlayoff } from '../components/Playoffs.jsx'
+import Regulamento from '../components/Regulamento.jsx'
 import SeletorCompeticao from '../components/SeletorCompeticao.jsx'
 import SeletorTemporada from '../components/SeletorTemporada.jsx'
 import SemClube from '../components/SemClube.jsx'
 import TrocasAutomaticas from '../components/TrocasAutomaticas.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useCompeticao } from '../hooks/useCompeticao.js'
-import { useNomesLigas } from '../hooks/useNomesLigas.js'
 import { useTemporada } from '../hooks/useTemporada.js'
 import { limparCache } from '../lib/cache.js'
-import { buscarCopa, buscarCopas, buscarJogosDeCopaDoClube } from '../lib/copas.js'
+import { buscarCopas, buscarJogosDeCopaDoClube } from '../lib/copas.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
 import { buscarDisponibilidade } from '../lib/disponibilidade.js'
 import { buscarArtilharia } from '../lib/gols.js'
 import { buscarCalendario, buscarPausas } from '../lib/partidas.js'
+import { comRotuloDePlayoff } from '../lib/playoffs.js'
 import { supabase } from '../lib/supabase.js'
+import { buscarSuperligas } from '../lib/superligas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 
 const ordemEmCampo = ['GK', 'LB', 'CB', 'RB', 'CM', 'LW', 'ST', 'RW']
 
 const buscarDivisoes = () =>
-  supabase.from('divisoes').select('nivel, nome, grupos, sobe_direto, sobe_playoff, cai').order('nivel')
+  supabase.from('divisoes').select('nivel, nome, sobe_direto, sobe_playoff, cai').order('nivel')
+
+const buscarListaDeSuperligas = async () => ({ data: await buscarSuperligas() })
 
 async function buscarEscalacao(clubeId) {
   const [escalacao, titulares] = await Promise.all([
@@ -111,7 +114,7 @@ function MeuTime({ clubeId, escalacao }) {
 
 export default function Liga() {
   const { usuario } = useAuth()
-  // Aba, temporada e competição ficam no endereço (/liga?aba=jogos&temp=5&div=3&grupo=2 ou &copa=topo)
+  // Aba, temporada, superliga e série ficam no endereço (/liga?aba=jogos&temp=5&liga=1&div=3)
   const [busca, setBusca] = useSearchParams()
   const abaUrl = busca.get('aba') ?? 'tabela'
   const setAba = (nova) =>
@@ -124,7 +127,7 @@ export default function Liga() {
       },
       { replace: true },
     )
-  // A rodada escolhida só vale para a competição em que foi escolhida
+  // A rodada escolhida só vale para a série em que foi escolhida
   const [escolha, setEscolha] = useState({ competicao: null, rodada: null })
 
   const buscarBase = useCallback(async () => {
@@ -140,6 +143,7 @@ export default function Liga() {
   const base = useConsulta(buscarBase, { manter: true })
   // Separada da base: se falhar, "Meu time" e "Notícias" continuam funcionando
   const divisoes = useConsulta(buscarDivisoes)
+  const superligas = useConsulta(buscarListaDeSuperligas)
   const { temporada, escolher: escolherTemporada } = useTemporada(base.dados?.temporadas)
   const temporadaId = temporada?.id
   const meuClubeId = base.dados?.meuClube?.id
@@ -147,48 +151,43 @@ export default function Liga() {
   // Onde o clube do usuário estava na temporada escolhida
   const buscarMinha = useCallback(async () => {
     if (!temporadaId || !meuClubeId) return { data: null }
-    return supabase.from('temporada_clubes').select('nivel, grupo').eq('temporada_id', temporadaId).eq('clube_id', meuClubeId).maybeSingle()
+    return supabase.from('temporada_clubes').select('nivel, superliga_id').eq('temporada_id', temporadaId).eq('clube_id', meuClubeId).maybeSingle()
   }, [temporadaId, meuClubeId])
   const minha = useConsulta(buscarMinha)
 
-  const { ligas } = useNomesLigas()
   const buscarCopasDaTemporada = useCallback(async () => ({ data: temporadaId ? await buscarCopas(temporadaId) : [] }), [temporadaId])
   const copas = useConsulta(buscarCopasDaTemporada)
-  // Ainda não existem copas (voltam nas Fases 2 e 3): sem dados, a aba some
+  // Sem copas na temporada, a aba some
   const semCopas = !copas.carregando && !copas.erro && (copas.dados ?? []).length === 0
   const aba = abaUrl === 'copas' && semCopas ? 'tabela' : abaUrl
 
-  // Tabela, Jogos e Artilharia são só das ligas; as copas ficam na aba Copas
-  const copasNoSeletor = []
-  // Onde o clube está: a temporada escolhida manda; sem ela, vale a divisão atual do clube
-  const clubeAtual = base.dados?.meuClube
-  const ondeEstou = minha.dados ?? (clubeAtual?.nivel ? { nivel: clubeAtual.nivel, grupo: clubeAtual.grupo } : null)
-  const competicao = useCompeticao(divisoes.dados, ondeEstou, copasNoSeletor)
-  const { nivel, grupo, copa } = competicao
-  const variosGrupos = (competicao.divisao?.grupos ?? 1) > 1
-  const copaId = copa?.id
-  // Espera saber onde o clube estava, para não buscar uma liga à toa e trocar em seguida
-  const pronta = Boolean(temporadaId) && nivel !== null && !minha.carregando
+  // Onde o clube está: a temporada escolhida manda; sem ela, vale o cadastro atual do clube
+  const ondeEstou = minha.dados ?? base.dados?.meuClube ?? null
+  const competicao = useCompeticao(superligas.dados, divisoes.dados, ondeEstou)
+  const { superligaId, nivel } = competicao
+  const chave = `${temporadaId}-${superligaId}-${nivel}`
+  // Espera saber onde o clube estava, para não buscar uma série à toa e trocar em seguida
+  const pronta = Boolean(temporadaId) && superligaId !== null && nivel !== null && !minha.carregando
 
-  const buscarDaCopa = useCallback(
-    async () => ({ data: temporadaId && copaId ? await buscarCopa(temporadaId, copaId) : null }),
-    [temporadaId, copaId],
-  )
-  const daCopa = useConsulta(buscarDaCopa)
-
-  // Sempre filtrado por temporada + divisão + grupo, para não bater no limite de 1000 linhas
+  // Sempre filtrado por temporada + superliga + série, para não bater no limite de 1000 linhas
   const buscarCompeticao = useCallback(async () => {
-    if (!pronta || copaId) return { data: null }
-    const doGrupo = (tabela, colunas) =>
-      supabase.from(tabela).select(colunas).eq('temporada_id', temporadaId).eq('nivel', nivel).eq('grupo', grupo).then(exigir)
-    const [inscritos, linhas] = await Promise.all([
-      doGrupo('temporada_clubes', 'clube_id, pos, resultado'),
-      doGrupo('classificacao', '*'),
+    if (!pronta) return { data: null }
+    const daSerie = (tabela, colunas) =>
+      supabase.from(tabela).select(colunas).eq('temporada_id', temporadaId).eq('superliga_id', superligaId).eq('nivel', nivel)
+    const [inscritos, linhas, partidas] = await Promise.all([
+      daSerie('temporada_clubes', 'clube_id, pos, resultado').then(exigir),
+      daSerie('classificacao', '*')
+        .order('pontos', { ascending: false })
+        .order('vitorias', { ascending: false })
+        .order('saldo_gols', { ascending: false })
+        .order('gols_pro', { ascending: false })
+        .then(exigir),
+      buscarCalendario(temporadaId, superligaId, nivel),
     ])
-    // Série C: os jogos contra o outro grupo também são deste calendário (clubes do grupo como visitantes)
-    const partidas = await buscarCalendario(temporadaId, nivel, grupo, variosGrupos ? inscritos.map((i) => i.clube_id) : [])
-    return { data: { inscritos, linhas, partidas } }
-  }, [pronta, copaId, temporadaId, nivel, grupo, variosGrupos])
+    // A chave impede que a série anterior apareça sob o seletor da nova
+    const daChave = `${temporadaId}-${superligaId}-${nivel}`
+    return { data: { chave: daChave, inscritos, linhas, partidas: comRotuloDePlayoff(partidas) } }
+  }, [pronta, temporadaId, superligaId, nivel])
 
   const jogos = useConsulta(buscarCompeticao)
 
@@ -205,38 +204,38 @@ export default function Liga() {
 
   const [ordem, setOrdem] = useState('gols')
   const naArtilharia = aba === 'artilharia'
+  const inscritos = jogos.dados?.chave === chave ? jogos.dados.inscritos : null
   const buscarGoleadores = useCallback(async () => {
-    if (!naArtilharia || !pronta) return { data: null }
-    return { data: await buscarArtilharia(temporadaId, nivel, grupo) }
-  }, [naArtilharia, pronta, temporadaId, nivel, grupo])
+    if (!naArtilharia || !inscritos) return { data: null }
+    return { data: await buscarArtilharia(temporadaId, nivel, inscritos.map((i) => i.clube_id)) }
+  }, [naArtilharia, inscritos, temporadaId, nivel])
   const goleadores = useConsulta(buscarGoleadores)
 
   const { recarregar: recarregarBase } = base
   const { recarregar: recarregarDivisoes } = divisoes
+  const { recarregar: recarregarSuperligas } = superligas
   const { recarregar: recarregarMinha } = minha
   const { recarregar: recarregarJogos } = jogos
   const { recarregar: recarregarJogosDeCopa } = jogosDeCopa
   const { recarregar: recarregarGoleadores } = goleadores
   const { recarregar: recarregarCopas } = copas
-  const { recarregar: recarregarDaCopa } = daCopa
   const recarregar = useCallback(() => {
     recarregarBase()
     recarregarDivisoes()
+    recarregarSuperligas()
     recarregarMinha()
     recarregarJogos()
     recarregarJogosDeCopa()
     recarregarGoleadores()
     recarregarCopas()
-    recarregarDaCopa()
-  }, [recarregarBase, recarregarDivisoes, recarregarMinha, recarregarJogos, recarregarJogosDeCopa, recarregarGoleadores, recarregarCopas, recarregarDaCopa])
+  }, [recarregarBase, recarregarDivisoes, recarregarSuperligas, recarregarMinha, recarregarJogos, recarregarJogosDeCopa, recarregarGoleadores, recarregarCopas])
   const atualizando =
     base.atualizando ||
     divisoes.atualizando ||
     minha.atualizando ||
     jogos.atualizando ||
     goleadores.atualizando ||
-    copas.atualizando ||
-    daCopa.atualizando
+    copas.atualizando
 
   // Temporada encerrada não muda: não precisa ficar atualizando
   const encerrada = temporada?.fase === 'encerrada'
@@ -254,7 +253,6 @@ export default function Liga() {
   if (base.erro && !base.dados) return <Erro erro={base.erro} aoTentar={recarregar} />
 
   const { porId, meuClube, temporadas, escalacao } = base.dados
-  const chave = `${temporadaId}-${nivel}-${grupo}`
 
   // "Atualizar" ignora o cache de 60s
   function atualizarAgora() {
@@ -268,47 +266,68 @@ export default function Liga() {
     return <Artilharia listas={goleadores.dados} ordem={ordem} aoMudarOrdem={setOrdem} meuClubeId={meuClube?.id} />
   }
 
-  const naCompeticao = aba === 'tabela' || aba === 'jogos' || naArtilharia
+  const naCompeticao = aba === 'tabela' || aba === 'jogos' || aba === 'playoffs' || naArtilharia
   const ativa = temporadas.find((t) => t.ativa)
-  const nomeNoTopo = naCompeticao || aba === 'copas' || aba === 'playoffs' ? temporada?.nome : ativa?.nome
+  const nomeNoTopo = naCompeticao || aba === 'copas' ? temporada?.nome : ativa?.nome
 
-  function conteudoCopa() {
-    if (daCopa.erro) return <Erro erro={daCopa.erro} aoTentar={recarregar} />
-    if (daCopa.carregando || !daCopa.dados) return <Carregando />
-    return <Copa key={copa.id} copa={copa} {...daCopa.dados} nomes={porId} meuClubeId={meuClube?.id} />
+  // Sem temporada ainda dá para ver quem está em cada série (tabela zerada)
+  function conteudoSemTemporada() {
+    if (aba !== 'tabela') return <Vazio>A temporada ainda não começou.</Vazio>
+    const daSerie = [...porId.values()]
+      .filter((c) => c.superliga_id === superligaId && c.nivel === nivel)
+      .sort((a, b) => a.nome.localeCompare(b.nome))
+    return (
+      <>
+        <p className="mb-2 text-xs text-slate-400">A temporada ainda não começou. Clubes em ordem alfabética.</p>
+        <Classificacao
+          divisao={competicao.divisao}
+          // A posição aqui só mantém a ordem alfabética
+          inscritos={daSerie.map((c, i) => ({ clube_id: c.id, pos: i + 1 }))}
+          linhas={[]}
+          nomes={porId}
+          meuClubeId={meuClube?.id}
+        />
+      </>
+    )
+  }
+
+  function conteudoDaSerie() {
+    if (!temporada) return conteudoSemTemporada()
+    if (minha.erro || jogos.erro) return <Erro erro={minha.erro ?? jogos.erro} aoTentar={recarregar} />
+    if (jogos.carregando || jogos.dados?.chave !== chave) return <Carregando />
+    if (naArtilharia) return conteudoArtilharia()
+    const comum = { nomes: porId, meuClubeId: meuClube?.id }
+    if (aba === 'tabela') {
+      return (
+        <>
+          <Classificacao encerrada={encerrada} divisao={competicao.divisao} {...jogos.dados} {...comum} />
+          <ConfrontoDoPlayoff className="mt-4" partidas={jogos.dados.partidas} {...comum} />
+        </>
+      )
+    }
+    if (aba === 'playoffs') return <Playoffs encerrada={encerrada} divisao={competicao.divisao} {...jogos.dados} {...comum} />
+    return (
+      <JogosRodadas
+        partidas={jogos.dados.partidas}
+        partidasDeCopa={jogosDeCopa.dados ?? []}
+        pausas={pausas.dados ?? []}
+        {...comum}
+        escolhida={escolha.competicao === chave ? escolha.rodada : null}
+        aoEscolher={(rodada) => setEscolha({ competicao: chave, rodada })}
+      />
+    )
   }
 
   function conteudoCompeticao() {
-    // Espera as copas para não mostrar uma liga antes de abrir a copa pedida no endereço
-    if (divisoes.carregando || copas.carregando) return <Carregando />
-    if (copas.erro) return <Erro erro={copas.erro} aoTentar={recarregar} />
-    if (divisoes.erro) return <Erro erro={divisoes.erro} aoTentar={recarregar} />
-    if (!competicao.divisao) return <Vazio>Nenhuma liga cadastrada.</Vazio>
+    const erro = superligas.erro ?? divisoes.erro
+    if (erro) return <Erro erro={erro} aoTentar={recarregar} />
+    if (superligas.carregando || divisoes.carregando) return <Carregando />
+    if (!competicao.superliga || !competicao.divisao) return <Vazio>Nenhuma superliga cadastrada.</Vazio>
 
     return (
       <>
-        <SeletorCompeticao ligas={ligas} copas={copasNoSeletor} competicao={competicao} />
-        {copa ? (
-          conteudoCopa()
-        ) : naArtilharia ? (
-          conteudoArtilharia()
-        ) : minha.erro || jogos.erro ? (
-          <Erro erro={minha.erro ?? jogos.erro} aoTentar={recarregar} />
-        ) : jogos.carregando || !jogos.dados ? (
-          <Carregando />
-        ) : aba === 'tabela' ? (
-          <Classificacao encerrada={encerrada} divisao={competicao.divisao} {...jogos.dados} nomes={porId} meuClubeId={meuClube?.id} />
-        ) : (
-          <JogosRodadas
-            partidas={jogos.dados.partidas}
-            partidasDeCopa={jogosDeCopa.dados ?? []}
-            pausas={pausas.dados ?? []}
-            nomes={porId}
-            meuClubeId={meuClube?.id}
-            escolhida={escolha.competicao === chave ? escolha.rodada : null}
-            aoEscolher={(rodada) => setEscolha({ competicao: chave, rodada })}
-          />
-        )}
+        <SeletorCompeticao superligas={superligas.dados} divisoes={divisoes.dados} competicao={competicao} />
+        {conteudoDaSerie()}
       </>
     )
   }
@@ -334,6 +353,7 @@ export default function Liga() {
           ...(semCopas ? [] : [['copas', 'Copas']]),
           ['desfalques', 'Desfalques'],
           ['campeoes', 'Campeões'],
+          ['regulamento', 'Regulamento'],
           ['time', 'Meu time'],
           ['noticias', 'Notícias'],
         ]}
@@ -341,26 +361,12 @@ export default function Liga() {
         aoMudar={setAba}
       />
 
-      {naCompeticao && !temporada && <Vazio>Nenhuma temporada cadastrada.</Vazio>}
-      {naCompeticao && temporada && (
+      {naCompeticao && (
         <>
-          <SeletorTemporada temporadas={temporadas} temporada={temporada} aoEscolher={escolherTemporada} />
+          {temporada && <SeletorTemporada temporadas={temporadas} temporada={temporada} aoEscolher={escolherTemporada} />}
           {conteudoCompeticao()}
         </>
       )}
-      {aba === 'playoffs' && temporada && (
-        <>
-          <SeletorTemporada temporadas={temporadas} temporada={temporada} aoEscolher={escolherTemporada} />
-          {divisoes.erro ? (
-            <Erro erro={divisoes.erro} aoTentar={recarregar} />
-          ) : divisoes.carregando || !divisoes.dados ? (
-            <Carregando />
-          ) : (
-            <Playoffs temporada={temporada} divisoes={divisoes.dados} nomes={porId} meuClubeId={meuClube?.id} versao={base.dados} />
-          )}
-        </>
-      )}
-      {aba === 'playoffs' && !temporada && <Vazio>Nenhuma temporada cadastrada.</Vazio>}
       {aba === 'copas' && temporada && (
         <AbaCopas
           temporadas={temporadas}
@@ -375,6 +381,7 @@ export default function Liga() {
       {aba === 'desfalques' && <Desfalques clubes={porId} versao={base.dados} meuClubeId={meuClube?.id} />}
       {aba === 'campeoes' && <Campeoes nomes={porId} meuClubeId={meuClube?.id} />}
       {aba === 'noticias' && <Noticias />}
+      {aba === 'regulamento' && <Regulamento />}
       {aba === 'time' && (escalacao ? <MeuTime clubeId={meuClube.id} escalacao={escalacao} /> : <SemClube />)}
     </section>
   )

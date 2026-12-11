@@ -71,23 +71,17 @@ export async function buscarProximos(clubeId, hoje) {
   )
 }
 
-// Calendário de um grupo (divisão + grupo) numa temporada, incluindo o playoff dele.
-// Na Série C, o jogo contra o outro grupo tem o grupo do MANDANTE: quando o clube do grupo
-// é o visitante, a partida vem com o outro grupo. Por isso, além dos jogos com o grupo
-// pedido, entram os jogos do mesmo nível em que um clube do grupo (clubeIds) é visitante.
-export async function buscarCalendario(temporadaId, nivel, grupo, clubeIds = []) {
-  const base = () =>
-    supabase.from('partidas').select(colunasDoCartao).eq('temporada_id', temporadaId).eq('nivel', nivel)
-  const [doGrupo, deFora] = await Promise.all([
-    buscarEmBlocos(() => base().eq('grupo', grupo).order('agendada_para').order('id')),
-    clubeIds.length
-      ? buscarEmBlocos(() => base().neq('grupo', grupo).in('visitante_id', clubeIds).order('agendada_para').order('id'))
-      : [],
-  ])
-  if (deFora.length === 0) return doGrupo
-  // Mesma ordem do banco: data e depois id
-  return [...doGrupo, ...deFora].sort(
-    (a, b) => (a.agendada_para ?? 'z').localeCompare(b.agendada_para ?? 'z') || a.id - b.id,
+// Calendário de uma série (superliga + nível) numa temporada, incluindo o playoff dela
+export function buscarCalendario(temporadaId, superligaId, nivel) {
+  return buscarEmBlocos(() =>
+    supabase
+      .from('partidas')
+      .select(colunasDoCartao)
+      .eq('temporada_id', temporadaId)
+      .eq('superliga_id', superligaId)
+      .eq('nivel', nivel)
+      .order('agendada_para')
+      .order('id'),
   )
 }
 
@@ -95,21 +89,6 @@ export async function buscarCalendario(temporadaId, nivel, grupo, clubeIds = [])
 export async function buscarPausas(temporadaId) {
   if (!temporadaId) return []
   return exigir(await supabase.rpc('calendario_pausas_temporada', { p_temp: temporadaId }))
-}
-
-// Todos os jogos de playoff de uma temporada (poucos: cabem numa consulta só)
-export async function buscarPlayoffs(temporadaId) {
-  return exigir(
-    await supabase
-      .from('partidas')
-      .select(`${colunasDoCartao}, nivel`)
-      .eq('temporada_id', temporadaId)
-      .eq('fase', 'playoff')
-      .order('nivel')
-      .order('grupo')
-      .order('agendada_para')
-      .order('id'),
-  )
 }
 
 // As 5 últimas partidas disputadas por um clube, da mais recente para a mais antiga.

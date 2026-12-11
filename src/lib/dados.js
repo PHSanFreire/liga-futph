@@ -9,7 +9,7 @@ export function exigir({ data, error }) {
 // Todos os clubes + qual deles é o do usuário logado (ou null)
 export async function buscarClubes(usuarioId) {
   const clubes = exigir(
-    await supabase.from('clubes').select('id, nome, liga_real_id, tipo, dono_id, saldo, rating, nivel, grupo').order('id'),
+    await supabase.from('clubes').select('id, nome, liga_real_id, tipo, dono_id, saldo, rating, nivel, grupo, superliga_id').order('id'),
   )
   return {
     clubes,

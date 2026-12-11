@@ -14,7 +14,6 @@ export function useTemporada(temporadas) {
         else novo.set('temp', id)
         // O clube pode ter estado em outra divisão: volta ao padrão da temporada escolhida
         novo.delete('div')
-        novo.delete('grupo')
         return novo
       },
       { replace: true },

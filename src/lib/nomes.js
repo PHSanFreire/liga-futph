@@ -11,5 +11,6 @@ export function buscarNomesLigas() {
 
 export function mapaDeLigas(ligas) {
   const nomes = new Map(ligas.map((l) => [`${l.nivel}-${l.grupo}`, l.nome]))
-  return (nivel, grupo) => nomes.get(`${nivel}-${grupo}`) ?? ''
+  // Nas superligas o clube não tem grupo: o nome é só o da série
+  return (nivel, grupo) => nomes.get(`${nivel}-${grupo}`) ?? (nivel && !grupo ? `Série ${'ABC'[nivel - 1] ?? nivel}` : '')
 }

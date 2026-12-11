@@ -36,7 +36,7 @@ export default function Clube() {
 
   const buscar = useCallback(async () => {
     const [clube, elenco, partidas, nomes] = await Promise.all([
-      supabase.from('clubes').select('id, nome, saldo, rating, dono_id, nivel, grupo').eq('id', id).maybeSingle(),
+      supabase.from('clubes').select('id, nome, saldo, rating, dono_id, nivel, grupo, superliga_id').eq('id', id).maybeSingle(),
       supabase.from('elenco_atual').select('*').eq('clube_id', id).order('nota', { ascending: false }).order('nome'),
       buscarResultados(Number(id) || -1).then(comRotuloDeCopa),
       supabase.from('clubes').select('id, nome'),
@@ -126,7 +126,7 @@ export default function Clube() {
             <CompeticoesClube
               consulta={copas}
               liga={clube.nivel ? nomeLiga(clube.nivel, clube.grupo) : ''}
-              destinoLiga={`/liga?div=${clube.nivel}&grupo=${clube.grupo}`}
+              destinoLiga={`/liga?liga=${clube.superliga_id}&div=${clube.nivel}`}
             />
 
             <ProximosJogos clubeId={clube.id} nomes={nomes} />
