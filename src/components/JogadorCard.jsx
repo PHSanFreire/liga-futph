@@ -7,8 +7,9 @@ import PosBadge from './PosBadge.jsx'
 // detalhes: lista de [rótulo, valor] abaixo do nome
 // aoAbrir: se informado, o toque abre a ficha em vez de expandir os atributos
 // etiqueta: texto de destaque; rodape: conteúdo sempre visível no fim do cartão
+// numero: camisa (gerada por convenção), mostrada antes do nome
 // situacao: linha extra sob os detalhes; fora: destaca o cartão de quem não pode jogar
-export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, aoAbrir, situacao, fora = false }) {
+export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, aoAbrir, situacao, fora = false, numero }) {
   const [aberto, setAberto] = useState(false)
 
   return (
@@ -22,6 +23,7 @@ export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, 
         <NotaBadge nota={jogador.nota} />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">
+            {numero != null && <span className="mr-1.5 text-xs font-bold text-slate-500 tabular-nums">#{numero}</span>}
             <BandeiraJogador id={jogador.jogador_id ?? jogador.id} className="mr-1.5" />
             {jogador.nome}
           </span>

@@ -74,6 +74,12 @@ A origem do clube é o PAÍS (Espanha, Inglaterra, Alemanha...), nunca o nome da
 - `components/Bandeira.jsx`: `<Bandeira codigo pais />`, `<BandeiraClube id />`, `<BandeiraJogador id />` (cruzam pelo id; sem código não mostram nada). Usadas ao lado do nome de clube e de jogador em listas, cartões, fichas e cabeçalhos.
 - Admin > Nacionalidades (`pages/admin/Nacionalidades.jsx`): jogadores sem país via `admin_jogadores_sem_pais(p_busca, p_limite)`, países da tabela `nacoes` (en, pt, cod), grava com `admin_definir_nacionalidade(p_jogador, p_codigo)`. O mapa de bandeiras só reflete a mudança depois de recarregar o app.
 
+## Campo de escalação
+- `components/CampoEscalacao.jsx` (`clubeId`, `fora`, `versao`): campo vertical 100x130, formação em texto, 11 marcadores (círculo com número da camisa nas cores do setor, sobrenome, nota) e faixa de reservas. Toque abre `FolhaInferior` com `Atributos`. Menos de 11 titulares: "Escalação não definida".
+- Dados (`lib/escalacao.js`): `escalacoes`, `escalacao_jogadores`, `elenco_atual` (leitura liberada a logados). Posição em `lib/formacoes.js`: `FORMACOES` (4-3-3, 4-4-2, 4-2-3-1, 3-5-2, 3-4-3, 4-1-4-1, 5-3-2, 5-4-1, 4-3-2-1, 4-5-1); outra formação cuja soma feche 10 é usada pelo texto, senão agrupa por setor. Jogadores entram nas linhas por profundidade da `posicao_slot` e se ordenam esquerda/centro/direita.
+- Camisa: `numeroCamisa(elenco)` em `lib/camisa.js` -> Map jogador_id → número. GERADO POR CONVENÇÃO, não é o número oficial do FC27; calculado com o elenco todo, por nota e id, sem repetir. Para usar número real do banco, trocar só essa função. `JogadorCard` aceita `numero`.
+- Usado em Liga > Meu Time, Meu Clube e página do Clube (inclui clubes-máquina).
+
 ## Posição do jogador
 - Sempre use `components/PosBadge.jsx` (`<PosBadge pos={...} />`), nunca a sigla em texto puro. Cores por setor em `lib/posicao.js` (`corPosicao`): GK dourado, defesa (CB LB RB LWB RWB SW) azul, meio (CDM CM CAM LM RM DM AM) verde, ataque (ST CF SS LW RW) vermelho; código desconhecido = cinza. Caixa com min-w 34px, 11px negrito.
 

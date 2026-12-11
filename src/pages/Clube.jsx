@@ -6,6 +6,7 @@ import ArtilheirosClube from '../components/ArtilheirosClube.jsx'
 import CompeticoesClube from '../components/CompeticoesClube.jsx'
 import { ContratacoesClube } from '../components/Contratacoes.jsx'
 import { Situacao } from '../components/Disponibilidade.jsx'
+import CampoEscalacao from '../components/CampoEscalacao.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import FinancasClube from '../components/FinancasClube.jsx'
 import HistoricoClube from '../components/HistoricoClube.jsx'
@@ -16,6 +17,7 @@ import { useAuth } from '../contexts/auth.js'
 import { useLiga } from '../contexts/liga.js'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import { useSuperligas } from '../hooks/useSuperligas.js'
+import { numeroCamisa } from '../lib/camisa.js'
 import { buscarCopasDoClube, comRotuloDeCopa } from '../lib/copas.js'
 import { buscarDisponibilidade } from '../lib/disponibilidade.js'
 import { AVISO_SALARIO, moeda, textoContrato, textoRetorno } from '../lib/formato.js'
@@ -74,6 +76,7 @@ export default function Clube() {
   else if (!dados.clube) conteudo = <Vazio>Clube não encontrado.</Vazio>
   else {
     const { clube, elenco, resultados, nomes, disponibilidade } = dados
+    const camisas = numeroCamisa(elenco)
     const fora = [...(disponibilidade?.fora.values() ?? [])]
     const lesionados = fora.filter((i) => i.motivo === 'lesao').length
     const suspensos = fora.length - lesionados
@@ -158,6 +161,9 @@ export default function Clube() {
 
             <HistoricoClube clubeId={clube.id} superligaId={clube.superliga_id} copas={copas.dados?.historico ?? []} />
 
+            <SectionTitle>Escalação</SectionTitle>
+            <CampoEscalacao key={clube.id} clubeId={clube.id} fora={disponibilidade?.fora} />
+
             <SectionTitle>Elenco ({elenco.length})</SectionTitle>
             <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>
             {elenco.length === 0 ? (
@@ -168,6 +174,7 @@ export default function Clube() {
                   <JogadorCard
                     key={jogador.id}
                     jogador={jogador}
+                    numero={camisas.get(jogador.id)}
                     fora={disponibilidade?.fora.has(jogador.id)}
                     situacao={
                       disponibilidade && (

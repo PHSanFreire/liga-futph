@@ -3,10 +3,10 @@ import { Navigate, useSearchParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
 import AbaCopas from '../components/AbaCopas.jsx'
 import Artilharia from '../components/Artilharia.jsx'
+import CampoEscalacao from '../components/CampoEscalacao.jsx'
 import Campeoes from '../components/Campeoes.jsx'
 import Classificacao from '../components/Classificacao.jsx'
 import Desfalques from '../components/Desfalques.jsx'
-import { SeloFora } from '../components/Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import JogosRodadas from '../components/JogosRodadas.jsx'
 import Noticias from '../components/Noticias.jsx'
@@ -29,8 +29,6 @@ import { comRotuloDePlayoff } from '../lib/playoffs.js'
 import { supabase } from '../lib/supabase.js'
 import { buscarSuperligas } from '../lib/superligas.js'
 import { useConsulta } from '../lib/useConsulta.js'
-import SectionTitle from '../components/ui/SectionTitle.jsx'
-import PosBadge from '../components/PosBadge.jsx'
 
 const ordemEmCampo = ['GK', 'LB', 'CB', 'RB', 'CM', 'LW', 'ST', 'RW']
 
@@ -89,24 +87,7 @@ function MeuTime({ clubeId, escalacao }) {
         <Vazio>A escalação ainda não foi gerada. Ela aparece antes do primeiro jogo.</Vazio>
       ) : (
         <>
-          <SectionTitle className="mb-2">Formação {escalacao.formacao ?? '—'}</SectionTitle>
-          <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
-            {escalacao.titulares.map((t) => (
-              <li key={t.slot} className={`flex items-center gap-3 p-3 ${fora.has(t.jogador_id) ? 'bg-red-950/30' : ''}`}>
-                <PosBadge pos={t.posicao_slot} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{t.jogador?.nome ?? '—'}</span>
-                  <span className="text-xs text-slate-500">Posição: {t.jogador?.posicao ? <PosBadge pos={t.jogador.posicao} /> : '—'}</span>
-                  {fora.has(t.jogador_id) && (
-                    <span className="mt-1 block">
-                      <SeloFora indisponivel={fora.get(t.jogador_id)} />
-                    </span>
-                  )}
-                </span>
-                <span className="font-bold text-emerald-400">{t.jogador?.nota ?? '—'}</span>
-              </li>
-            ))}
-          </ul>
+          <CampoEscalacao key={clubeId} clubeId={clubeId} fora={fora} versao={escalacao} />
         </>
       )}
     </>

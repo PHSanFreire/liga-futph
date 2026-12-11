@@ -1,5 +1,6 @@
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
 import { useCallback, useState } from 'react'
+import CampoEscalacao from '../components/CampoEscalacao.jsx'
 import { Enfermaria, Situacao } from '../components/Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import FolhaRenovacao from '../components/FolhaRenovacao.jsx'
@@ -9,6 +10,7 @@ import { useAuth } from '../contexts/auth.js'
 import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { useSuperligas } from '../hooks/useSuperligas.js'
+import { numeroCamisa } from '../lib/camisa.js'
 import { buscarClubes, buscarParametros, exigir, imposto } from '../lib/dados.js'
 import { buscarDisponibilidade } from '../lib/disponibilidade.js'
 import { AVISO_SALARIO, data, diasEntre, estaProtegido, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
@@ -93,6 +95,7 @@ export default function MeuClube() {
   const { meuClube, porId, parametros, elenco, cedidos, disponibilidade } = dados
   if (!meuClube) return <SemClube />
 
+  const camisas = numeroCamisa(elenco)
   const jogadorRenovando = elenco.find((j) => j.id === renovando)
 
   function concluirRenovacao() {
@@ -151,6 +154,9 @@ export default function MeuClube() {
 
       <div className="min-w-0">
 
+      <SectionTitle>Escalação</SectionTitle>
+      <CampoEscalacao key={meuClube.id} clubeId={meuClube.id} fora={disponibilidade?.fora} />
+
       <SectionTitle>Elenco ({elenco.length})</SectionTitle>
       <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>
       {elenco.length === 0 ? (
@@ -165,6 +171,7 @@ export default function MeuClube() {
               <JogadorCard
                 key={j.id}
                 jogador={j}
+                numero={camisas.get(j.id)}
                 fora={disponibilidade?.fora.has(j.id)}
                 situacao={
                   disponibilidade && <Situacao indisponivel={disponibilidade.fora.get(j.id)} cartoes={disponibilidade.cartoes.get(j.id)} />
