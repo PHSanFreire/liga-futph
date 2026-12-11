@@ -257,7 +257,12 @@ export default function Clubes() {
 
   return (
     <section>
-      <h2 className="mb-1 text-xl font-semibold">Clubes</h2>
+      <div className="mb-1 flex items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Clubes</h2>
+        <Link to="/clubes/inseridos" className="flex min-h-10 items-center rounded-lg border border-slate-700 px-3 text-sm text-emerald-400">
+          Clubes inseridos →
+        </Link>
+      </div>
       <CampoBusca texto={texto} aoMudar={setTexto} total={termo && !carregando && !erro ? filtrados.length : null} />
       <div className="mb-3 flex items-center gap-2">
         <select

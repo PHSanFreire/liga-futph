@@ -32,6 +32,11 @@ NUNCA mexer no projeto sumare-market.
 - Peças relevantes: BuscaJogador, Chaveamento, Artilharia, Negociacoes, CartaoProposta, `hooks/useAcoesProposta.js`, EscolherClube, admin/Rake, admin/Nacionalidades, CambioRake, ClubeCarteira, VendasClube, CotacaoRake, Bandeira, FichaDaDisputa.
 - `components/GraficoLinha.jsx`: gráfico SVG sem biblioteca (Carteira 30 dias, Admin Rake 90 dias). Mede a largura real do contêiner (ResizeObserver) e desenha em px: texto fixo em 12px, margem esquerda calculada pelo maior rótulo, eixo Y compacto ("10 mi"), tooltip com valor completo em ₵.
 
+## Superligas (estrutura nova, em montagem)
+- O jogo agora tem 8 superligas × 3 divisões (Série A 16 vagas, B 16, C 12 = 44 por superliga, 352 no cadastro). Os clubes entram aos poucos e ainda NÃO há calendário para essa estrutura. As telas de Liga seguem no modelo antigo (seção "Divisões (v2)").
+- Tela PROVISÓRIA "Clubes inseridos" (`/clubes/inseridos`, `pages/ClubesInseridos.jsx`, link no topo de Clubes), só visualização: cartões das superligas (X/44), séries em acordeão com "vaga livre", seção "Clubes sem liga", elenco do clube em `FolhaInferior`. A superliga aberta fica em `?liga=id`.
+- RPCs: `estrutura_superligas()` (jsonb `superligas[].series[].clubes[]` + `sem_liga[]`) e `estrutura_elenco(p_clube)` (já ordenado por nota). A tela não lê a tabela `clubes`. `nome` é o `clubes.nome` atual (muda com Admin > Nomes).
+
 ## Divisões (v2)
 - Série A (nivel 1): 1 grupo, 20 clubes, sem subida, caem 3. Série B (nivel 2): 1 grupo, 24 clubes, caem 6. Série C (nivel 3): 2 grupos de 14, ninguém cai; cada clube joga 40 jogos (26 no grupo + 14 contra o outro grupo, uma vez cada) e todos contam na tabela do grupo. Não existem divisões 4 e 5. Nomes vêm de `grupos_nomes` ("Série A", "Série C · Grupo 1"...); `textoDivisao` em `lib/formato.js` cai em "Série X" se faltar nome.
 - Playoff (jogo único, `partidas.fase='playoff'`, desempate em `vencedor_penaltis_id`): pos 1 sobe direto; 2º×5º e 3º×4º decidem mais 2 vagas (B: 3 sobem; C: 3 por grupo). Regras lidas de `divisoes` (`sobe_direto`, `sobe_playoff`, `cai`), nada fixo no código: `lib/divisoes.js` (`zonaDa`, playoff = pos 2 até `sobe_playoff + 3`; verde só se nivel > 1). Tabela em `components/Classificacao.jsx` (faixas verde/azul "Playoff"/vermelho + legenda).

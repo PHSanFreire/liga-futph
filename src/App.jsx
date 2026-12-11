@@ -6,6 +6,7 @@ import Carteira from './pages/Carteira.jsx'
 import Jogadores from './pages/Jogadores.jsx'
 import Clube from './pages/Clube.jsx'
 import Clubes from './pages/Clubes.jsx'
+import ClubesInseridos from './pages/ClubesInseridos.jsx'
 import EscolherClube from './pages/EscolherClube.jsx'
 import Liga from './pages/Liga.jsx'
 import Convite from './pages/Convite.jsx'
@@ -24,6 +25,7 @@ export default function App() {
           <Route path="/" element={<Noticias />} />
           <Route path="/meu-clube" element={<MeuClube />} />
           <Route path="/clubes" element={<Clubes />} />
+          <Route path="/clubes/inseridos" element={<ClubesInseridos />} />
           <Route path="/clubes/:id" element={<Clube />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/escolher-clube" element={<EscolherClube />} />
