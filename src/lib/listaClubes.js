@@ -1,16 +1,16 @@
 import { comCache } from './cache.js'
 import { buscarCopasDecididas } from './copas.js'
 import { exigir } from './dados.js'
-import { buscarNomesLigas, mapaDeLigas } from './nomes.js'
+import { buscarSuperligas, textoSuperligaSerie } from './superligas.js'
 import { supabase } from './supabase.js'
 import { buscarEmBlocos } from './partidas.js'
 import { buscarTitulos } from './titulos.js'
 
 async function buscar() {
-  const [clubes, ranking, titulos, copas, ligas] = await Promise.all([
+  const [clubes, ranking, titulos, copas, superligas] = await Promise.all([
     supabase
       .from('clubes')
-      .select('id, nome, saldo, rating, grupo, ligas_reais(nome), perfis!dono_id(apelido)')
+      .select('id, nome, saldo, rating, superliga_id, ligas_reais(nome), perfis!dono_id(apelido)')
       .order('rating', { ascending: false })
       .order('nome')
       .then(exigir),
@@ -18,9 +18,9 @@ async function buscar() {
     supabase.from('clubes_ranking').select('clube_id, pos_rating, nivel').then(exigir),
     buscarTitulos(),
     buscarCopasDecididas(),
-    buscarNomesLigas(),
+    buscarSuperligas(),
   ])
-  const nomeLiga = mapaDeLigas(ligas)
+  const superligaPorId = new Map(superligas.map((s) => [s.id, s]))
   const porClube = new Map(ranking.map((r) => [r.clube_id, r]))
   const totalTitulos = new Map()
   // Títulos de liga e de copa (vice não conta)
@@ -33,7 +33,7 @@ async function buscar() {
     pos: porClube.get(c.id)?.pos_rating,
     nivel: porClube.get(c.id)?.nivel,
     titulos: totalTitulos.get(c.id) ?? 0,
-    liga: nomeLiga(porClube.get(c.id)?.nivel, c.grupo),
+    liga: textoSuperligaSerie(superligaPorId.get(c.superliga_id), porClube.get(c.id)?.nivel),
   }))
 }
 

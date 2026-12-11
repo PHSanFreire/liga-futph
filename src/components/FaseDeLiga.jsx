@@ -6,6 +6,7 @@ import { useConsulta } from '../lib/useConsulta.js'
 import { BandeiraClube } from './Bandeira.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import PartidasPorDia from './PartidasPorDia.jsx'
+import SiglaSuperliga from './SiglaSuperliga.jsx'
 import Tabs from './ui/Tabs.jsx'
 
 const colunas = [
@@ -61,10 +62,11 @@ function Ranking({ linhas, nomes, meuClubeId }) {
                     )}
                     {comecou ? l.pos : '–'}
                   </td>
-                  <td className="max-w-28 px-1 py-2.5">
+                  <td className="max-w-36 px-1 py-2.5">
                     <span className="flex items-center gap-1">
                       <BandeiraClube id={l.clube_id} />
                       <Link to={`/clubes/${l.clube_id}`} className="truncate">{nomes.get(l.clube_id)?.nome ?? '—'}</Link>
+                      <SiglaSuperliga id={l.clube_id} />
                     </span>
                   </td>
                   <td className="px-1 py-2.5 text-center text-slate-400">{l.pote}</td>

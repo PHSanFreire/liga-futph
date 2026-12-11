@@ -6,7 +6,7 @@ import { supabase } from './supabase.js'
 const ORDEM = ['nacional', 'champions', 'continental', 'aberta', 'topo', 'meio', 'base']
 const ordenar = (copas) => [...copas].sort((a, b) => ORDEM.indexOf(a.codigo) - ORDEM.indexOf(b.codigo))
 
-const colunasDaCopa = 'id, temporada_id, codigo, nome, etapa_atual, etapas, pernas, qual_por_grupo, finalizada, campeao_id, vice_id'
+const colunasDaCopa = 'id, temporada_id, codigo, nome, etapa_atual, etapas, pernas, qual_por_grupo, finalizada, campeao_id, vice_id, superliga_id'
 
 const rotulos = {
   grupos: 'Fase de grupos',
@@ -43,8 +43,8 @@ export function buscarJogosFaseDeLiga(copaId) {
   )
 }
 
-// A Copa Nacional (v2) usa nomes próprios para as etapas
-const rotulosNacional = { previa: 'Prévia', r64: '64 avos', r32: '32 avos', r16: 'Oitavas', qf: 'Quartas', sf: 'Semi', final: 'Final' }
+// A Copa Nacional (v2) usa nomes próprios para as etapas (r32 = 32 clubes = 16 avos)
+const rotulosNacional = { previa: 'Prévia', r32: '16 avos', r16: 'Oitavas', qf: 'Quartas', sf: 'Semi', final: 'Final' }
 export const rotuloEtapaDaCopa = (codigo, etapa) => (codigo === 'nacional' ? rotulosNacional[etapa] : null) ?? rotuloEtapa(etapa)
 
 export async function buscarCopas(temporadaId) {
@@ -73,14 +73,14 @@ export async function buscarCopa(temporadaId, copaId) {
   return { linhas, partidas }
 }
 
-// Copas encerradas de todas as temporadas (4 por temporada)
+// Copas encerradas de todas as temporadas (8 por temporada)
 export function buscarCopasDecididas() {
   return comCache('copas-decididas', async () =>
     ordenar(
       await buscarEmBlocos(() =>
         supabase
           .from('copas')
-          .select('id, temporada_id, codigo, nome, campeao_id, vice_id')
+          .select('id, temporada_id, codigo, nome, campeao_id, vice_id, superliga_id')
           .eq('finalizada', true)
           .order('temporada_id', { ascending: false })
           .order('id'),

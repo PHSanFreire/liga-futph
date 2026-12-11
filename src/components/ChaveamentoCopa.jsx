@@ -8,6 +8,7 @@ import { buscarEmBlocos, dataHoraJogo, jogada } from '../lib/partidas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
+import SiglaSuperliga from './SiglaSuperliga.jsx'
 import Card from './ui/Card.jsx'
 import Tabs from './ui/Tabs.jsx'
 
@@ -31,7 +32,10 @@ const doConfronto = (p, j) =>
 function Lado({ id, nome, gols, venceu, perdeu, meu, mostrarGols, penaltis }) {
   return (
     <p className={`flex items-center justify-between gap-2 px-3 py-2 text-sm ${venceu ? 'font-bold text-success-400' : perdeu ? 'text-slate-500' : 'text-slate-200'} ${meu ? 'bg-sky-400/10' : ''}`}>
-      <Link to={`/clubes/${id}`} className="min-w-0 truncate">{nome}</Link>
+      <span className="flex min-w-0 items-center gap-1.5">
+        <Link to={`/clubes/${id}`} className="truncate">{nome}</Link>
+        <SiglaSuperliga id={id} />
+      </span>
       <span className="flex shrink-0 items-center gap-2">
         {venceu && penaltis && <span className="rounded bg-amber-950 px-1.5 text-[10px] font-semibold text-amber-300">(pen.)</span>}
         {mostrarGols && <span className="font-display text-base tabular-nums">{gols ?? '–'}</span>}
@@ -113,16 +117,24 @@ function CartaoCampeao({ copa, viceId, nomes }) {
       <p className="mt-1 text-xs tracking-widest text-amber-300 uppercase">Campeão · {copa.nome}</p>
       <p className="font-display text-3xl font-bold break-words">
         {copa.campeao_id ? <Link to={`/clubes/${copa.campeao_id}`}>{copa.campeao ?? '—'}</Link> : (copa.campeao ?? '—')}
+        <SiglaSuperliga id={copa.campeao_id} className="ml-2 align-middle" />
       </p>
       {vice && (
         <p className="mt-2 text-xs text-slate-400">
           Vice: <Link to={`/clubes/${viceId}`} className="font-semibold text-slate-200">{vice}</Link>
+          <SiglaSuperliga id={viceId} className="ml-1.5" />
         </p>
       )}
     </Card>
   )
 }
 
+// Enquanto a etapa não tem jogos, o que se sabe sobre ela na Copa Nacional (44 clubes)
+const aDefinir = {
+  r32: 'A definir. São 16 confrontos: 20 clubes entram direto e 12 vêm da prévia.',
+}
+
+// Sempre em listas por etapa (sem desenho de árvore), então não depende de copa_chaveamento.arvore_ok.
 // copa: linha de `copas` (id, codigo, etapas, etapa_atual); fase: etapa escolhida (URL);
 // versao: muda quando a Liga se atualiza
 export default function ChaveamentoCopa({ copa, nomes, meuClubeId, fase, aoEscolherFase, versao }) {
@@ -143,9 +155,12 @@ export default function ChaveamentoCopa({ copa, nomes, meuClubeId, fase, aoEscol
       {dadosCopa.finalizada && <CartaoCampeao copa={dadosCopa} viceId={copa.vice_id} nomes={nomes} />}
       <Tabs opcoes={etapas.map((e) => [e, rotuloEtapaDaCopa(copa.codigo, e)])} ativa={escolhida} aoMudar={aoEscolherFase} className="mb-2" />
       {jogos.length === 0 ? (
-        <Vazio>A definir</Vazio>
+        <Vazio>{(copa.codigo === 'nacional' && aDefinir[escolhida]) || 'A definir'}</Vazio>
       ) : (
         <ul className="space-y-2">
+          <li className="text-xs text-slate-500">
+            {jogos.length} {jogos.length === 1 ? 'confronto' : 'confrontos'}
+          </li>
           {jogos.map((j) => (
             <CartaoConfronto key={j.id} jogo={j} partidas={dados.partidas} meuClubeId={meuClubeId} />
           ))}

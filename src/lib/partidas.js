@@ -56,7 +56,7 @@ export async function buscarEmBlocos(montarConsulta, chave = (linha) => linha.id
 export const colunasDoCartao =
   'id, rodada, fase, copa_id, etapa, perna, grupo, mandante_id, visitante_id, gols_mandante, gols_visitante, vencedor_penaltis_id, status, data_jogo, agendada_para'
 
-// Os próximos jogos de um clube a partir da data da liga
+// Todos os jogos agendados de um clube a partir da data da liga (liga e copas: menos de 100)
 export async function buscarProximos(clubeId, hoje) {
   return exigir(
     await supabase
@@ -66,8 +66,7 @@ export async function buscarProximos(clubeId, hoje) {
       .gte('data_jogo', hoje)
       .or(`mandante_id.eq.${clubeId},visitante_id.eq.${clubeId}`)
       .order('agendada_para')
-      .order('id')
-      .limit(5),
+      .order('id'),
   )
 }
 

@@ -77,7 +77,8 @@ export function buscarCarreira(jogadorId) {
 // evita baixar centenas de jogadores por temporada
 const MINIMO_DE_ARTILHEIRO = 5
 
-// Artilheiro(s) da Divisão 1 de cada temporada pedida: Map temporada_id -> linhas empatadas no topo
+// Goleadores da Série A (todas as superligas) das temporadas pedidas:
+// Map temporada_id -> linhas, do maior para o menor. Quem chama separa por superliga.
 export function buscarArtilheirosD1(temporadaIds) {
   if (temporadaIds.length === 0) return Promise.resolve(new Map())
 
@@ -86,23 +87,22 @@ export function buscarArtilheirosD1(temporadaIds) {
       () =>
         supabase
           .from('artilharia_temporada')
-          .select('temporada_id, grupo, jogador_id, jogador, gols')
+          .select('temporada_id, clube_id, jogador_id, jogador, gols')
           .eq('nivel', 1)
           .in('temporada_id', temporadaIds)
           .gte('gols', MINIMO_DE_ARTILHEIRO)
           .order('temporada_id', { ascending: false })
           .order('gols', { ascending: false })
           .order('jogador')
-          .order('jogador_id'),
-      (l) => `${l.temporada_id}-${l.grupo}-${l.jogador_id}`,
+          .order('jogador_id')
+          .order('clube_id'),
+      (l) => `${l.temporada_id}-${l.clube_id}-${l.jogador_id}`,
     )
-    // Já vêm do maior para o menor: o primeiro de cada temporada define o topo
-    const topo = new Map()
+    const porTemporada = new Map()
     for (const linha of linhas) {
-      const atual = topo.get(linha.temporada_id)
-      if (!atual) topo.set(linha.temporada_id, [linha])
-      else if (atual[0].gols === linha.gols) atual.push(linha)
+      if (!porTemporada.has(linha.temporada_id)) porTemporada.set(linha.temporada_id, [])
+      porTemporada.get(linha.temporada_id).push(linha)
     }
-    return topo
+    return porTemporada
   })
 }

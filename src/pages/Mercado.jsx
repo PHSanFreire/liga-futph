@@ -10,8 +10,8 @@ import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { padraoNome } from '../lib/busca.js'
 import { buscarClubes, buscarParametros, exigir } from '../lib/dados.js'
-import { buscarNomesLigas, mapaDeLigas } from '../lib/nomes.js'
-import { moeda, textoDivisao } from '../lib/formato.js'
+import { moeda } from '../lib/formato.js'
+import { buscarSuperligas, nomeCurto, nomeDaSerie, textoSuperligaSerie } from '../lib/superligas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
@@ -30,7 +30,7 @@ const ordenacoes = {
 
 // Campos de texto: só valem depois de 300ms sem digitar
 const textoVazio = { nome: '', notaMin: '', notaMax: '' }
-const filtrosVazios = { ...textoVazio, posicao: '', divisao: '', clube: '', ordem: 'nota', pagina: 1 }
+const filtrosVazios = { ...textoVazio, posicao: '', superliga: '', divisao: '', clube: '', ordem: 'nota', pagina: 1 }
 
 const campo = 'rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base outline-none focus:border-emerald-400'
 const botaoPagina = 'rounded-lg border border-slate-700 px-4 py-2 text-sm disabled:opacity-30'
@@ -65,8 +65,9 @@ async function buscarPagina({ aba, filtros, meuClubeId, clubesDaLiga }) {
   return { data: { linhas: data, total: count ?? 0, alemDoFim: data.length === 0 && filtros.pagina > 1 } }
 }
 
-// Clube na divisão (nível) escolhida; os grupos de uma mesma divisão entram juntos
-const daDivisao = (c, filtros) => c.nivel === Number(filtros.divisao)
+// Clube na superliga e na série escolhidas (filtro vazio vale para todas)
+const noFiltro = (c, filtros) =>
+  (!filtros.superliga || c.superliga_id === Number(filtros.superliga)) && (!filtros.divisao || c.nivel === Number(filtros.divisao))
 
 function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
   const [selecionado, setSelecionado] = useState(null)
@@ -75,9 +76,8 @@ function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
   const meuClubeId = meuClube?.id
 
   // Texto (e não lista) para a consulta não ser refeita à toa quando a base recarrega
-  const idsDaDivisao = filtros.divisao
-    ? clubes.filter((c) => daDivisao(c, filtros)).map((c) => c.id).join(',')
-    : ''
+  const porLiga = Boolean(filtros.superliga || filtros.divisao)
+  const idsDoFiltro = porLiga ? clubes.filter((c) => noFiltro(c, filtros)).map((c) => c.id).join(',') : ''
 
   const buscar = useCallback(
     () =>
@@ -85,9 +85,9 @@ function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
         aba,
         filtros,
         meuClubeId,
-        clubesDaLiga: filtros.divisao ? idsDaDivisao.split(',').filter(Boolean).map(Number) : null,
+        clubesDaLiga: porLiga ? idsDoFiltro.split(',').filter(Boolean).map(Number) : null,
       }),
-    [aba, filtros, meuClubeId, idsDaDivisao],
+    [aba, filtros, meuClubeId, porLiga, idsDoFiltro],
   )
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
 
@@ -104,7 +104,7 @@ function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
   // Procura pelo id para a ficha mostrar sempre os dados mais recentes
   const jogador = atualizando ? null : linhas.find((j) => j.id === selecionado)
   const filtrado = Boolean(
-    filtros.nome.trim() || filtros.posicao || filtros.notaMin || filtros.notaMax || (aba === 'elencos' && (filtros.divisao || filtros.clube)),
+    filtros.nome.trim() || filtros.posicao || filtros.notaMin || filtros.notaMax || (aba === 'elencos' && (porLiga || filtros.clube)),
   )
 
   function concluir() {
@@ -198,11 +198,11 @@ export default function Mercado() {
 
   // Dados que não dependem dos filtros
   const buscarBase = useCallback(async () => {
-    const [{ clubes, porId, meuClube }, parametros, ligas, nomesLigas] = await Promise.all([
+    const [{ clubes, porId, meuClube }, parametros, ligas, superligas] = await Promise.all([
       buscarClubes(usuario.id),
       buscarParametros(),
       supabase.from('ligas_reais').select('id, nome, mercado_aberto').order('nome').then(exigir),
-      buscarNomesLigas(), // em cache: não refaz a consulta
+      buscarSuperligas(), // em cache: não refaz a consulta
     ])
 
     let emprestados = 0
@@ -223,7 +223,7 @@ export default function Mercado() {
         meuClube,
         parametros,
         ligas,
-        nomeLiga: mapaDeLigas(nomesLigas),
+        superligas,
         emprestados,
         mercadoAberto: Boolean(ligas.find((l) => l.id === meuClube?.liga_real_id)?.mercado_aberto),
       },
@@ -251,19 +251,15 @@ export default function Mercado() {
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const { clubes, meuClube, mercadoAberto, ligas, nomeLiga } = dados
-  // Origem (país) é só informação; o filtro é por divisão
+  const { clubes, meuClube, mercadoAberto, ligas, superligas } = dados
+  // Origem (país) é só informação; o filtro é por superliga e série
   const nomeOrigem = new Map(ligas.map((l) => [l.id, l.nome]))
   const origemDe = (c) => nomeOrigem.get(c.liga_real_id)
-  const divisoes = [...new Set(clubes.map((c) => c.nivel).filter(Boolean))].sort((a, b) => a - b)
-  // Divisão com um grupo só mostra o nome dele; com vários (Série C), só "Série C"
-  const rotuloDivisao = (n) => {
-    const grupos = [...new Set(clubes.filter((c) => c.nivel === n).map((c) => c.grupo))]
-    return textoDivisao(n, grupos.length === 1 ? nomeLiga(n, grupos[0]) : '')
-  }
+  const superligaPorId = new Map(superligas.map((s) => [s.id, s]))
+  const ligaDe = (c) => textoSuperligaSerie(superligaPorId.get(c.superliga_id), c.nivel)
   const clubesDoSeletor = clubes
-    .filter((c) => c.id !== meuClube?.id && (!filtros.divisao || daDivisao(c, filtros)))
-    .sort((a, b) => (a.nivel ?? 99) - (b.nivel ?? 99) || Number(a.grupo ?? 0) - Number(b.grupo ?? 0) || a.nome.localeCompare(b.nome))
+    .filter((c) => c.id !== meuClube?.id && noFiltro(c, filtros))
+    .sort((a, b) => (a.superliga_id ?? 99) - (b.superliga_id ?? 99) || (a.nivel ?? 99) - (b.nivel ?? 99) || a.nome.localeCompare(b.nome))
   const clubeEscolhido = filtros.clube ? clubes.find((c) => c.id === Number(filtros.clube)) : null
 
   return (
@@ -326,17 +322,25 @@ export default function Mercado() {
 
         {aba === 'elencos' && (
           <div className="space-y-2">
-            <select value={filtros.divisao} onChange={(e) => filtrar({ divisao: e.target.value, clube: '' })} aria-label="Filtrar por divisão" className={`${campo} w-full min-w-0`}>
-              <option value="">Todas as divisões</option>
-              {divisoes.map((n) => (
-                <option key={n} value={n}>{rotuloDivisao(n)}</option>
-              ))}
-            </select>
+            <div className="grid grid-cols-2 gap-2">
+              <select value={filtros.superliga} onChange={(e) => filtrar({ superliga: e.target.value, clube: '' })} aria-label="Filtrar por superliga" className={`${campo} min-w-0`}>
+                <option value="">Todas as superligas</option>
+                {superligas.map((s) => (
+                  <option key={s.id} value={s.id}>{nomeCurto(s)}</option>
+                ))}
+              </select>
+              <select value={filtros.divisao} onChange={(e) => filtrar({ divisao: e.target.value, clube: '' })} aria-label="Filtrar por série" className={`${campo} min-w-0`}>
+                <option value="">Todas as séries</option>
+                {[1, 2, 3].map((n) => (
+                  <option key={n} value={n}>{nomeDaSerie(n)}</option>
+                ))}
+              </select>
+            </div>
             <select value={filtros.clube} onChange={(e) => filtrar({ clube: e.target.value })} aria-label="Filtrar por clube" className={`${campo} w-full min-w-0`}>
               <option value="">Todos os clubes</option>
               {clubesDoSeletor.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.nome} · {textoDivisao(c.nivel, nomeLiga(c.nivel, c.grupo))}
+                  {c.nome} · {ligaDe(c)}
                   {origemDe(c) ? ` · ${origemDe(c)}` : ''}
                 </option>
               ))}
@@ -347,7 +351,7 @@ export default function Mercado() {
                   <BandeiraClube id={clubeEscolhido.id} className="mr-1.5" />
                   {clubeEscolhido.nome}
                 </span>
-                <span className="text-slate-400"> · {textoDivisao(clubeEscolhido.nivel, nomeLiga(clubeEscolhido.nivel, clubeEscolhido.grupo))}</span>
+                <span className="text-slate-400"> · {ligaDe(clubeEscolhido)}</span>
                 {origemDe(clubeEscolhido) && <span className="block text-xs text-slate-500">{origemDe(clubeEscolhido)}</span>}
               </p>
             )}

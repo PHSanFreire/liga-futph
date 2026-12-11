@@ -2,15 +2,19 @@ import { BandeiraClube } from '../components/Bandeira.jsx'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Carregando, Erro } from '../components/Estado.jsx'
+import SeletorSuperliga from '../components/SeletorSuperliga.jsx'
+import SiglaSuperliga from '../components/SiglaSuperliga.jsx'
 import Card from '../components/ui/Card.jsx'
 import EmptyState from '../components/ui/EmptyState.jsx'
 import Skeleton from '../components/ui/Skeleton.jsx'
 import Stat from '../components/ui/Stat.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useAcao } from '../hooks/useAcao.js'
+import { useSuperligas } from '../hooks/useSuperligas.js'
 import { normalizar } from '../lib/busca.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
 import { moeda } from '../lib/formato.js'
+import { nomeDaSerie } from '../lib/superligas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
@@ -35,13 +39,14 @@ function Cartao({ clube, saldo, ocupado, aoComprar }) {
         <div className="flex items-start gap-3">
           {clube.escudo_url && <img src={clube.escudo_url} alt="" loading="lazy" className="size-12 shrink-0 object-contain" />}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-lg leading-tight font-semibold">
-              <BandeiraClube id={clube.id} className="mr-1.5" />
-              {clube.nome}
+            <p className="flex items-center gap-1.5 text-lg leading-tight font-semibold">
+              <BandeiraClube id={clube.id} />
+              <span className="truncate">{clube.nome}</span>
+              <SiglaSuperliga id={clube.id} />
             </p>
             <p className="truncate text-xs text-slate-400">
               {clube.liga ?? '—'}
-              {clube.nivel != null && ` · Divisão ${clube.nivel}`}
+              {clube.nivel != null && ` · ${nomeDaSerie(clube.nivel)}`}
             </p>
           </div>
           <div className="shrink-0 text-right">
@@ -88,25 +93,30 @@ export default function EscolherClube() {
   const navegar = useNavigate()
   const { ocupado, executar } = useAcao()
   const [texto, setTexto] = useState('')
-  const [liga, setLiga] = useState('')
-  const [divisao, setDivisao] = useState('')
+  const [pais, setPais] = useState('')
+  const [superliga, setSuperliga] = useState(null) // null = todas
+  const [serie, setSerie] = useState('')
   const [soPosso, setSoPosso] = useState(false)
   const [ordem, setOrdem] = useState('preco')
+  const { superligas } = useSuperligas()
 
   const buscar = useCallback(async () => {
-    const [{ meuClube }, carteira] = await Promise.all([
+    const [{ meuClube, porId }, carteira] = await Promise.all([
       buscarClubes(usuario.id),
       supabase.from('carteiras').select('saldo').eq('perfil_id', usuario.id).maybeSingle().then(exigir),
     ])
     // Quem já tem clube não vê a lista: nem busca os clubes à venda
-    const clubes = meuClube ? [] : exigir(await supabase.rpc('clubes_a_venda'))
+    // A RPC não devolve a superliga: ela vem do cadastro do clube
+    const clubes = meuClube
+      ? []
+      : exigir(await supabase.rpc('clubes_a_venda')).map((c) => ({ ...c, superliga_id: porId.get(c.id)?.superliga_id }))
     return { data: { meuClube, saldo: Number(carteira?.saldo ?? 0), clubes } }
   }, [usuario.id])
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
 
   const clubes = dados?.clubes
-  const ligas = useMemo(() => [...new Set((clubes ?? []).map((c) => c.liga).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [clubes])
-  const divisoes = useMemo(() => [...new Set((clubes ?? []).map((c) => c.nivel).filter((n) => n != null))].sort((a, b) => a - b), [clubes])
+  // O campo "liga" da RPC é o país de origem do clube
+  const paises = useMemo(() => [...new Set((clubes ?? []).map((c) => c.liga).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [clubes])
 
   const lista = useMemo(() => {
     const termo = normalizar(texto)
@@ -114,12 +124,13 @@ export default function EscolherClube() {
       .filter(
         (c) =>
           (!termo || normalizar(c.nome).includes(termo)) &&
-          (!liga || c.liga === liga) &&
-          (!divisao || c.nivel === Number(divisao)) &&
+          (!pais || c.liga === pais) &&
+          (!superliga || c.superliga_id === superliga) &&
+          (!serie || c.nivel === Number(serie)) &&
           (!soPosso || c.pode_comprar),
       )
       .sort(ordens[ordem][1])
-  }, [clubes, texto, liga, divisao, soPosso, ordem])
+  }, [clubes, texto, pais, superliga, serie, soPosso, ordem])
 
   if (carregando) return <Carregando />
   if (erro && !dados) return <Erro erro={erro} aoTentar={recarregar} />
@@ -146,7 +157,7 @@ export default function EscolherClube() {
     executar('comprar_clube', { p_clube: clube.id }, `${clube.nome} é seu!`, () => navegar('/meu-clube'))
   }
 
-  const filtrando = Boolean(texto || liga || divisao || soPosso)
+  const filtrando = Boolean(texto || pais || superliga || serie || soPosso)
 
   return (
     <section>
@@ -172,17 +183,18 @@ export default function EscolherClube() {
           autoComplete="off"
           className={`${campo} w-full`}
         />
+        <SeletorSuperliga superligas={superligas} ativa={superliga} aoEscolher={setSuperliga} comTodas />
         <div className="grid grid-cols-3 gap-2">
-          <select value={liga} onChange={(e) => setLiga(e.target.value)} aria-label="Filtrar por país" className={`${campo} text-sm text-ellipsis min-[400px]:text-base`}>
-            <option value="">Países</option>
-            {ligas.map((l) => (
-              <option key={l} value={l}>{l}</option>
+          <select value={serie} onChange={(e) => setSerie(e.target.value)} aria-label="Filtrar por série" className={`${campo} text-sm text-ellipsis min-[400px]:text-base`}>
+            <option value="">Séries</option>
+            {[1, 2, 3].map((n) => (
+              <option key={n} value={n}>{nomeDaSerie(n)}</option>
             ))}
           </select>
-          <select value={divisao} onChange={(e) => setDivisao(e.target.value)} aria-label="Filtrar por divisão" className={`${campo} text-sm text-ellipsis min-[400px]:text-base`}>
-            <option value="">Divisões</option>
-            {divisoes.map((n) => (
-              <option key={n} value={n}>Divisão {n}</option>
+          <select value={pais} onChange={(e) => setPais(e.target.value)} aria-label="Filtrar por país" className={`${campo} text-sm text-ellipsis min-[400px]:text-base`}>
+            <option value="">Países</option>
+            {paises.map((p) => (
+              <option key={p} value={p}>{p}</option>
             ))}
           </select>
           <select value={ordem} onChange={(e) => setOrdem(e.target.value)} aria-label="Ordenar por" className={`${campo} text-sm text-ellipsis min-[400px]:text-base`}>

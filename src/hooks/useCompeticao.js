@@ -29,7 +29,7 @@ export function useCompeticao(superligas, divisoes, minha) {
     superligaId: superliga?.id ?? null,
     divisao,
     nivel: divisao?.nivel ?? null,
-    escolherSuperliga: (id) => escolher(id, divisao.nivel),
+    escolherSuperliga: (id) => escolher(id, divisao?.nivel ?? 1),
     escolherSerie: (nivel) => escolher(superliga.id, nivel),
   }
 }

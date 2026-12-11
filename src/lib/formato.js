@@ -54,12 +54,6 @@ export function textoAgenteLivre(status, dataLiga, hoje) {
   return 'Outro clube foi escolhido ou o jogador recusou'
 }
 
-// (3, "Série C · Grupo 1") -> "Série C · Grupo 1"; sem o nome do grupo, só a série ("Série C")
-export function textoDivisao(nivel, nomeLiga) {
-  if (!nivel) return 'Sem divisão'
-  return nomeLiga || `Série ${'ABC'[nivel - 1] ?? nivel}`
-}
-
 // "2027-02-06T18:00:00+00:00" -> "06/02/27 15:00" (dd/mm/aa, horário da Bahia)
 export function dataHoraCurta(instante) {
   if (!instante) return '—'

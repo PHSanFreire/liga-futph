@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { Link } from 'react-router-dom'
-import { useNomesLigas } from '../hooks/useNomesLigas.js'
+import { useSuperligas } from '../hooks/useSuperligas.js'
 import { exigir } from '../lib/dados.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
@@ -11,9 +11,10 @@ import SectionTitle from '../components/ui/SectionTitle.jsx'
 const caixa = 'rounded-xl border border-slate-800 bg-slate-900 p-3'
 
 // titulos: ligas; copas: copas decididas em que o clube foi campeão ou vice
-function Titulos({ clubeId, titulos, copas, nomeLiga }) {
+// nomeDaLiga(nivel): "Britânica · Série A"
+function Titulos({ clubeId, titulos, copas, nomeDaLiga }) {
   const conquistas = [
-    ...titulos.map((t) => ({ chave: `l-${t.temporada_id}-${t.nivel}`, temporadaId: t.temporada_id, temporada: t.temporada, nome: nomeLiga(t.nivel, t.grupo), campeao: true })),
+    ...titulos.map((t) => ({ chave: `l-${t.temporada_id}-${t.nivel}`, temporadaId: t.temporada_id, temporada: t.temporada, nome: nomeDaLiga(t.nivel), campeao: true })),
     ...copas.map((c) => ({ chave: `c-${c.id}`, temporadaId: c.temporada_id, temporada: c.temporada, nome: c.nome, campeao: c.campeao_id === clubeId })),
   ].sort((a, b) => b.temporadaId - a.temporadaId)
 
@@ -41,7 +42,7 @@ function Titulos({ clubeId, titulos, copas, nomeLiga }) {
   )
 }
 
-function Historico({ linhas, temporadas, nomeLiga }) {
+function Historico({ linhas, temporadas, textoDoClube }) {
   if (linhas.length === 0) return <Vazio>Este clube ainda não disputou temporadas.</Vazio>
   const porId = new Map(temporadas.map((t) => [t.id, t]))
 
@@ -49,7 +50,8 @@ function Historico({ linhas, temporadas, nomeLiga }) {
     <ul className="max-h-80 divide-y divide-slate-800 overflow-y-auto rounded-xl border border-slate-800 bg-slate-900">
       {linhas.map((l) => {
         const temporada = porId.get(l.temporada_id)
-        const destino = new URLSearchParams({ div: l.nivel, grupo: l.grupo })
+        const destino = new URLSearchParams({ div: l.nivel })
+        if (l.superliga_id) destino.set('liga', l.superliga_id)
         // A temporada ativa fica sem ?temp, para a Liga continuar acompanhando a atual
         if (!temporada?.ativa) destino.set('temp', l.temporada_id)
 
@@ -58,7 +60,7 @@ function Historico({ linhas, temporadas, nomeLiga }) {
             <Link to={`/liga?${destino}`} className="flex items-center gap-3 p-3 text-sm active:bg-slate-800">
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{temporada?.nome ?? '—'}</span>
-                <span className="text-xs text-slate-500">{nomeLiga(l.nivel, l.grupo)}</span>
+                <span className="text-xs text-slate-500">{textoDoClube(l)}</span>
               </span>
               <span className="shrink-0 text-right">{l.pos ? `${l.pos === 1 ? '👑 ' : ''}${l.pos}º` : <span className="text-xs text-slate-500">Em andamento</span>}</span>
               <span className="w-3 shrink-0 text-center">
@@ -72,20 +74,20 @@ function Historico({ linhas, temporadas, nomeLiga }) {
   )
 }
 
-// copas: histórico vindo de buscarCopasDoClube (campeão e vice)
-export default function HistoricoClube({ clubeId, copas }) {
-  const { nomeLiga } = useNomesLigas()
+// copas: histórico vindo de buscarCopasDoClube (campeão e vice); superligaId: a do clube
+export default function HistoricoClube({ clubeId, superligaId, copas }) {
+  const { textoDoClube } = useSuperligas()
   const buscar = useCallback(async () => {
     const [titulos, linhas, temporadas] = await Promise.all([
       supabase
         .from('titulos_clubes')
-        .select('temporada_id, temporada, nivel, grupo')
+        .select('temporada_id, temporada, nivel')
         .eq('clube_id', clubeId)
         .order('temporada_id', { ascending: false })
         .then(exigir),
       supabase
         .from('temporada_clubes')
-        .select('temporada_id, nivel, grupo, pos, resultado')
+        .select('temporada_id, superliga_id, nivel, pos, resultado')
         .eq('clube_id', clubeId)
         .order('temporada_id', { ascending: false })
         .then(exigir),
@@ -104,9 +106,9 @@ export default function HistoricoClube({ clubeId, copas }) {
   return (
     <>
       <SectionTitle>Títulos ({total})</SectionTitle>
-      <Titulos clubeId={clubeId} titulos={dados.titulos} copas={copas} nomeLiga={nomeLiga} />
+      <Titulos clubeId={clubeId} titulos={dados.titulos} copas={copas} nomeDaLiga={(nivel) => textoDoClube({ superliga_id: superligaId, nivel })} />
       <SectionTitle>Histórico por temporada</SectionTitle>
-      <Historico linhas={dados.linhas} temporadas={dados.temporadas} nomeLiga={nomeLiga} />
+      <Historico linhas={dados.linhas} temporadas={dados.temporadas} textoDoClube={textoDoClube} />
     </>
   )
 }

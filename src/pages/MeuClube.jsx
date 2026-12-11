@@ -8,7 +8,7 @@ import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
-import { useNomesLigas } from '../hooks/useNomesLigas.js'
+import { useSuperligas } from '../hooks/useSuperligas.js'
 import { buscarClubes, buscarParametros, exigir, imposto } from '../lib/dados.js'
 import { buscarDisponibilidade } from '../lib/disponibilidade.js'
 import { AVISO_SALARIO, data, diasEntre, estaProtegido, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
@@ -71,7 +71,7 @@ export default function MeuClube() {
   const [renovando, setRenovando] = useState(null)
   const fecharRenovacao = useCallback(() => setRenovando(null), [])
   const { hoje } = useLiga()
-  const { nomeLiga } = useNomesLigas()
+  const { textoDoClube } = useSuperligas()
 
   const buscar = useCallback(async () => {
     const [{ meuClube, porId }, parametros] = await Promise.all([buscarClubes(usuario.id), buscarParametros()])
@@ -132,7 +132,7 @@ export default function MeuClube() {
           <BandeiraClube id={meuClube.id} className="mr-2" />
           {meuClube.nome}
         </h2>
-        {meuClube.nivel && <p className="text-xs text-slate-400">{nomeLiga(meuClube.nivel, meuClube.grupo)}</p>}
+        {meuClube.nivel && <p className="text-xs text-slate-400">{textoDoClube(meuClube)}</p>}
         <div className="mt-3 flex gap-6">
           <Stat rotulo="Saldo" valor={moeda(meuClube.saldo)} destaque />
           <Stat rotulo="Rating" valor={meuClube.rating} />

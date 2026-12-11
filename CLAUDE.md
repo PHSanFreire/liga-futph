@@ -41,10 +41,17 @@ NUNCA mexer no projeto sumare-market.
 - Liga > Regulamento (`components/Regulamento.jsx`): tabela `regulamento(ordem, secao, titulo, texto)`, agrupada por `secao`.
 - Fim da temporada: `temporada_clubes.resultado` (promovido/rebaixado/permaneceu) vira selo ▲/▼ na tabela encerrada.
 - Tela PROVISÓRIA "Clubes inseridos" (`/clubes/inseridos`, `pages/ClubesInseridos.jsx`, link no topo de Clubes), só visualização. RPCs `estrutura_superligas()` e `estrutura_elenco(p_clube)`.
-- Bloqueios no banco e telas que ainda seguem o modelo antigo: ver `../PROGRESSO.md`.
+- Nome/sigla da superliga: `lib/superligas.js` (`nomeCurto`, `siglaDa` = 3 letras, `textoSuperligaSerie` = "Britânica · Série A") e `hooks/useSuperligas.js`. `grupos_nomes` não é mais usada.
+- Filtros por superliga + série: Desfalques, Clubes (`?liga=&serie=`), Mercado > Elencos e Escolher clube (chips `SeletorSuperliga comTodas`, abre em "Todas", mais série e país; `clubes_a_venda` não devolve superliga, vem de `clubes.superliga_id`). Campeões e histórico do clube são separados por superliga (`titulos_clubes` não tem superliga: usa a do clube).
 
 ## Copas
-- Copa Nacional (Fase 2, `copas.codigo='nacional'`, 64 clubes; etapas previa, r64, r32, r16, qf, sf, final; ida e volta em r16/qf/sf, `copas.pernas`): aba Liga > Copas, `components/ChaveamentoCopa.jsx` (lê `copa_chaveamento`, que devolve UM confronto por linha já com agregado, e `partidas` para as pernas/horas; `penaltis` é só booleano, o classificado vem em `vencedor_id`), artilharia via `artilharia_copa`. Jogos de copa têm `fase='copa'`, nivel/grupo nulos (não entram na `classificacao`, que só conta `fase='grupos'`) e aparecem em "Meus jogos", próximos jogos e resultados com rótulo "Copa Nacional · Oitavas · Ida" (`comRotuloDeCopa`). Copas continentais (Fase 3, `champions` = Liga dos Campeões e `continental` = Liga Continental, 36 clubes): sub-abas Fase de liga (`components/FaseDeLiga.jsx`: `ranking_continental(p_copa)` + jogos `etapa='grupos'` por rodada 1–8; faixas 1–8 verde/9–24 amarelo/25–36 vermelho) e Mata-mata (mesmo `ChaveamentoCopa`, etapas playoff/r16/qf/sf/final; com `etapa_atual='grupos'` mostra "Começa após a fase de liga"); campeão e vice no topo do mata-mata. Rótulo dos jogos: "Liga dos Campeões · Rodada 3" / "· Oitavas" (`comRotuloDeCopa`, `rotuloDoJogoContinental` em `lib/copas.js`). Copas v1 com grupos seguem em `Copa.jsx`/`Chaveamento.jsx`. A aba Copas só aparece se a temporada tiver copas.
+- Por temporada: 6 Copas Nacionais (`copas.codigo='nacional'` + `superliga_id`, 44 clubes; etapas previa [12 confrontos], r32 ["16 avos"], r16, qf, sf em ida e volta, final em jogo único) e 2 continentais únicas sem `superliga_id` (`champions` = Liga dos Campeões, `continental` = Liga Continental; 36 clubes, 6 por superliga; tabela `superliga_vagas`, que o front não lê). Quem entra em cada copa é decidido no banco; regras em `../REGRAS.md` seções 3 e 4.
+- Liga > Copas (`components/AbaCopas.jsx`): a Nacional segue a superliga do seletor da Liga (`?liga=id`, padrão = a do clube do usuário), com chips para trocar; as continentais ignoram o seletor. A aba só aparece se a temporada tiver copas.
+- Mata-mata (`components/ChaveamentoCopa.jsx`): sempre lista de confrontos por etapa, sem árvore (não usa `arvore_ok`). `copa_chaveamento` devolve UM confronto por linha já com agregado, exibido só com as duas pernas jogadas; as pernas vêm de `partidas`; `penaltis` é booleano e o classificado vem em `vencedor_id`. Artilharia: `artilharia_copa`.
+- Continentais: sub-abas Fase de liga (`components/FaseDeLiga.jsx`: `ranking_continental(p_copa)` + jogos `etapa='grupos'` rodadas 1–8; 1–8 verde, 9–24 amarelo, 25–36 vermelho) e Mata-mata (etapas playoff/r16/qf/sf/final; com `etapa_atual='grupos'` mostra "Começa após a fase de liga").
+- Sigla da superliga ao lado do clube nas telas de copa e nos jogos de copa: `components/SiglaSuperliga.jsx` (mapa carregado uma vez em `OrigensContext`).
+- Jogos de copa têm `fase='copa'`, nivel/grupo nulos (não entram na `classificacao`) e aparecem em "Meus jogos", próximos jogos e resultados com rótulo "Copa Britânica · Oitavas · Ida" (`comRotuloDeCopa` em `lib/copas.js`). Página do clube: Competições (liga + copas em `copa_clubes`) e Próximos jogos com filtro por competição.
+- Copas v1 com grupos seguem em `Copa.jsx`/`Chaveamento.jsx`.
 - Pausas do calendário (Data FIFA, férias): `calendario_pausas_temporada(p_temp)` (`buscarPausas` em `lib/partidas.js`); `components/AvisoPausa.jsx` aparece em `PartidasPorDia` entre dois dias de jogo (Liga > Jogos e Fase de liga).
 
 ## Contrato por temporada
@@ -71,7 +78,7 @@ A origem do clube é o PAÍS (Espanha, Inglaterra, Alemanha...), nunca o nome da
 - Mobile primeiro. Desktop com navegação lateral, mobile com barra inferior.
 - Erros do banco vêm em português: mostre a mensagem num toast.
 - Propostas NÃO é mais aba do menu: vive em Mercado > Negociações > Em curso (chips Liga toda, Recebidas, Enviadas; SEMPRE abre em Liga toda, e Liga toda tem filtro Todas / Agentes livres / Jogadores de clubes com contador, param `tipo` na URL; agente livre = origem nula ou disputa de clube-máquina). O item Mercado (sidebar e barra mobile) mostra selo com as propostas recebidas pendentes (PendenciasContext, atualiza a cada 1 min). A rota /propostas redireciona para /mercado?aba=negociacoes&sub=em_curso&vis=recebidas. Componente: components/PropostasClube.jsx. Não existe contraproposta entre clubes.
-- Mercado > Elencos filtra por DIVISÃO do jogo (select "Todas as divisões", pelo nível; A e B mostram o nome, a C mostra "Série C") e o select de clubes lista só os da divisão; trocar a divisão zera o clube. País só como texto.
+- Mercado > Elencos filtra por superliga + série; o select de clubes lista só os do filtro, e trocar superliga ou série zera o clube. País só como texto.
 - Disputa (`em_disputa`): em Negociações > Liga toda a proposta mostra o selo "Em disputa" e o botão "Entrar na disputa", que abre `FichaDaDisputa` (mesma ficha de proposta do Mercado). Texto: `textoAgenteLivre` em `lib/formato.js`.
 - Não remova abas existentes sem pedido explícito (Liga mantém Meu Time e Notícias).
 - Datas da liga em dd/mm/aa. Valores em ₵ com separador de milhar.
@@ -105,6 +112,5 @@ Cada pedido ao Claude Code deve ter: objetivo em 1 linha, RPCs/telas envolvidas,
 - Compra direta de clube (tela EscolherClube): conferir se falta algo.
 - Escudos gerados (campo `clubes.escudo_url`).
 - Ajustes da tela Contratações (data dd/mm/aa, selects curtos, desempate).
-- Fase 2 (copa nacional) e Fase 3 (copas continentais) da v2; liga-futph-v2/REGRAS.md tem as regras.
 - Remover as funções `reiki_*` do banco depois do deploy do Rake.
 - PWA, só depois de existir logomarca.

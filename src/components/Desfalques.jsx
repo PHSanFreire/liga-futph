@@ -1,10 +1,11 @@
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useNomesLigas } from '../hooks/useNomesLigas.js'
+import { useSuperligas } from '../hooks/useSuperligas.js'
 import { exigir } from '../lib/dados.js'
 import { textoGravidade } from '../lib/disponibilidade.js'
 import { buscarEmBlocos } from '../lib/partidas.js'
+import { nomeCurto, nomeDaSerie } from '../lib/superligas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { SeloFora } from './Disponibilidade.jsx'
@@ -38,40 +39,48 @@ async function buscarDesfalques() {
     .sort((a, b) => a.jogos_restantes - b.jogos_restantes || b.nota - a.nota || a.nome.localeCompare(b.nome))
 }
 
-// clubes: Map id -> { nome, nivel, grupo }; versao: muda quando a Liga se atualiza
+// clubes: Map id -> { nome, superliga_id, nivel }; versao: muda quando a Liga se atualiza
 export default function Desfalques({ clubes, versao, meuClubeId }) {
   const buscar = useCallback(async () => ({ data: await buscarDesfalques(), versao }), [versao])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
-  const { ligas, nomeLiga } = useNomesLigas()
-  const [liga, setLiga] = useState('')
+  const { superligas, textoDoClube } = useSuperligas()
+  const [superliga, setSuperliga] = useState('')
+  const [serie, setSerie] = useState('')
   const [clube, setClube] = useState('')
 
   if (carregando) return <Carregando />
   if (!dados) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const daLiga = (clubeId) => !liga || `${clubes.get(clubeId)?.nivel}-${clubes.get(clubeId)?.grupo}` === liga
-  const lista = dados.filter((d) => daLiga(d.clubeId) && (!clube || d.clubeId === Number(clube)))
-  const opcoesDeClube = [...clubes.values()].filter((c) => daLiga(c.id)).sort((a, b) => a.nome.localeCompare(b.nome))
+  const noFiltro = (clubeId) => {
+    const c = clubes.get(clubeId)
+    return (!superliga || c?.superliga_id === Number(superliga)) && (!serie || c?.nivel === Number(serie))
+  }
+  const lista = dados.filter((d) => noFiltro(d.clubeId) && (!clube || d.clubeId === Number(clube)))
+  const opcoesDeClube = [...clubes.values()].filter((c) => noFiltro(c.id)).sort((a, b) => a.nome.localeCompare(b.nome))
   const lesionados = lista.filter((d) => d.motivo === 'lesao').length
+
+  // Trocar superliga ou série zera o clube, que pode ter saído do filtro
+  const mudar = (setar) => (e) => {
+    setar(e.target.value)
+    setClube('')
+  }
 
   return (
     <>
       <div className="mb-3 grid grid-cols-2 gap-2">
-        <select
-          value={liga}
-          onChange={(e) => {
-            setLiga(e.target.value)
-            setClube('')
-          }}
-          aria-label="Filtrar por liga"
-          className={seletor}
-        >
-          <option value="">Todas as ligas</option>
-          {ligas.map((l) => (
-            <option key={`${l.nivel}-${l.grupo}`} value={`${l.nivel}-${l.grupo}`}>{l.nome}</option>
+        <select value={superliga} onChange={mudar(setSuperliga)} aria-label="Filtrar por superliga" className={seletor}>
+          <option value="">Todas as superligas</option>
+          {superligas.map((s) => (
+            <option key={s.id} value={s.id}>{nomeCurto(s)}</option>
           ))}
         </select>
-        <select value={clube} onChange={(e) => setClube(e.target.value)} aria-label="Filtrar por clube" className={seletor}>
+        <select value={serie} onChange={mudar(setSerie)} aria-label="Filtrar por série" className={seletor}>
+          <option value="">Todas as séries</option>
+          {[1, 2, 3].map((n) => (
+            <option key={n} value={n}>{nomeDaSerie(n)}</option>
+          ))}
+        </select>
+        <select value={clube} onChange={(e) => setClube(e.target.value)} aria-label="Filtrar por clube" className={`${seletor} col-span-2`}>
           <option value="">Todos os clubes</option>
           {opcoesDeClube.map((c) => (
             <option key={c.id} value={c.id}>{c.nome}</option>
@@ -100,7 +109,7 @@ export default function Desfalques({ clubes, versao, meuClubeId }) {
                     {d.posicao} · {d.nota} · <BandeiraClube id={d.clubeId} className="mx-0.5" /> {clubes.get(d.clubeId)?.nome ?? '—'}
                   </span>
                   <span className="block truncate text-xs text-slate-500">
-                    {nomeLiga(clubes.get(d.clubeId)?.nivel, clubes.get(d.clubeId)?.grupo)} · {textoGravidade(d)}
+                    {[textoDoClube(clubes.get(d.clubeId)), textoGravidade(d)].filter(Boolean).join(' · ')}
                   </span>
                 </span>
                 <span className="shrink-0">

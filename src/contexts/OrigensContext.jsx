@@ -1,39 +1,49 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { exigir } from '../lib/dados.js'
 import { buscarEmBlocos } from '../lib/partidas.js'
+import { buscarSuperligas, siglaDa } from '../lib/superligas.js'
 import { supabase } from '../lib/supabase.js'
 import { OrigensContext } from './origens.js'
 
-const VAZIO = { clubes: new Map(), jogadores: new Map() }
+// As RPCs passam do limite de linhas por resposta (os jogadores são milhares): lê em blocos
+async function buscarBandeiras() {
+  const [clubes, jogadores] = await Promise.all([
+    buscarEmBlocos(() => supabase.rpc('mapa_origem_clubes').order('clube_id'), (l) => l.clube_id),
+    buscarEmBlocos(() => supabase.rpc('mapa_nacionalidades').order('jogador_id'), (l) => l.jogador_id),
+  ])
+  return {
+    clubes: new Map(clubes.map((l) => [l.clube_id, l])),
+    jogadores: new Map(jogadores.map((l) => [l.jogador_id, l])),
+  }
+}
 
-// Carrega uma vez, depois do login, de onde vem cada clube e cada jogador (bandeiras).
+// Superliga de cada clube
+async function buscarSuperligaDosClubes() {
+  const [superligas, clubes] = await Promise.all([
+    buscarSuperligas(),
+    supabase.from('clubes').select('id, superliga_id').not('superliga_id', 'is', null).order('id').then(exigir),
+  ])
+  const porId = new Map(superligas.map((s) => [s.id, { nome: s.nome, sigla: siglaDa(s) }]))
+  return { superligas: new Map(clubes.map((c) => [c.id, porId.get(c.superliga_id)])) }
+}
+
+// Carrega uma vez, depois do login, de onde vem cada clube e cada jogador (bandeiras e siglas).
 // Fica em memória enquanto o app estiver aberto; o cruzamento com as listas é feito pelo id.
 export function OrigensProvider({ children }) {
-  const [origens, setOrigens] = useState(VAZIO)
+  const [origens, setOrigens] = useState({ clubes: new Map(), jogadores: new Map(), superligas: new Map() })
 
   useEffect(() => {
     let ativo = true
-    async function carregar() {
-      try {
-        // As RPCs passam do limite de linhas por resposta (os jogadores são milhares): lê em blocos
-        const [clubes, jogadores] = await Promise.all([
-          buscarEmBlocos(() => supabase.rpc('mapa_origem_clubes').order('clube_id'), (l) => l.clube_id),
-          buscarEmBlocos(() => supabase.rpc('mapa_nacionalidades').order('jogador_id'), (l) => l.jogador_id),
-        ])
-        if (!ativo) return
-        setOrigens({
-          clubes: new Map(clubes.map((l) => [l.clube_id, l])),
-          jogadores: new Map(jogadores.map((l) => [l.jogador_id, l])),
-        })
-      } catch {
-        // Sem o mapa, as bandeiras só não aparecem
-      }
+    // Cargas separadas: a falha de uma não apaga a outra (sem o mapa, o item só não aparece)
+    for (const buscar of [buscarBandeiras, buscarSuperligaDosClubes]) {
+      buscar()
+        .then((parte) => ativo && setOrigens((atual) => ({ ...atual, ...parte })))
+        .catch(() => {})
     }
-    carregar()
     return () => {
       ativo = false
     }
   }, [])
 
-  const valor = useMemo(() => origens, [origens])
-  return <OrigensContext.Provider value={valor}>{children}</OrigensContext.Provider>
+  return <OrigensContext.Provider value={origens}>{children}</OrigensContext.Provider>
 }

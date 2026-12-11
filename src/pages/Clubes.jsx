@@ -4,8 +4,10 @@ import { Erro, Vazio } from '../components/Estado.jsx'
 import { BandeiraClube } from '../components/Bandeira.jsx'
 import Skeleton from '../components/ui/Skeleton.jsx'
 import { normalizar } from '../lib/busca.js'
-import { moeda, textoDivisao } from '../lib/formato.js'
+import { useSuperligas } from '../hooks/useSuperligas.js'
+import { moeda } from '../lib/formato.js'
 import { buscarListaClubes, buscarValoresDeElenco } from '../lib/listaClubes.js'
+import { nomeCurto, nomeDaSerie } from '../lib/superligas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
 // [chave na URL, rótulo, direção padrão]
@@ -30,7 +32,7 @@ function chaveDeOrdem(ordem, clube, valores) {
     case 'valor':
       return valores ? (valores.get(clube.id) ?? 0) : null
     case 'divisao':
-      return clube.nivel ? clube.nivel * 1000 + numero(clube.grupo) : Infinity
+      return clube.nivel ? clube.nivel * 1000 + numero(clube.superliga_id) : Infinity
     default:
       return numero(clube.rating)
   }
@@ -184,7 +186,7 @@ function Lista({ clubes, ordem, valores }) {
                 )}
               </span>
               {clube.liga && (
-                <span className="my-0.5 inline-block rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">{textoDivisao(clube.nivel, clube.liga)}</span>
+                <span className="my-0.5 inline-block rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">{clube.liga}</span>
               )}
               <span className="block truncate text-xs text-slate-500">
                 {[clube.ligas_reais?.nome, clube.perfis?.apelido ?? 'Máquina'].filter(Boolean).join(' · ')}
@@ -227,6 +229,11 @@ export default function Clubes() {
   const escolherOrdem = (nova) => mudarParams({ ordem: nova === 'rating' ? null : nova, dir: null })
   const inverter = () => mudarParams({ dir: dir === 'asc' ? 'desc' : 'asc' })
 
+  // Filtros por superliga e série, também na URL (?liga=1&serie=2)
+  const { superligas } = useSuperligas()
+  const superliga = Number(params.get('liga')) || null
+  const serie = Number(params.get('serie')) || null
+
   // O valor do elenco só é carregado quando alguém ordena por ele
   const buscarValores = useCallback(async () => (ordem === 'valor' ? { data: await buscarValoresDeElenco() } : { data: null }), [ordem])
   const valoresConsulta = useConsulta(buscarValores, { manter: true })
@@ -245,7 +252,10 @@ export default function Clubes() {
   // Textos pesquisáveis preparados uma vez só por carga da lista
   const indexados = useMemo(() => (dados ?? []).map(indexar), [dados])
   // Filtrar não mexe em clube.pos: continua a posição no ranking geral
-  const filtrados = useMemo(() => ordenar(filtrar(indexados, termo), ordem, dir, valores), [indexados, termo, ordem, dir, valores])
+  const filtrados = useMemo(() => {
+    const noFiltro = (c) => (!superliga || c.superliga_id === superliga) && (!serie || c.nivel === serie)
+    return ordenar(filtrar(indexados, termo).filter(noFiltro), ordem, dir, valores)
+  }, [indexados, termo, superliga, serie, ordem, dir, valores])
 
   let conteudo
   if (carregando) conteudo = <Esqueleto />
@@ -263,7 +273,31 @@ export default function Clubes() {
           Clubes inseridos →
         </Link>
       </div>
-      <CampoBusca texto={texto} aoMudar={setTexto} total={termo && !carregando && !erro ? filtrados.length : null} />
+      <CampoBusca texto={texto} aoMudar={setTexto} total={(termo || superliga || serie) && !carregando && !erro ? filtrados.length : null} />
+      <div className="mb-2 grid grid-cols-2 gap-2">
+        <select
+          value={superliga ?? ''}
+          onChange={(e) => mudarParams({ liga: e.target.value || null })}
+          aria-label="Filtrar por superliga"
+          className="min-w-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base"
+        >
+          <option value="">Todas as superligas</option>
+          {superligas.map((s) => (
+            <option key={s.id} value={s.id}>{nomeCurto(s)}</option>
+          ))}
+        </select>
+        <select
+          value={serie ?? ''}
+          onChange={(e) => mudarParams({ serie: e.target.value || null })}
+          aria-label="Filtrar por série"
+          className="min-w-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base"
+        >
+          <option value="">Todas as séries</option>
+          {[1, 2, 3].map((n) => (
+            <option key={n} value={n}>{nomeDaSerie(n)}</option>
+          ))}
+        </select>
+      </div>
       <div className="mb-3 flex items-center gap-2">
         <select
           value={ordem}

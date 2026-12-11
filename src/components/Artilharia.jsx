@@ -2,6 +2,7 @@ import { BandeiraJogador } from './Bandeira.jsx'
 import { Link } from 'react-router-dom'
 import Abas from './Abas.jsx'
 import { Vazio } from './Estado.jsx'
+import SiglaSuperliga from './SiglaSuperliga.jsx'
 
 const subAbas = [
   ['gols', 'Artilheiros'],
@@ -22,8 +23,9 @@ const vazioPadrao = {
   assistencias: 'Ainda sem assistências nesta competição.',
 }
 
-// vazio: textos do estado vazio; nota: rodapé (a da liga fala da fase de grupos)
-export default function Artilharia({ listas, ordem, aoMudarOrdem, meuClubeId, vazio = vazioPadrao, nota = 'Top 20. Conta só a fase de grupos.' }) {
+// vazio: textos do estado vazio; nota: rodapé (a da liga fala da fase de grupos);
+// comSigla: mostra a superliga do clube (copas)
+export default function Artilharia({ listas, ordem, aoMudarOrdem, meuClubeId, vazio = vazioPadrao, nota = 'Top 20. Conta só a fase de grupos.', comSigla = false }) {
   const colunas = ordem === 'gols' ? [['G', 'gols'], ['A', 'assistencias']] : [['A', 'assistencias'], ['G', 'gols']]
   const linhas = comPosicao(listas[ordem], ordem)
 
@@ -60,6 +62,7 @@ export default function Artilharia({ listas, ordem, aoMudarOrdem, meuClubeId, va
                     <Link to={`/clubes/${l.clube_id}`} className="block truncate text-slate-300 underline decoration-slate-700 underline-offset-2">
                       {l.clube}
                     </Link>
+                    {comSigla && <SiglaSuperliga id={l.clube_id} />}
                   </td>
                   {colunas.map(([titulo, campo], i) => (
                     <td key={titulo} className={`py-2 text-center ${i === 0 ? 'font-bold text-emerald-400' : 'text-slate-300'}`}>{l[campo]}</td>

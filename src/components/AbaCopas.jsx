@@ -8,6 +8,7 @@ import Chaveamento from './Chaveamento.jsx'
 import ChaveamentoCopa from './ChaveamentoCopa.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import FaseDeLiga from './FaseDeLiga.jsx'
+import SeletorSuperliga from './SeletorSuperliga.jsx'
 import SeletorTemporada from './SeletorTemporada.jsx'
 import Tabs from './ui/Tabs.jsx'
 
@@ -19,9 +20,9 @@ function GruposDaCopa({ temporadaId, copa, nomes, meuClubeId }) {
   return <Grupos copa={copa} linhas={dados.linhas} partidas={dados.partidas} nomes={nomes} meuClubeId={meuClubeId} />
 }
 
-// Aba "Copas": temporada, copa e sub-abas (Grupos, Mata-mata, Artilharia). Tudo fica na URL:
-// ?aba=copas&temp=5&copa=topo&sub=mata&fase=qf&q=flamengo
-export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, nomes, meuClubeId, versao }) {
+// Aba "Copas": temporada, copa e sub-abas. Tudo fica na URL: ?aba=copas&temp=24&copa=nacional&liga=1&sub=mata&fase=r32
+// Há uma Copa Nacional por superliga (a escolhida no seletor da Liga); as continentais são únicas.
+export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, superligas, superligaId, nomes, meuClubeId, versao }) {
   const [busca, setBusca] = useSearchParams()
   const { hoje } = useLiga()
   const mudarParams = useCallback(
@@ -42,14 +43,16 @@ export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, n
 
   const temporadaId = temporada.id
   const buscarLista = useCallback(async () => ({ data: await buscarCopas(temporadaId), versao }), [temporadaId, versao])
-  const { dados: copas, erro, carregando, recarregar } = useConsulta(buscarLista, { manter: true })
+  const { dados: todas, erro, carregando, recarregar } = useConsulta(buscarLista, { manter: true })
 
   if (carregando) return <Carregando />
-  if (!copas) return <Erro erro={erro} aoTentar={recarregar} />
+  if (!todas) return <Erro erro={erro} aoTentar={recarregar} />
 
+  // Das Copas Nacionais, só a da superliga escolhida (copa antiga, sem superliga, vale para todas)
+  const copas = todas.filter((c) => c.codigo !== 'nacional' || !c.superliga_id || c.superliga_id === superligaId)
   // Copa da URL; sem ela, a primeira em andamento (ou a primeira da lista)
   const copa = copas.find((c) => c.codigo === busca.get('copa')) ?? copas.find((c) => !c.finalizada) ?? copas[0]
-  // Só as copas com fase de grupos mostram a aba Grupos (a Copa Nacional é mata-mata puro)
+  // Só as copas antigas com fase de grupos mostram a aba Grupos (a Copa Nacional é mata-mata puro)
   const temGrupos = Boolean(copa?.etapas?.includes('grupos'))
   const nacional = copa?.codigo === 'nacional'
   // Continentais: fase de liga (etapa_atual 'grupos') e depois mata-mata; usam o mesmo chaveamento da Nacional
@@ -72,6 +75,15 @@ export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, n
             aoMudar={(codigo) => mudarParams({ copa: codigo, sub: null, fase: null, q: null })}
             className="mb-2"
           />
+          {nacional && (
+            <SeletorSuperliga
+              superligas={superligas}
+              ativa={superligaId}
+              // Grava a copa junto: sem isso, trocar de superliga podia pular para outra competição
+              aoEscolher={(id) => mudarParams({ liga: id, copa: 'nacional', fase: null })}
+              className="mb-2"
+            />
+          )}
           <Tabs
             opcoes={[
               ...(temGrupos ? [['grupos', 'Grupos']] : []),

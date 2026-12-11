@@ -368,18 +368,35 @@ export default function Liga() {
         </>
       )}
       {aba === 'copas' && temporada && (
-        <AbaCopas
-          temporadas={temporadas}
-          temporada={temporada}
-          aoEscolherTemporada={escolherTemporada}
-          nomes={porId}
-          meuClubeId={meuClube?.id}
-          versao={base.dados}
-        />
+        superligas.carregando || divisoes.carregando ? (
+          <Carregando />
+        ) : (
+          <AbaCopas
+            temporadas={temporadas}
+            temporada={temporada}
+            aoEscolherTemporada={escolherTemporada}
+            superligas={superligas.dados ?? []}
+            superligaId={superligaId}
+            nomes={porId}
+            meuClubeId={meuClube?.id}
+            versao={base.dados}
+          />
+        )
       )}
       {aba === 'copas' && !temporada && <Vazio>Nenhuma temporada cadastrada.</Vazio>}
       {aba === 'desfalques' && <Desfalques clubes={porId} versao={base.dados} meuClubeId={meuClube?.id} />}
-      {aba === 'campeoes' && <Campeoes nomes={porId} meuClubeId={meuClube?.id} />}
+      {aba === 'campeoes' &&
+        (superligas.carregando || divisoes.carregando ? (
+          <Carregando />
+        ) : (
+          <Campeoes
+            superligas={superligas.dados ?? []}
+            superligaId={superligaId}
+            aoEscolherSuperliga={competicao.escolherSuperliga}
+            nomes={porId}
+            meuClubeId={meuClube?.id}
+          />
+        ))}
       {aba === 'noticias' && <Noticias />}
       {aba === 'regulamento' && <Regulamento />}
       {aba === 'time' && (escalacao ? <MeuTime clubeId={meuClube.id} escalacao={escalacao} /> : <SemClube />)}

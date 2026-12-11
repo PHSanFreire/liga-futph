@@ -138,6 +138,7 @@ export function ArtilhariaCopa({ copaId, meuClubeId }) {
       meuClubeId={meuClubeId}
       vazio={{ gols: 'Sem gols nesta copa ainda', assistencias: 'Sem assistências nesta copa ainda' }}
       nota="Top 20 desta copa."
+      comSigla
     />
   )
 }

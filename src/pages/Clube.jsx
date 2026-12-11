@@ -15,7 +15,7 @@ import UltimosResultados from '../components/UltimosResultados.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useLiga } from '../contexts/liga.js'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
-import { useNomesLigas } from '../hooks/useNomesLigas.js'
+import { useSuperligas } from '../hooks/useSuperligas.js'
 import { buscarCopasDoClube, comRotuloDeCopa } from '../lib/copas.js'
 import { buscarDisponibilidade } from '../lib/disponibilidade.js'
 import { AVISO_SALARIO, moeda, textoContrato, textoRetorno } from '../lib/formato.js'
@@ -36,7 +36,7 @@ export default function Clube() {
 
   const buscar = useCallback(async () => {
     const [clube, elenco, partidas, nomes] = await Promise.all([
-      supabase.from('clubes').select('id, nome, saldo, rating, dono_id, nivel, grupo, superliga_id').eq('id', id).maybeSingle(),
+      supabase.from('clubes').select('id, nome, saldo, rating, dono_id, nivel, superliga_id').eq('id', id).maybeSingle(),
       supabase.from('elenco_atual').select('*').eq('clube_id', id).order('nota', { ascending: false }).order('nome'),
       buscarResultados(Number(id) || -1).then(comRotuloDeCopa),
       supabase.from('clubes').select('id, nome'),
@@ -60,7 +60,7 @@ export default function Clube() {
   // Uma busca só: alimenta o top 5 e o G/A de cada jogador do elenco
   const buscarNumeros = useCallback(async () => ({ data: await buscarArtilhariaDoClube(Number(id) || -1) }), [id])
   const artilharia = useConsulta(buscarNumeros)
-  const { nomeLiga } = useNomesLigas()
+  const { textoDoClube } = useSuperligas()
   const buscarCopas = useCallback(async () => ({ data: await buscarCopasDoClube(Number(id) || -1) }), [id])
   const copas = useConsulta(buscarCopas)
   const porJogador = new Map((artilharia.dados ?? []).map((l) => [l.jogador_id, l]))
@@ -87,7 +87,7 @@ export default function Clube() {
             <BandeiraClube id={clube.id} className="mr-2" />
             {clube.nome}
           </h2>
-          {clube.nivel && <p className="text-xs text-slate-400">{nomeLiga(clube.nivel, clube.grupo)}</p>}
+          {clube.nivel && <p className="text-xs text-slate-400">{textoDoClube(clube)}</p>}
           <div className="mt-3 flex gap-6">
             <Stat rotulo="Saldo" valor={moeda(clube.saldo)} destaque />
             <Stat rotulo="Rating" valor={clube.rating} />
@@ -125,11 +125,17 @@ export default function Clube() {
           <>
             <CompeticoesClube
               consulta={copas}
-              liga={clube.nivel ? nomeLiga(clube.nivel, clube.grupo) : ''}
+              liga={clube.nivel ? textoDoClube(clube) : ''}
               destinoLiga={`/liga?liga=${clube.superliga_id}&div=${clube.nivel}`}
             />
 
-            <ProximosJogos clubeId={clube.id} nomes={nomes} />
+            <ProximosJogos
+              key={clube.id}
+              clubeId={clube.id}
+              nomes={nomes}
+              liga={clube.nivel ? textoDoClube(clube) : ''}
+              copas={copas.dados?.atuais ?? []}
+            />
 
             <SectionTitle>Últimos 5 resultados</SectionTitle>
             <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
@@ -150,7 +156,7 @@ export default function Clube() {
 
             <ContratacoesClube clubeId={clube.id} />
 
-            <HistoricoClube clubeId={clube.id} copas={copas.dados?.historico ?? []} />
+            <HistoricoClube clubeId={clube.id} superligaId={clube.superliga_id} copas={copas.dados?.historico ?? []} />
 
             <SectionTitle>Elenco ({elenco.length})</SectionTitle>
             <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>
