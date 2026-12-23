@@ -29,6 +29,7 @@ export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, 
           </span>
           <span className="flex flex-wrap gap-x-3 text-xs text-slate-400">
             <PosBadge pos={jogador.posicao} />
+            {jogador.idade != null && <span>{jogador.idade} anos</span>}
             {detalhes.map(([rotulo, valor]) => (
               <span key={rotulo || valor}>
                 {rotulo ? `${rotulo}: ${valor}` : valor}

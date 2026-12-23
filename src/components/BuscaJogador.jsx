@@ -75,6 +75,11 @@ function Historico({ jogadorId, aoVoltar }) {
         <p className="text-sm text-slate-400">
           <PosBadge pos={jogador.posicao} className="mr-1.5" />Nota {jogador.nota} · Valor {moeda(jogador.valor)}
         </p>
+        {jogador.idade != null && (
+          <p className="mt-1 text-sm text-slate-400">
+            {jogador.idade} anos{jogador.data_nascimento && ` · nascido em ${data(jogador.data_nascimento)}`}
+          </p>
+        )}
 
         <div className="mt-3 space-y-1.5 border-t border-slate-800 pt-3">
           {atual ? (
@@ -209,7 +214,7 @@ export default function BuscaJogador() {
                     {j.nome}
                   </span>
                   <span className="block truncate text-xs text-slate-400">
-                    <PosBadge pos={j.posicao} className="mr-1.5" />{j.nota} · {j.situacao === 'agente livre' || !j.clube ? 'Agente livre' : j.clube}
+                    <PosBadge pos={j.posicao} className="mr-1.5" />{j.nota} · {j.idade != null && `${j.idade} anos · `}{j.situacao === 'agente livre' || !j.clube ? 'Agente livre' : j.clube}
                     {j.situacao === 'emprestado' && ' (emprestado)'}
                   </span>
                 </span>

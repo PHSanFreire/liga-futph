@@ -35,6 +35,7 @@ function Formulario({ jogador, piso, hoje, aoConcluir }) {
     // noValidate: o motivo é explicado na própria tela, não no balão do navegador
     <form onSubmit={enviar} noValidate className="space-y-3">
       <p className="text-sm text-slate-400">
+        {jogador.idade != null && `${jogador.idade} anos · `}
         {AVISO_SALARIO}. Atual: {moeda(jogador.salario_mensal)}/mês
       </p>
       <label className="block text-sm text-slate-300">

@@ -119,11 +119,12 @@ function TabelaElenco({ jogadores }) {
         {jogadores.length} {jogadores.length === 1 ? 'jogador' : 'jogadores'}
       </p>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[27rem] text-sm">
+        <table className="w-full min-w-[29rem] text-sm">
           <thead>
             <tr className="text-[10px] text-slate-500 uppercase">
               <th className="py-1 pr-2 text-left font-medium">Pos</th>
               <th className="py-1 pr-2 text-left font-medium">Jogador</th>
+              <th className="px-1 py-1 text-right font-medium">Idade</th>
               <th className="px-1 py-1 text-right font-medium">Nota</th>
               {HABILIDADES.map(([campo, sigla]) => (
                 <th key={campo} className="px-1 py-1 text-right font-medium">
@@ -140,6 +141,7 @@ function TabelaElenco({ jogadores }) {
                   <Bandeira codigo={j.nacionalidade_cod} pais={j.nacionalidade} className="mr-1.5" />
                   {j.nome}
                 </td>
+                <td className="px-1 py-1.5 text-right text-xs text-slate-400 tabular-nums">{j.idade ?? '—'}</td>
                 <td className="px-1 py-1.5 text-right font-bold tabular-nums">{j.nota ?? '—'}</td>
                 {HABILIDADES.map(([campo]) => (
                   <td key={campo} className="px-1 py-1.5 text-right text-xs text-slate-400 tabular-nums">

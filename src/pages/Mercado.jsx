@@ -136,7 +136,6 @@ function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
               aoAbrir={() => setSelecionado(j.id)}
               detalhes={[
                 ...(j.clube_id ? [['Clube', porId.get(j.clube_id)?.nome ?? '—']] : []),
-                ['Idade', j.idade ?? '—'],
                 ['Valor', moeda(j.valor)],
               ]}
               etiqueta={j.contrato_tipo === 'emprestimo' ? 'Emprestado' : null}
