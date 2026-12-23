@@ -5,6 +5,7 @@ import { Carregando } from '../components/Estado.jsx'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import Convites from './admin/Convites.jsx'
 import Clubes from './admin/Clubes.jsx'
+import Escudos from './admin/Escudos.jsx'
 import Nacionalidades from './admin/Nacionalidades.jsx'
 import Parametros from './admin/Parametros.jsx'
 import NomesClubes from './admin/NomesClubes.jsx'
@@ -18,6 +19,7 @@ const secoes = {
   usuarios: ['Usuários', Usuarios],
   clubes: ['Clubes', Clubes],
   nomes: ['Nomes', NomesClubes],
+  escudos: ['Escudos', Escudos],
   rake: ['Rake', Rake],
   nacionalidades: ['Nacionalidades', Nacionalidades],
   parametros: ['Parâmetros', Parametros],

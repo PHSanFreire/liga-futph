@@ -6,6 +6,7 @@ import { useConsulta } from '../lib/useConsulta.js'
 import { BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import PosBadge from './PosBadge.jsx'
+import Escudo from './Escudo.jsx'
 import SiglaSuperliga from './SiglaSuperliga.jsx'
 import Tabs from './ui/Tabs.jsx'
 
@@ -103,7 +104,7 @@ export default function ArtilhariaGeral({ temporadaId, superligas, meuClubeId, v
                     {ordem !== 'assistencias' && <span className="mt-0.5 block text-[11px] text-slate-500">{divisaoDosGols(l)}</span>}
                   </td>
                   <td className="px-1 py-2">
-                    <Link to={`/clubes/${l.clube_id}`} className="block truncate text-slate-300 underline decoration-slate-700 underline-offset-2">{l.clube}</Link>
+                    <Link to={`/clubes/${l.clube_id}`} className="block truncate text-slate-300 underline decoration-slate-700 underline-offset-2"><Escudo id={l.clube_id} className="mr-1 size-[1.35em] align-middle" />{l.clube}</Link>
                     <SiglaSuperliga id={l.clube_id} />
                   </td>
                   {colunas[ordem].map(([titulo, campo], i) => (

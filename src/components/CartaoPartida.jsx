@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { dataHoraJogo, jogada } from '../lib/partidas.js'
 import GolsDaPartida from './GolsDaPartida.jsx'
+import Escudo from './Escudo.jsx'
 import SiglaSuperliga from './SiglaSuperliga.jsx'
 
 const situacoes = { cancelada: 'Cancelado', wo: 'W.O.' }
@@ -24,13 +25,15 @@ export default function CartaoPartida({ partida: p, nomes, meuClubeId }) {
         {p.rotulo && <span className="mb-1 block text-center text-[11px] font-semibold text-amber-300">{p.rotulo}</span>}
         <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-sm">
           <span className="flex min-w-0 items-center justify-end gap-1 font-medium">
-            <span className="truncate">{nome(p.mandante_id)}</span>
             {sigla(p.mandante_id)}
+            <span className="truncate">{nome(p.mandante_id)}</span>
+            <Escudo id={p.mandante_id} />
           </span>
           <span className="min-w-12 text-center font-bold tabular-nums">
             {jogada(p) ? `${p.gols_mandante ?? '–'} x ${p.gols_visitante ?? '–'}` : 'x'}
           </span>
           <span className="flex min-w-0 items-center gap-1 font-medium">
+            <Escudo id={p.visitante_id} />
             <span className="truncate">{nome(p.visitante_id)}</span>
             {sigla(p.visitante_id)}
           </span>

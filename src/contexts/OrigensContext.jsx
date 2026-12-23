@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { exigir } from '../lib/dados.js'
 import { buscarEmBlocos } from '../lib/partidas.js'
 import { buscarSuperligas, siglaDa } from '../lib/superligas.js'
@@ -27,15 +27,21 @@ async function buscarSuperligaDosClubes() {
   return { superligas: new Map(clubes.map((c) => [c.id, porId.get(c.superliga_id)])) }
 }
 
+// Escudo de cada clube (o próprio do admin, se houver; senão o link padrão)
+async function buscarEscudos() {
+  const linhas = exigir(await supabase.rpc('mapa_escudos').order('clube_id'))
+  return { escudos: new Map(linhas.map((l) => [l.clube_id, l.url])) }
+}
+
 // Carrega uma vez, depois do login, de onde vem cada clube e cada jogador (bandeiras e siglas).
 // Fica em memória enquanto o app estiver aberto; o cruzamento com as listas é feito pelo id.
 export function OrigensProvider({ children }) {
-  const [origens, setOrigens] = useState({ clubes: new Map(), jogadores: new Map(), superligas: new Map() })
+  const [origens, setOrigens] = useState({ clubes: new Map(), jogadores: new Map(), superligas: new Map(), escudos: new Map() })
 
   useEffect(() => {
     let ativo = true
     // Cargas separadas: a falha de uma não apaga a outra (sem o mapa, o item só não aparece)
-    for (const buscar of [buscarBandeiras, buscarSuperligaDosClubes]) {
+    for (const buscar of [buscarBandeiras, buscarSuperligaDosClubes, buscarEscudos]) {
       buscar()
         .then((parte) => ativo && setOrigens((atual) => ({ ...atual, ...parte })))
         .catch(() => {})
@@ -45,5 +51,8 @@ export function OrigensProvider({ children }) {
     }
   }, [])
 
-  return <OrigensContext.Provider value={origens}>{children}</OrigensContext.Provider>
+  const atualizarEscudos = useCallback(() => buscarEscudos().then((parte) => setOrigens((atual) => ({ ...atual, ...parte }))), [])
+  const valor = useMemo(() => ({ ...origens, atualizarEscudos }), [origens, atualizarEscudos])
+
+  return <OrigensContext.Provider value={valor}>{children}</OrigensContext.Provider>
 }

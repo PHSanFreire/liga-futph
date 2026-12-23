@@ -2,6 +2,7 @@ import { BandeiraJogador } from './Bandeira.jsx'
 import { Link } from 'react-router-dom'
 import Abas from './Abas.jsx'
 import { Vazio } from './Estado.jsx'
+import Escudo from './Escudo.jsx'
 import SiglaSuperliga from './SiglaSuperliga.jsx'
 import PosBadge from './PosBadge.jsx'
 
@@ -61,6 +62,7 @@ export default function Artilharia({ listas, ordem, aoMudarOrdem, meuClubeId, va
                   </td>
                   <td className="px-1 py-2">
                     <Link to={`/clubes/${l.clube_id}`} className="block truncate text-slate-300 underline decoration-slate-700 underline-offset-2">
+                      <Escudo id={l.clube_id} className="mr-1 size-[1.35em] align-middle" />
                       {l.clube}
                     </Link>
                     {comSigla && <SiglaSuperliga id={l.clube_id} />}

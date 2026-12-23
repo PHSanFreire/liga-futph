@@ -8,6 +8,7 @@ import { buscarEmBlocos, dataHoraJogo, jogada } from '../lib/partidas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
+import Escudo from './Escudo.jsx'
 import SiglaSuperliga from './SiglaSuperliga.jsx'
 import Card from './ui/Card.jsx'
 import Tabs from './ui/Tabs.jsx'
@@ -33,6 +34,7 @@ function Lado({ id, nome, gols, venceu, perdeu, meu, mostrarGols, penaltis }) {
   return (
     <p className={`flex items-center justify-between gap-2 px-3 py-2 text-sm ${venceu ? 'font-bold text-success-400' : perdeu ? 'text-slate-500' : 'text-slate-200'} ${meu ? 'bg-sky-400/10' : ''}`}>
       <span className="flex min-w-0 items-center gap-1.5">
+        <Escudo id={id} />
         <Link to={`/clubes/${id}`} className="truncate">{nome}</Link>
         <SiglaSuperliga id={id} />
       </span>
@@ -114,6 +116,7 @@ function CartaoCampeao({ copa, viceId, nomes }) {
   return (
     <Card className="mb-4 p-4 text-center">
       <Trophy aria-hidden="true" className="mx-auto size-10 text-ouro drop-shadow-[0_0_10px_rgb(251_191_36/0.5)]" />
+      {copa.campeao_id && <Escudo id={copa.campeao_id} className="mx-auto mt-2 size-20 !block" />}
       <p className="mt-1 text-xs tracking-widest text-amber-300 uppercase">Campeão · {copa.nome}</p>
       <p className="font-display text-3xl font-bold break-words">
         {copa.campeao_id ? <Link to={`/clubes/${copa.campeao_id}`}>{copa.campeao ?? '—'}</Link> : (copa.campeao ?? '—')}
@@ -121,7 +124,7 @@ function CartaoCampeao({ copa, viceId, nomes }) {
       </p>
       {vice && (
         <p className="mt-2 text-xs text-slate-400">
-          Vice: <Link to={`/clubes/${viceId}`} className="font-semibold text-slate-200">{vice}</Link>
+          Vice: <Escudo id={viceId} className="mr-1 size-[1.35em] align-middle" /><Link to={`/clubes/${viceId}`} className="font-semibold text-slate-200">{vice}</Link>
           <SiglaSuperliga id={viceId} className="ml-1.5" />
         </p>
       )}

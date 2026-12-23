@@ -9,6 +9,7 @@ import { useConsulta } from '../lib/useConsulta.js'
 import { BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import SeletorSuperliga from './SeletorSuperliga.jsx'
+import Escudo from './Escudo.jsx'
 import SiglaSuperliga from './SiglaSuperliga.jsx'
 
 async function buscarCampeoes() {
@@ -47,6 +48,7 @@ export default function Campeoes({ superligas, superligaId, aoEscolherSuperliga,
     id ? (
       <>
         <Link to={`/clubes/${id}`} className={`break-words ${id === meuClubeId ? 'font-semibold text-sky-300' : ''}`}>
+          <Escudo id={id} className="mr-1 size-[1.35em] align-middle" />
           {nomes.get(id)?.nome ?? '—'}
         </Link>
         {comSigla && <SiglaSuperliga id={id} className="ml-1.5" />}
