@@ -8,9 +8,11 @@ import GolsDaPartida from '../components/GolsDaPartida.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 import Tabs from '../components/ui/Tabs.jsx'
 import { useAuth } from '../contexts/auth.js'
+import { useOrigens } from '../contexts/origens.js'
 import { useAutoRolagem } from '../hooks/useAutoRolagem.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
 import { data, moeda } from '../lib/formato.js'
+import { nomeDaCompeticao } from '../lib/superligas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
@@ -51,11 +53,12 @@ const competicoes = {
   'Série A': 'bg-yellow-400/15 text-yellow-300',
   'Série B': 'bg-cyan-400/15 text-cyan-300',
   'Série C': 'bg-violet-400/15 text-violet-300',
-  'Copa Nacional': 'bg-orange-400/15 text-orange-300',
   'Liga dos Campeões': 'bg-blue-400/15 text-blue-300',
   'Liga Continental': 'bg-pink-400/15 text-pink-300',
 }
-const corNeutraDaCompeticao = 'bg-slate-700/40 text-slate-300'
+// As Copas Nacionais têm o nome da superliga ("Copa Britânica")
+const corDaCompeticao = (nome) =>
+  competicoes[nome] ?? (nome.startsWith('Copa ') ? 'bg-orange-400/15 text-orange-300' : 'bg-slate-700/40 text-slate-300')
 
 const origens = { maquina: 'Clube-máquina', humano: 'Dono humano' }
 
@@ -84,6 +87,8 @@ const caixa = (meu) => `rounded-xl border ${meu ? 'border-sky-700 bg-sky-950/60'
 // Partida: toque abre os gols e assistências (mesmo componente do calendário)
 function CartaoPartidaNoticia({ item, nomes, meuClubeId }) {
   const [aberto, setAberto] = useState(false)
+  // Nos jogos das séries, os dois clubes são da mesma superliga
+  const superliga = useOrigens().superligas.get(item.clube_a_id)
   const meu = Boolean(meuClubeId) && (item.clube_a_id === meuClubeId || item.clube_b_id === meuClubeId)
   const nome = (id) => nomes.get(id)?.nome ?? '—'
   const partida = {
@@ -99,7 +104,7 @@ function CartaoPartidaNoticia({ item, nomes, meuClubeId }) {
         {(item.competicao || item.detalhe) && (
           <span className="mb-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[11px]">
             {item.competicao && (
-              <span className={`rounded-full px-2 py-0.5 font-semibold ${competicoes[item.competicao] ?? corNeutraDaCompeticao}`}>{item.competicao}</span>
+              <span className={`rounded-full px-2 py-0.5 font-semibold ${corDaCompeticao(item.competicao)}`}>{nomeDaCompeticao(item.competicao, superliga)}</span>
             )}
             {item.detalhe && <span className="text-slate-400">{item.detalhe}</span>}
           </span>

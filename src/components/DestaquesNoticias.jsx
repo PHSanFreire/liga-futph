@@ -1,7 +1,9 @@
 import { Coins, Flame, Handshake, Star, Trophy, Zap } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useOrigens } from '../contexts/origens.js'
 import { data, moeda } from '../lib/formato.js'
+import { nomeDaCompeticao } from '../lib/superligas.js'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import GolsDaPartida from './GolsDaPartida.jsx'
@@ -43,6 +45,7 @@ function LinhaDoTime({ id, nome, gols, venceu }) {
 
 function Partida({ item, nome, aoAbrir }) {
   const saldo = item.gols_a - item.gols_b
+  const superliga = useOrigens().superligas.get(item.clube_a_id)
   return (
     <button type="button" onClick={() => aoAbrir(item)} className="block h-full w-full text-left">
       <Card interativo className="flex h-full min-h-32 flex-col gap-2 p-3">
@@ -52,7 +55,7 @@ function Partida({ item, nome, aoAbrir }) {
           <LinhaDoTime id={item.clube_b_id} nome={nome(item.clube_b_id)} gols={item.gols_b} venceu={saldo <= 0} />
         </span>
         <span className="truncate text-[11px] text-slate-500">
-          {data(item.dia)} · {item.competicao} · {item.detalhe}
+          {data(item.dia)} · {nomeDaCompeticao(item.competicao, superliga)} · {item.detalhe}
         </span>
       </Card>
     </button>
@@ -86,6 +89,7 @@ function Transferencia({ item, nome }) {
 // "Principais": no celular, cartões que passam para o lado; no computador, coluna à direita da lista
 export default function DestaquesNoticias({ itens, nomes }) {
   const [aberta, setAberta] = useState(null)
+  const { superligas } = useOrigens()
   const fechar = useCallback(() => setAberta(null), [])
   const nome = (id) => nomes.get(id)?.nome ?? 'Agente livre'
 
@@ -102,7 +106,7 @@ export default function DestaquesNoticias({ itens, nomes }) {
       {aberta && (
         <FolhaInferior titulo={`${nome(aberta.clube_a_id)} ${aberta.gols_a} x ${aberta.gols_b} ${nome(aberta.clube_b_id)}`} aoFechar={fechar}>
           <p className="text-center text-xs text-slate-400">
-            {data(aberta.dia)} · {aberta.competicao} · {aberta.detalhe}
+            {data(aberta.dia)} · {nomeDaCompeticao(aberta.competicao, superligas.get(aberta.clube_a_id))} · {aberta.detalhe}
           </p>
           <GolsDaPartida
             partida={{

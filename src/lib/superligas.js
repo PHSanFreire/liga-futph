@@ -15,5 +15,9 @@ export const siglaDa = (superliga) => nomeCurto(superliga).slice(0, 3).toUpperCa
 
 export const nomeDaSerie = (nivel) => (nivel ? `Série ${'ABC'[nivel - 1] ?? nivel}` : '')
 
+// Competição de um jogo das notícias: "Série A" ganha a superliga ("Britânica · Série A"); copas já vêm com o nome completo
+export const nomeDaCompeticao = (competicao, superliga) =>
+  superliga && /^Série [ABC]$/.test(competicao ?? '') ? `${nomeCurto(superliga)} · ${competicao}` : competicao
+
 // "Britânica · Série A" (o que faltar fica de fora)
 export const textoSuperligaSerie = (superliga, nivel) => [nomeCurto(superliga), nomeDaSerie(nivel)].filter(Boolean).join(' · ')
