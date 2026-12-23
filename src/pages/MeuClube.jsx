@@ -11,6 +11,7 @@ import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { useSuperligas } from '../hooks/useSuperligas.js'
 import { numeroCamisa } from '../lib/camisa.js'
+import { confirmar } from '../lib/confirmar.js'
 import { buscarClubes, buscarParametros, exigir, imposto } from '../lib/dados.js'
 import { buscarDisponibilidade } from '../lib/disponibilidade.js'
 import { AVISO_SALARIO, data, diasEntre, estaProtegido, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
@@ -103,9 +104,9 @@ export default function MeuClube() {
     recarregar()
   }
 
-  function exercer(jogador) {
+  async function exercer(jogador) {
     const total = Number(jogador.opcao_compra) + imposto(jogador.opcao_compra, parametros.taxa_transferencia_pct)
-    if (!window.confirm(`Comprar ${jogador.nome} em definitivo? Total com imposto: ${moeda(total)}.`)) return
+    if (!(await confirmar(`Comprar ${jogador.nome} em definitivo? Total com imposto: ${moeda(total)}.`))) return
     executar(
       'exercer_opcao_compra',
       async () => {

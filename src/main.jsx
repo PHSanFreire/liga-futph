@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import 'flag-icons/css/flag-icons.min.css'
 import './index.css'
 import App from './App.jsx'
+import Confirmacao from './components/Confirmacao.jsx'
 import { AuthProvider } from './contexts/AuthContext.jsx'
 import { ToastProvider } from './contexts/ToastContext.jsx'
 import { iniciarInstalacao } from './lib/instalar.js'
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root')).render(
       <ToastProvider>
         <AuthProvider>
           <App />
+          <Confirmacao />
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>

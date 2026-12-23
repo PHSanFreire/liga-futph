@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useRpc } from '../hooks/useRpc.js'
 import { useToast } from '../contexts/toast.js'
+import { confirmar } from '../lib/confirmar.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
 import { moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
@@ -27,7 +28,7 @@ function Aporte({ clube, aoMudar }) {
   async function aoEnviar(e) {
     e.preventDefault()
     if (invalido) return
-    if (!window.confirm(`Aportar ${moeda(valor)} (Eurofic) da carteira no caixa do ${clube.nome}? O clube só poderá ser vendido 7 dias depois do aporte.`)) return
+    if (!(await confirmar(`Aportar ${moeda(valor)} (Eurofic) da carteira no caixa do ${clube.nome}? O clube só poderá ser vendido 7 dias depois do aporte.`))) return
     const r = await chamar('aporte_clube', { p_valor: valor })
     if (!r) return
     avisar(`Aporte de ${moeda(valor)} feito no caixa do clube.`)
@@ -69,7 +70,7 @@ function VendaMaquina({ clube, versao, aoMudar }) {
       '',
       'O preço entra na sua carteira em Eurofic e você fica SEM CLUBE. Não dá para desfazer.',
     ].join('\n')
-    if (!window.confirm(resumo)) return
+    if (!(await confirmar(resumo, { perigo: true }))) return
     const r = await chamar('vender_clube_maquina')
     if (!r) return
     avisar(`${r.data?.clube ?? clube.nome} vendido por ${moeda(r.data?.preco)}.`)
@@ -131,7 +132,7 @@ function VendaJogador({ usuarioId, aoMudar }) {
     e.preventDefault()
     if (invalido) return
     const nome = candidatos.find((p) => p.id === comprador)?.apelido
-    if (!window.confirm(`Propor a venda do clube para ${nome} por ${moeda(preco)}? Ele precisa aceitar.`)) return
+    if (!(await confirmar(`Propor a venda do clube para ${nome} por ${moeda(preco)}? Ele precisa aceitar.`))) return
     const r = await chamar('propor_venda_clube', { p_comprador: comprador, p_preco: preco })
     if (!r) return
     avisar(`Proposta enviada para ${nome}.`)

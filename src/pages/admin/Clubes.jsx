@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import CampoValor from '../../components/CampoValor.jsx'
 import FolhaInferior from '../../components/FolhaInferior.jsx'
 import { useAcao } from '../../hooks/useAcao.js'
+import { confirmar } from '../../lib/confirmar.js'
 import { exigir } from '../../lib/dados.js'
 import { moeda } from '../../lib/formato.js'
 import { supabase } from '../../lib/supabase.js'
@@ -24,10 +25,10 @@ function Formulario({ clube, aoConcluir }) {
   const valor = lerValor(texto)
   const invalido = valor === null || valor === 0
 
-  function enviar(e) {
+  async function enviar(e) {
     e.preventDefault()
     if (invalido) return
-    if (!window.confirm(`${sentido === 'somar' ? 'Somar' : 'Retirar'} ${moeda(valor)} ${sentido === 'somar' ? 'ao' : 'do'} caixa do ${clube.nome}?`)) return
+    if (!(await confirmar(`${sentido === 'somar' ? 'Somar' : 'Retirar'} ${moeda(valor)} ${sentido === 'somar' ? 'ao' : 'do'} caixa do ${clube.nome}?`))) return
     executar(
       'admin_ajustar_saldo_clube',
       { p_clube: clube.id, p_valor: sentido === 'somar' ? valor : -valor, p_descricao: descricao.trim() || null },

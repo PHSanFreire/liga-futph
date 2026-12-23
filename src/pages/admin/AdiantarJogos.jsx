@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useLiga } from '../../contexts/liga.js'
 import { useToast } from '../../contexts/toast.js'
 import { limparCache } from '../../lib/cache.js'
+import { confirmar } from '../../lib/confirmar.js'
 import { exigir } from '../../lib/dados.js'
 import { traduzirErro } from '../../lib/erros.js'
 import { data } from '../../lib/formato.js'
@@ -50,7 +51,7 @@ function Painel({ temporada, agendadas, recarregar, atualizando }) {
       avisar('Já existe um avanço em andamento.', 'erro')
       return
     }
-    if (!window.confirm(`Avançar ${textoDias(dias)} no calendário da liga? Não dá para desfazer.`)) return
+    if (!(await confirmar(`Avançar ${textoDias(dias)} no calendário da liga? Não dá para desfazer.`))) return
 
     emAndamento.current = true
     avancando = true

@@ -4,6 +4,7 @@ import FolhaInferior from '../../components/FolhaInferior.jsx'
 import { useAcao } from '../../hooks/useAcao.js'
 import { useRpc } from '../../hooks/useRpc.js'
 import { useToast } from '../../contexts/toast.js'
+import { confirmar } from '../../lib/confirmar.js'
 import { exigir } from '../../lib/dados.js'
 import { dataLocal, moeda, qtdRake } from '../../lib/formato.js'
 import { lerRake } from '../../lib/rake.js'
@@ -45,7 +46,7 @@ function FormularioRake({ tipo, usuario, aoConcluir }) {
     const pergunta = saque
       ? `Retirar ${qtdRake(rake)} rake de ${usuario.apelido}? Confirme que o pagamento por fora já foi feito.`
       : `Adicionar ${qtdRake(rake)} rake ao saldo de ${usuario.apelido}? Ele troca por ₵ sozinho.`
-    if (!window.confirm(pergunta)) return
+    if (!(await confirmar(pergunta))) return
     const r = await chamar(saque ? 'admin_rake_saque' : 'admin_rake_deposito', { p_perfil: usuario.perfil_id, p_rake: rake, p_motivo: motivo.trim() || null })
     if (!r) return
     avisar(`${saque ? 'Saque' : 'Depósito'} registrado. Saldo em rake: ${qtdRake(r.data?.rake_saldo)}.`)
@@ -101,11 +102,11 @@ function Formulario({ tipo, usuario, livres, aoConcluir }) {
     throw new Error(`Ação desconhecida: ${tipo}`)
   }
 
-  function enviar(e) {
+  async function enviar(e) {
     e.preventDefault()
     if (invalido) return
     const [funcao, parametros, pergunta] = montar()
-    if (!window.confirm(pergunta)) return
+    if (!(await confirmar(pergunta, { perigo: tipo === 'liberar' }))) return
     executar(funcao, parametros, 'Feito!', aoConcluir)
   }
 

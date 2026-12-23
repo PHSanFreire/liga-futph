@@ -194,6 +194,17 @@ table {
   font-family: var(--font-display);
 }
 
+/* Janela de confirmação: entra crescendo de leve */
+.confirmacao[open] {
+  animation: confirmacao-entra 0.16s ease-out;
+}
+@keyframes confirmacao-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
 /* Foco visível para quem navega pelo teclado */
 :focus-visible {
   outline: 2px solid var(--color-emerald-400);

@@ -12,6 +12,7 @@ import { useAuth } from '../contexts/auth.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { useSuperligas } from '../hooks/useSuperligas.js'
 import { normalizar } from '../lib/busca.js'
+import { confirmar } from '../lib/confirmar.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
 import { moeda } from '../lib/formato.js'
 import { nomeDaSerie } from '../lib/superligas.js'
@@ -149,10 +150,10 @@ export default function EscolherClube() {
     )
   }
 
-  function comprar(clube) {
+  async function comprar(clube) {
     const sobra = saldo - Number(clube.preco)
     const pergunta = `Comprar ${clube.nome} por ${moeda(clube.preco)}? O que sobrar na carteira (${moeda(sobra)}) vira caixa do clube.`
-    if (!window.confirm(pergunta)) return
+    if (!(await confirmar(pergunta))) return
     // O erro do banco (saldo insuficiente, já tem clube, clube indisponível) aparece num toast
     executar('comprar_clube', { p_clube: clube.id }, `${clube.nome} é seu!`, () => navegar('/meu-clube'))
   }

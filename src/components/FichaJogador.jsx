@@ -2,6 +2,7 @@ import { BandeiraJogador } from './Bandeira.jsx'
 import { useCallback, useState } from 'react'
 import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
+import { confirmar } from '../lib/confirmar.js'
 import { imposto } from '../lib/dados.js'
 import { AVISO_SALARIO, DIAS_POR_MES, estaProtegido, TEMPORADAS_PADRAO, formatarPrazo, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
@@ -126,10 +127,10 @@ function FormMulta({ jogador, piso, meuClube, pct, acao, aoConcluir }) {
   const protegido = estaProtegido(jogador.protegido_ate, hoje)
   const multa = jogador.multa_rescisoria
 
-  function enviar(e) {
+  async function enviar(e) {
     e.preventDefault()
     const total = Number(multa) + imposto(multa, pct)
-    if (!window.confirm(`Pagar a multa de ${jogador.nome}? Total com imposto: ${moeda(total)}. A compra é imediata.`)) return
+    if (!(await confirmar(`Pagar a multa de ${jogador.nome}? Total com imposto: ${moeda(total)}. A compra é imediata.`))) return
     acao.executar(
       'pagar_multa',
       { p_jogador: jogador.id, p_clube_destino: meuClube.id, ...contrato.valores },

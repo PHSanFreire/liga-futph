@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAcao } from '../../hooks/useAcao.js'
+import { confirmar } from '../../lib/confirmar.js'
 import { supabase } from '../../lib/supabase.js'
 import { lerValor } from '../../lib/valores.js'
 import { botao, campo, Secao } from './comum.jsx'
@@ -17,10 +18,10 @@ function Parametro({ parametro, recarregar }) {
   const valor = lerValor(texto)
   const inalterado = valor === Number(parametro.valor)
 
-  function enviar(e) {
+  async function enviar(e) {
     e.preventDefault()
     if (valor === null || inalterado) return
-    if (!window.confirm(`Mudar "${rotulos[parametro.chave]}" para ${valor}?`)) return
+    if (!(await confirmar(`Mudar "${rotulos[parametro.chave]}" para ${valor}?`))) return
     executar('admin_definir_parametro', { p_chave: parametro.chave, p_valor: valor }, 'Parâmetro salvo!', recarregar)
   }
 

@@ -1,3 +1,4 @@
+import { confirmar } from '../lib/confirmar.js'
 import { imposto } from '../lib/dados.js'
 import { formatarPrazo, moeda } from '../lib/formato.js'
 import { useAcao } from './useAcao.js'
@@ -7,13 +8,13 @@ import { useAcao } from './useAcao.js'
 export function useAcoesProposta(aoConcluir) {
   const { ocupado, executar } = useAcao()
 
-  function responder(item, aceitar, nome, taxaTransferenciaPct) {
+  async function responder(item, aceitar, nome, taxaTransferenciaPct) {
     const emprestimo = item.tipo === 'emprestimo'
     if (aceitar) {
       const pergunta = emprestimo
         ? `Emprestar ${nome} por ${formatarPrazo(item.dias)}, recebendo ${moeda(item.taxa)} de taxa?`
         : `Vender ${nome} por ${moeda(item.valor)}? O comprador paga ainda ${moeda(imposto(item.valor, taxaTransferenciaPct))} de imposto.`
-      if (!window.confirm(pergunta)) return
+      if (!(await confirmar(pergunta))) return
     }
     executar(
       emprestimo ? 'responder_emprestimo' : 'responder_proposta',

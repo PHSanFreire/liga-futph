@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { useRpc } from '../hooks/useRpc.js'
 import { useToast } from '../contexts/toast.js'
+import { confirmar } from '../lib/confirmar.js'
 import { exigir } from '../lib/dados.js'
 import { dataHoraLocal, moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
@@ -18,7 +19,7 @@ function Linha({ v, aoMudar }) {
     const pergunta = aceitar
       ? `Comprar o ${v.clube_nome} por ${moeda(v.preco)}? O valor sai da sua carteira.`
       : `Recusar a proposta pelo ${v.clube_nome}?`
-    if (!window.confirm(pergunta)) return
+    if (!(await confirmar(pergunta))) return
     const r = await chamar('responder_venda_clube', { p_id: v.id, p_aceitar: aceitar })
     if (!r) return
     avisar(aceitar ? `${v.clube_nome} é seu!` : 'Proposta recusada.')
@@ -26,7 +27,7 @@ function Linha({ v, aoMudar }) {
   }
 
   async function cancelar() {
-    if (!window.confirm(`Cancelar a proposta de venda do ${v.clube_nome}?`)) return
+    if (!(await confirmar(`Cancelar a proposta de venda do ${v.clube_nome}?`))) return
     const r = await chamar('cancelar_venda_clube', { p_id: v.id })
     if (!r) return
     avisar('Proposta cancelada.')

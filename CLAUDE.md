@@ -88,6 +88,7 @@ A origem do clube é o PAÍS (Espanha, Inglaterra, Alemanha...), nunca o nome da
 ## Regras de UI
 - Mobile primeiro. Desktop com navegação lateral, mobile com barra inferior.
 - Erros do banco vêm em português: mostre a mensagem num toast.
+- Confirmação: `await confirmar('Pergunta? Explicação.', { perigo, ok })` de `lib/confirmar.js` (janela em `components/Confirmacao.jsx`, montada em `main.jsx`). Nunca `window.confirm`/`alert`.
 - Propostas NÃO é mais aba do menu: vive em Mercado > Negociações > Em curso (chips Liga toda, Recebidas, Enviadas; SEMPRE abre em Liga toda, e Liga toda tem filtro Todas / Agentes livres / Jogadores de clubes com contador, param `tipo` na URL; agente livre = origem nula ou disputa de clube-máquina). O item Mercado (sidebar e barra mobile) mostra selo com as propostas recebidas pendentes (PendenciasContext, atualiza a cada 1 min). A rota /propostas redireciona para /mercado?aba=negociacoes&sub=em_curso&vis=recebidas. Componente: components/PropostasClube.jsx. Não existe contraproposta entre clubes.
 - Mercado > Elencos filtra por superliga + série; o select de clubes lista só os do filtro, e trocar superliga ou série zera o clube. País só como texto.
 - Disputa (`em_disputa`): em Negociações > Liga toda a proposta mostra o selo "Em disputa" e o botão "Entrar na disputa", que abre `FichaDaDisputa` (mesma ficha de proposta do Mercado). Texto: `textoAgenteLivre` em `lib/formato.js`.

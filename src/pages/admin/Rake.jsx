@@ -8,6 +8,7 @@ import Stat from '../../components/ui/Stat.jsx'
 import Tabs from '../../components/ui/Tabs.jsx'
 import { useToast } from '../../contexts/toast.js'
 import { limparCache } from '../../lib/cache.js'
+import { confirmar } from '../../lib/confirmar.js'
 import { exigir } from '../../lib/dados.js'
 import { dataHoraLocal, moeda, qtdRake } from '../../lib/formato.js'
 import { traduzirErro } from '../../lib/erros.js'
@@ -87,7 +88,7 @@ function FormularioRake({ tipo, usuarios, cotacao, recarregar }) {
       entrada: `Entrada de ${qtdRake(rake)} rake para ${apelido}? Vira ${moeda(rake * cotacao)} na carteira à cotação ${moeda(cotacao)}.`,
       correcao: `Correção: debitar ${qtdRake(rake)} rake de ${apelido}? Tira ${moeda(rake * cotacao)} da carteira e devolve ao fundo.`,
     }
-    if (!window.confirm(avisos[tipo])) return
+    if (!(await confirmar(avisos[tipo]))) return
     const ok = await enviar(forma.funcao, { p_perfil: perfil, p_rake: rake, p_motivo: motivo.trim() || null }, forma.sucesso)
     if (ok) {
       setTexto('')
@@ -140,7 +141,7 @@ function FormularioCotacao({ cotacao, recarregar }) {
   async function aoEnviar(e) {
     e.preventDefault()
     if (invalido) return
-    if (!window.confirm(`Definir a cotação de hoje em ${moeda(valor)} (agora: ${moeda(cotacao)})? Vale só para o dia.`)) return
+    if (!(await confirmar(`Definir a cotação de hoje em ${moeda(valor)} (agora: ${moeda(cotacao)})? Vale só para o dia.`))) return
     const ok = await enviar('admin_rake_definir_cotacao', { p_valor: valor, p_motivo: motivo.trim() || null }, 'Cotação definida!')
     if (ok) {
       setTexto('')
@@ -235,7 +236,7 @@ function Parametro({ chave, valor, descricao, recarregar }) {
   async function salvar(e) {
     e.preventDefault()
     if (novo === null || inalterado) return
-    if (!window.confirm(`Mudar ${chave} de ${valor} para ${novo}?`)) return
+    if (!(await confirmar(`Mudar ${chave} de ${valor} para ${novo}?`))) return
     await enviar('admin_definir_parametro', { p_chave: chave, p_valor: novo }, 'Parâmetro salvo!')
   }
 

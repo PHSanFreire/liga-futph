@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useRpc } from '../hooks/useRpc.js'
 import { useToast } from '../contexts/toast.js'
+import { confirmar } from '../lib/confirmar.js'
 import { exigir } from '../lib/dados.js'
 import { dataHoraLocal, moeda, qtdRake } from '../lib/formato.js'
 import { lerRake, previaCompra, previaVenda } from '../lib/rake.js'
@@ -33,7 +34,7 @@ function Comprar({ conta, aoConcluir }) {
   async function aoEnviar(e) {
     e.preventDefault()
     if (invalido) return
-    if (!window.confirm(`Gastar ${qtdRake(rake)} rake para comprar Eurofic? Prévia: ${moeda(previa.eurofic)} (a cotação pode mudar até a confirmação).`)) return
+    if (!(await confirmar(`Gastar ${qtdRake(rake)} rake para comprar Eurofic? Prévia: ${moeda(previa.eurofic)} (a cotação pode mudar até a confirmação).`))) return
     const r = await chamar('rake_comprar_eurofic', { p_rake: rake })
     if (!r) return
     avisar(`Comprou ${moeda(r.data?.creditado_cr)} gastando ${qtdRake(r.data?.rake)} rake (taxa ${qtdRake(r.data?.taxa_rake)}).`)
@@ -74,7 +75,7 @@ function Converter({ conta, aoConcluir }) {
   async function aoEnviar(e) {
     e.preventDefault()
     if (invalido) return
-    if (!window.confirm(`Converter ${moeda(cr)} Eurofic em rake? Prévia: ${qtdRake(previa.rake)} rake líquido (a cotação pode mudar até a confirmação).`)) return
+    if (!(await confirmar(`Converter ${moeda(cr)} Eurofic em rake? Prévia: ${qtdRake(previa.rake)} rake líquido (a cotação pode mudar até a confirmação).`))) return
     const r = await chamar('rake_vender_eurofic', { p_cr: cr })
     if (!r) return
     avisar(`Converteu ${moeda(r.data?.debitado_cr)} e recebeu ${qtdRake(r.data?.rake_recebido)} rake (imposto ${qtdRake(r.data?.imposto_rake)}).`)

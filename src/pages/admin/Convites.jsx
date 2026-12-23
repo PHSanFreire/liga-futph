@@ -2,6 +2,7 @@ import { useState } from 'react'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import SectionTitle from '../../components/ui/SectionTitle.jsx'
 import { useToast } from '../../contexts/toast.js'
+import { confirmar } from '../../lib/confirmar.js'
 import { formatarWhatsapp, linkDoConvite, linkWhatsapp, mascararWhatsapp, mensagemDaFuncao, whatsappValido } from '../../lib/convites.js'
 import { limparCache } from '../../lib/cache.js'
 import { exigir } from '../../lib/dados.js'
@@ -106,7 +107,7 @@ function Jogador({ j, aoMudar }) {
   const [rotulo, classe] = estiloStatus[j.convite_status] ?? [j.convite_status, 'bg-slate-800 text-slate-300']
 
   async function gerar() {
-    if (pendente && !window.confirm(`Gerar um novo convite para ${j.apelido}? O link atual deixa de valer.`)) return
+    if (pendente && !(await confirmar(`Gerar um novo convite para ${j.apelido}? O link atual deixa de valer.`))) return
     if (ocupado) return
     setOcupado(true)
     setErro('')
@@ -127,7 +128,7 @@ function Jogador({ j, aoMudar }) {
   }
 
   async function cancelar() {
-    if (!window.confirm(`Cancelar o convite de ${j.apelido}?`)) return
+    if (!(await confirmar(`Cancelar o convite de ${j.apelido}?`))) return
     setOcupado(true)
     setErro('')
     try {
