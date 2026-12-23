@@ -1,5 +1,6 @@
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
 import { useCallback, useState } from 'react'
+import BaseClube from '../components/BaseClube.jsx'
 import CampoEscalacao from '../components/CampoEscalacao.jsx'
 import { Enfermaria, Situacao } from '../components/Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
@@ -220,6 +221,14 @@ export default function MeuClube() {
           })}
         </ul>
       )}
+
+      <BaseClube
+        key={`base-${meuClube.id}`}
+        clubeId={meuClube.id}
+        podeGerir
+        aoSubir={recarregar}
+        className="space-y-2 xl:grid xl:grid-cols-2 xl:gap-3 xl:space-y-0"
+      />
 
       {cedidos.length > 0 && (
         <>

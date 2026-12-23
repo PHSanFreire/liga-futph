@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
 import ArtilheirosClube from '../components/ArtilheirosClube.jsx'
+import BaseClube from '../components/BaseClube.jsx'
 import CompeticoesClube from '../components/CompeticoesClube.jsx'
 import { ContratacoesClube } from '../components/Contratacoes.jsx'
 import { Situacao } from '../components/Disponibilidade.jsx'
@@ -192,6 +193,8 @@ export default function Clube() {
                 ))}
               </ul>
             )}
+
+            <BaseClube key={`base-${clube.id}`} clubeId={clube.id} />
           </>
         )}
       </>

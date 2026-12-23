@@ -60,7 +60,7 @@ function Historico({ jogadorId, aoVoltar }) {
   if (carregando) return <>{voltar}<Carregando /></>
   if (!dados) return <>{voltar}<Erro erro={erro} aoTentar={recarregar} /></>
 
-  const { jogador, atual, movimentos = [], lesoes = [], gols = 0 } = dados
+  const { jogador, atual, base, movimentos = [], lesoes = [], gols = 0 } = dados
   if (!jogador) return <>{voltar}<Vazio>Jogador não encontrado.</Vazio></>
   const emprestado = atual?.tipo === 'emprestimo'
 
@@ -82,7 +82,11 @@ function Historico({ jogadorId, aoVoltar }) {
         )}
 
         <div className="mt-3 space-y-1.5 border-t border-slate-800 pt-3">
-          {atual ? (
+          {base ? (
+            <Linha rotulo="Categoria de base">
+              <Link to={`/clubes/${base.clube_id}`} className="text-emerald-400">{base.clube}</Link>
+            </Linha>
+          ) : atual ? (
             <>
               <Linha rotulo={emprestado ? 'Emprestado a' : 'Clube'}>
                 <Link to={`/clubes/${atual.clube_id}`} className="text-emerald-400">{atual.clube}</Link>
@@ -214,7 +218,7 @@ export default function BuscaJogador() {
                     {j.nome}
                   </span>
                   <span className="block truncate text-xs text-slate-400">
-                    <PosBadge pos={j.posicao} className="mr-1.5" />{j.nota} · {j.idade != null && `${j.idade} anos · `}{j.situacao === 'agente livre' || !j.clube ? 'Agente livre' : j.clube}
+                    <PosBadge pos={j.posicao} className="mr-1.5" />{j.nota} · {j.idade != null && `${j.idade} anos · `}{j.situacao === 'base' ? `Base: ${j.clube}` : j.situacao === 'agente livre' || !j.clube ? 'Agente livre' : j.clube}
                     {j.situacao === 'emprestado' && ' (emprestado)'}
                   </span>
                 </span>
