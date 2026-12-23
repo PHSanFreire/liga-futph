@@ -47,6 +47,13 @@ export function buscarArtilharia(temporadaId, nivel, clubeIds) {
   })
 }
 
+// Todas as competições somadas. ordem: 'pontos' (Chuteira de Ouro), 'gols' ou 'assistencias'
+export async function buscarArtilhariaGeral(temporadaId, ordem) {
+  return exigir(await supabase.rpc('artilharia_geral', { p_temp: temporadaId, p_ordem: ordem, p_limite: 50 }))
+}
+
+export const buscarPesosDaChuteira = () => supabase.from('chuteira_pesos').select('tipo, superliga_id, nivel, peso').order('id')
+
 // Quem marcou ou deu assistência por um clube na temporada ativa
 export function buscarArtilhariaDoClube(clubeId) {
   return comCache(`artilharia-clube-${clubeId}`, async () => {

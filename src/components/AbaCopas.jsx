@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useLiga } from '../contexts/liga.js'
+import { irmasContinentais, irmasDaSuperliga } from '../lib/competicoes.js'
 import { buscarCopa, buscarCopas, ehContinental } from '../lib/copas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { ArtilhariaCopa, Grupos } from './Copa.jsx'
@@ -8,7 +9,7 @@ import Chaveamento from './Chaveamento.jsx'
 import ChaveamentoCopa from './ChaveamentoCopa.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import FaseDeLiga from './FaseDeLiga.jsx'
-import SeletorSuperliga from './SeletorSuperliga.jsx'
+import SeletorCompeticao from './SeletorCompeticao.jsx'
 import SeletorTemporada from './SeletorTemporada.jsx'
 import Tabs from './ui/Tabs.jsx'
 
@@ -20,9 +21,9 @@ function GruposDaCopa({ temporadaId, copa, nomes, meuClubeId }) {
   return <Grupos copa={copa} linhas={dados.linhas} partidas={dados.partidas} nomes={nomes} meuClubeId={meuClubeId} />
 }
 
-// Aba "Copas": temporada, copa e sub-abas. Tudo fica na URL: ?aba=copas&temp=24&copa=nacional&liga=1&sub=mata&fase=r32
-// Há uma Copa Nacional por superliga (a escolhida no seletor da Liga); as continentais são únicas.
-export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, superligas, superligaId, nomes, meuClubeId, versao }) {
+// Página de uma copa: nome, temporada e sub-abas. Tudo fica na URL: ?aba=copas&temp=24&copa=nacional&liga=1&sub=mata&fase=r32
+// Há uma Copa Nacional por superliga (?liga=id); as continentais são únicas.
+export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, superligas, divisoes, superligaId, nomes, meuClubeId, versao }) {
   const [busca, setBusca] = useSearchParams()
   const { hoje } = useLiga()
   const mudarParams = useCallback(
@@ -62,28 +63,22 @@ export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, s
   const sub =
     pedida === 'artilharia' || pedida === 'mata' || (pedida === 'grupos' && temGrupos) || (pedida === 'liga' && continental) ? pedida : subPadrao
 
+  const temp = busca.get('temp')
+  const superliga = superligas.find((s) => s.id === superligaId)
+  const irmas = continental
+    ? irmasContinentais({ copas: todas, ativa: copa.codigo, temp })
+    : superliga
+      ? irmasDaSuperliga({ superliga, divisoes, copas: todas, ativa: 'copa', temp })
+      : []
+
   return (
     <>
+      <SeletorCompeticao titulo={copa?.nome ?? 'Copas'} irmas={irmas} temp={temp} />
       <SeletorTemporada temporadas={temporadas} temporada={temporada} aoEscolher={aoEscolherTemporada} />
       {!copa ? (
         <Vazio>Nenhuma copa nesta temporada.</Vazio>
       ) : (
         <>
-          <Tabs
-            opcoes={copas.map((c) => [c.codigo, c.nome])}
-            ativa={copa.codigo}
-            aoMudar={(codigo) => mudarParams({ copa: codigo, sub: null, fase: null, q: null })}
-            className="mb-2"
-          />
-          {nacional && (
-            <SeletorSuperliga
-              superligas={superligas}
-              ativa={superligaId}
-              // Grava a copa junto: sem isso, trocar de superliga podia pular para outra competição
-              aoEscolher={(id) => mudarParams({ liga: id, copa: 'nacional', fase: null })}
-              className="mb-2"
-            />
-          )}
           <Tabs
             opcoes={[
               ...(temGrupos ? [['grupos', 'Grupos']] : []),

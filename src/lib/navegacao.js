@@ -6,7 +6,7 @@ import { Briefcase, Coins, Newspaper, Search, Shield, ShieldCheck, Star, Trophy 
 export const itensDeNavegacao = [
   { para: '/', rotulo: 'Notícias', Icone: Newspaper, principal: true, centro: true },
   { para: '/meu-clube', rotulo: 'Meu Clube', Icone: Star, principal: true },
-  { para: '/liga', rotulo: 'Liga', Icone: Trophy, principal: true },
+  { para: '/liga', rotulo: 'Competições', Icone: Trophy, principal: true },
   { para: '/mercado', rotulo: 'Mercado', Icone: Briefcase, principal: true, selo: 'propostas' },
   { para: '/clubes', rotulo: 'Clubes', Icone: Shield },
   { para: '/jogadores', rotulo: 'Jogadores', Icone: Search },

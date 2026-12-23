@@ -3,12 +3,14 @@ import { Navigate, useSearchParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
 import AbaCopas from '../components/AbaCopas.jsx'
 import Artilharia from '../components/Artilharia.jsx'
+import ArtilhariaGeral from '../components/ArtilhariaGeral.jsx'
 import CampoEscalacao from '../components/CampoEscalacao.jsx'
 import Campeoes from '../components/Campeoes.jsx'
 import Classificacao from '../components/Classificacao.jsx'
 import Desfalques from '../components/Desfalques.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import JogosRodadas from '../components/JogosRodadas.jsx'
+import ListaCompeticoes from '../components/ListaCompeticoes.jsx'
 import Noticias from '../components/Noticias.jsx'
 import Playoffs, { ConfrontoDoPlayoff } from '../components/Playoffs.jsx'
 import Regulamento from '../components/Regulamento.jsx'
@@ -20,6 +22,7 @@ import { useAuth } from '../contexts/auth.js'
 import { useCompeticao } from '../hooks/useCompeticao.js'
 import { useTemporada } from '../hooks/useTemporada.js'
 import { limparCache } from '../lib/cache.js'
+import { irmasDaSuperliga, tituloDaSerie } from '../lib/competicoes.js'
 import { buscarCopas, buscarJogosDeCopaDoClube } from '../lib/copas.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
 import { buscarDisponibilidade } from '../lib/disponibilidade.js'
@@ -29,6 +32,9 @@ import { comRotuloDePlayoff } from '../lib/playoffs.js'
 import { supabase } from '../lib/supabase.js'
 import { buscarSuperligas } from '../lib/superligas.js'
 import { useConsulta } from '../lib/useConsulta.js'
+
+// Abas dentro da página de uma série; qualquer outra coisa é aba do topo
+const abasDaSerie = ['tabela', 'jogos', 'playoffs', 'artilharia']
 
 const ordemEmCampo = ['GK', 'LB', 'CB', 'RB', 'CM', 'LW', 'ST', 'RW']
 
@@ -96,9 +102,10 @@ function MeuTime({ clubeId, escalacao }) {
 
 export default function Liga() {
   const { usuario } = useAuth()
-  // Aba, temporada, superliga e série ficam no endereço (/liga?aba=jogos&temp=5&liga=1&div=3)
+  // Tudo fica no endereço. /liga = lista de competições; /liga?aba=jogos&temp=5&liga=1&div=3 = uma série;
+  // /liga?aba=copas&copa=champions = uma copa. Links antigos sem aba, só com liga/div, abrem a tabela.
   const [busca, setBusca] = useSearchParams()
-  const abaUrl = busca.get('aba') ?? 'tabela'
+  const abaUrl = busca.get('aba') ?? (busca.has('liga') || busca.has('div') ? 'tabela' : 'competicoes')
   const setAba = (nova) =>
     setBusca(
       (atual) => {
@@ -139,9 +146,9 @@ export default function Liga() {
 
   const buscarCopasDaTemporada = useCallback(async () => ({ data: temporadaId ? await buscarCopas(temporadaId) : [] }), [temporadaId])
   const copas = useConsulta(buscarCopasDaTemporada)
-  // Sem copas na temporada, a aba some
+  // Sem copas na temporada, a página da copa volta para a lista
   const semCopas = !copas.carregando && !copas.erro && (copas.dados ?? []).length === 0
-  const aba = abaUrl === 'copas' && semCopas ? 'tabela' : abaUrl
+  const aba = abaUrl === 'copas' && semCopas ? 'competicoes' : abaUrl
 
   // Onde o clube está: a temporada escolhida manda; sem ela, vale o cadastro atual do clube
   const ondeEstou = minha.dados ?? base.dados?.meuClube ?? null
@@ -248,13 +255,18 @@ export default function Liga() {
     return <Artilharia listas={goleadores.dados} ordem={ordem} aoMudarOrdem={setOrdem} meuClubeId={meuClube?.id} />
   }
 
-  const naCompeticao = aba === 'tabela' || aba === 'jogos' || aba === 'playoffs' || naArtilharia
+  const naSerie = abasDaSerie.includes(aba)
+  const daTemporada = naSerie || aba === 'copas' || aba === 'competicoes' || aba === 'chuteira'
   const ativa = temporadas.find((t) => t.ativa)
-  const nomeNoTopo = naCompeticao || aba === 'copas' ? temporada?.nome : ativa?.nome
+  const nomeNoTopo = daTemporada ? temporada?.nome : ativa?.nome
+
+  // A Série A não tem playoff: quem vinha dessa aba em outra série cai na tabela
+  const temPlayoff = competicao.divisao?.sobe_playoff > 0
+  const abaDaSerie = aba === 'playoffs' && !temPlayoff ? 'tabela' : aba
 
   // Sem temporada ainda dá para ver quem está em cada série (tabela zerada)
   function conteudoSemTemporada() {
-    if (aba !== 'tabela') return <Vazio>A temporada ainda não começou.</Vazio>
+    if (abaDaSerie !== 'tabela') return <Vazio>A temporada ainda não começou.</Vazio>
     const daSerie = [...porId.values()]
       .filter((c) => c.superliga_id === superligaId && c.nivel === nivel)
       .sort((a, b) => a.nome.localeCompare(b.nome))
@@ -279,7 +291,7 @@ export default function Liga() {
     if (jogos.carregando || jogos.dados?.chave !== chave) return <Carregando />
     if (naArtilharia) return conteudoArtilharia()
     const comum = { nomes: porId, meuClubeId: meuClube?.id }
-    if (aba === 'tabela') {
+    if (abaDaSerie === 'tabela') {
       return (
         <>
           <Classificacao encerrada={encerrada} divisao={competicao.divisao} {...jogos.dados} {...comum} />
@@ -287,7 +299,7 @@ export default function Liga() {
         </>
       )
     }
-    if (aba === 'playoffs') return <Playoffs encerrada={encerrada} divisao={competicao.divisao} {...jogos.dados} {...comum} />
+    if (abaDaSerie === 'playoffs') return <Playoffs encerrada={encerrada} divisao={competicao.divisao} {...jogos.dados} {...comum} />
     return (
       <JogosRodadas
         partidas={jogos.dados.partidas}
@@ -308,8 +320,49 @@ export default function Liga() {
 
     return (
       <>
-        <SeletorCompeticao superligas={superligas.dados} divisoes={divisoes.dados} competicao={competicao} />
+        <SeletorCompeticao
+          titulo={tituloDaSerie(competicao.superliga, nivel)}
+          irmas={irmasDaSuperliga({
+            superliga: competicao.superliga,
+            divisoes: divisoes.dados,
+            copas: copas.dados ?? [],
+            ativa: nivel,
+            temp: busca.get('temp'),
+            aba: abaDaSerie,
+          })}
+          temp={busca.get('temp')}
+        />
+        {temporada && <SeletorTemporada temporadas={temporadas} temporada={temporada} aoEscolher={escolherTemporada} />}
+        <Abas
+          opcoes={[
+            ['tabela', 'Tabela'],
+            ['jogos', 'Jogos'],
+            ...(temPlayoff ? [['playoffs', 'Playoffs']] : []),
+            ['artilharia', 'Artilharia'],
+          ]}
+          ativa={abaDaSerie}
+          aoMudar={setAba}
+        />
         {conteudoDaSerie()}
+      </>
+    )
+  }
+
+  function conteudoLista() {
+    const erro = superligas.erro ?? divisoes.erro ?? copas.erro
+    if (erro) return <Erro erro={erro} aoTentar={recarregar} />
+    if (superligas.carregando || divisoes.carregando || copas.carregando || minha.carregando) return <Carregando />
+    return (
+      <>
+        {temporada && <SeletorTemporada temporadas={temporadas} temporada={temporada} aoEscolher={escolherTemporada} />}
+        <ListaCompeticoes
+          superligas={superligas.dados ?? []}
+          divisoes={divisoes.dados ?? []}
+          copas={copas.dados ?? []}
+          ondeEstou={ondeEstou}
+          meuClubeId={meuClube?.id}
+          temp={busca.get('temp')}
+        />
       </>
     )
   }
@@ -318,7 +371,7 @@ export default function Liga() {
     <section>
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold">Liga</h2>
+          <h2 className="text-xl font-semibold">Competições</h2>
           <p className="text-xs text-slate-500">{nomeNoTopo ?? 'Sem temporada ativa'}</p>
         </div>
         <button type="button" disabled={atualizando} onClick={atualizarAgora} className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm disabled:opacity-50">
@@ -326,29 +379,34 @@ export default function Liga() {
         </button>
       </div>
 
-      <Abas
-        opcoes={[
-          ['tabela', 'Tabela'],
-          ['jogos', 'Jogos'],
-          ['playoffs', 'Playoffs'],
-          ['artilharia', 'Artilharia'],
-          ...(semCopas ? [] : [['copas', 'Copas']]),
-          ['desfalques', 'Desfalques'],
-          ['campeoes', 'Campeões'],
-          ['regulamento', 'Regulamento'],
-          ['time', 'Meu time'],
-          ['noticias', 'Notícias'],
-        ]}
-        ativa={aba}
-        aoMudar={setAba}
-      />
-
-      {naCompeticao && (
-        <>
-          {temporada && <SeletorTemporada temporadas={temporadas} temporada={temporada} aoEscolher={escolherTemporada} />}
-          {conteudoCompeticao()}
-        </>
+      {/* Dentro de uma série ou copa vale o "Todas as competições" do topo dela */}
+      {!naSerie && aba !== 'copas' && (
+        <Abas
+          opcoes={[
+            ['competicoes', 'Competições'],
+            ['chuteira', 'Artilharia'],
+            ['campeoes', 'Campeões'],
+            ['desfalques', 'Desfalques'],
+            ['regulamento', 'Regulamento'],
+            ['time', 'Meu time'],
+            ['noticias', 'Notícias'],
+          ]}
+          ativa={aba}
+          aoMudar={setAba}
+        />
       )}
+
+      {aba === 'competicoes' && conteudoLista()}
+      {naSerie && conteudoCompeticao()}
+      {aba === 'chuteira' &&
+        (temporada ? (
+          <>
+            <SeletorTemporada temporadas={temporadas} temporada={temporada} aoEscolher={escolherTemporada} />
+            <ArtilhariaGeral temporadaId={temporada.id} superligas={superligas.dados ?? []} meuClubeId={meuClube?.id} versao={base.dados} />
+          </>
+        ) : (
+          <Vazio>A temporada ainda não começou.</Vazio>
+        ))}
       {aba === 'copas' && temporada && (
         superligas.carregando || divisoes.carregando ? (
           <Carregando />
@@ -358,6 +416,7 @@ export default function Liga() {
             temporada={temporada}
             aoEscolherTemporada={escolherTemporada}
             superligas={superligas.dados ?? []}
+            divisoes={divisoes.dados ?? []}
             superligaId={superligaId}
             nomes={porId}
             meuClubeId={meuClube?.id}

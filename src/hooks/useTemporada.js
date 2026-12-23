@@ -12,8 +12,6 @@ export function useTemporada(temporadas) {
         const novo = new URLSearchParams(atual)
         if (id === ativa?.id) novo.delete('temp')
         else novo.set('temp', id)
-        // O clube pode ter estado em outra divisão: volta ao padrão da temporada escolhida
-        novo.delete('div')
         return novo
       },
       { replace: true },
