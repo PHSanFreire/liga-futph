@@ -9,7 +9,7 @@ export default function Card({ children, className = '', interativo = false, as:
       {...props}
       className={`group/card ${interativo ? 'transition-[filter] duration-200 hover:drop-shadow-[0_0_10px_rgb(0_224_138/0.3)]' : ''}`}
     >
-      <div className={`${canto} bg-gradient-to-br from-emerald-400/45 via-white/10 to-cyan-400/30 p-px`}>
+      <div className={`${canto} bg-gradient-to-br from-emerald-400/45 via-fio to-cyan-400/30 p-px`}>
         <div className={`${canto} bg-slate-900 ${className}`}>{children}</div>
       </div>
     </Tag>

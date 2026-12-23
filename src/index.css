@@ -48,6 +48,8 @@
 
   --color-superficie-2: #11172a;
   --color-ouro: #fbbf24;
+  /* meio da borda em gradiente do Card */
+  --color-fio: rgb(255 255 255 / 0.1);
 
   --shadow-glow: 0 0 0 1px rgb(0 123 255 / 0.5), 0 0 18px rgb(0 123 255 / 0.28);
   --shadow-glow-suave: 0 0 14px rgb(0 123 255 / 0.22);
@@ -55,8 +57,117 @@
 
 :root {
   color-scheme: dark;
+  /* Etiquetas de posição (lib/posicao.js) */
+  --pos-gk-fundo: #3a2e05;
+  --pos-gk-borda: #f5c518;
+  --pos-gk-texto: #ffd84a;
+  --pos-defesa-fundo: #0b2447;
+  --pos-defesa-borda: #3b82f6;
+  --pos-defesa-texto: #7db3ff;
+  --pos-meio-fundo: #0a3320;
+  --pos-meio-borda: #22c55e;
+  --pos-meio-texto: #6ee7a0;
+  --pos-ataque-fundo: #3d0f1a;
+  --pos-ataque-borda: #c0283f;
+  --pos-ataque-texto: #ff6b81;
+  --pos-neutro-fundo: #1e293b;
+  --pos-neutro-borda: #475569;
+  --pos-neutro-texto: #cbd5e1;
   /* Altura do cabeçalho fixo; o Layout atualiza. Serve para cabeçalhos de tabela grudarem abaixo dele */
   --topo: 0px;
+}
+
+/*
+  Tema claro (lib/tema.js põe data-tema="claro" no <html>). As classes das telas não mudam:
+  aqui os nomes continuam os mesmos e só os valores se invertem. Regra geral:
+  950/900 = fundos claros · 800/700 = bordas · 500 a 100 = texto, do suave ao forte.
+  Botões verdes usam text-slate-950, que aqui é branco: por isso o verde é mais escuro.
+*/
+:root[data-tema="claro"] {
+  color-scheme: light;
+
+  --color-slate-950: #ffffff;
+  --color-slate-900: #f5f7fb;
+  --color-slate-800: rgb(71 85 105 / 0.17);
+  --color-slate-700: rgb(71 85 105 / 0.28);
+  --color-slate-600: rgb(71 85 105 / 0.6);
+  --color-slate-500: #525d75;
+  --color-slate-400: #4a5670;
+  --color-slate-300: #334155;
+  --color-slate-200: #1e293b;
+  --color-slate-100: #0f172a;
+
+  --color-emerald-300: #065f46;
+  --color-emerald-400: #046c45;
+  --color-emerald-500: #046c45;
+  --color-emerald-900: #a7f3d0;
+  --color-emerald-950: #dcfce7;
+
+  --color-success-200: #065f46;
+  --color-success-300: #065f46;
+  --color-success-400: #046c45;
+  --color-success-500: #12a56f;
+  --color-success-800: #86d9b6;
+  --color-success-950: #dcfce7;
+
+  --color-sky-200: #0c4a6e;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0284c7;
+  --color-sky-500: #0284c7;
+  --color-sky-700: #7dd3fc;
+  --color-sky-900: #bae6fd;
+  --color-sky-950: #e0f2fe;
+
+  --color-cyan-300: #155e75;
+  --color-cyan-400: #0891b2;
+
+  --color-amber-300: #92400e;
+  --color-amber-400: #b45309;
+  --color-amber-500: #d97706;
+  --color-amber-800: #f0c36a;
+  --color-amber-900: #f5d48f;
+  --color-amber-950: #fef3c7;
+
+  --color-red-200: #7f1d1d;
+  --color-red-300: #991b1b;
+  --color-red-400: #c81e1e;
+  --color-red-800: #f5a3a3;
+  --color-red-900: #fbc4c4;
+  --color-red-950: #fee2e2;
+
+  --color-orange-300: #9a3412;
+  --color-orange-950: #ffedd5;
+  --color-violet-300: #6d28d9;
+  --color-violet-950: #ede9fe;
+  --color-yellow-300: #854d0e;
+  --color-blue-300: #1d4ed8;
+  --color-pink-300: #be185d;
+  --color-lime-400: #65a30d;
+
+  --color-superficie-2: #e9edf5;
+  --color-ouro: #854d0e;
+  --color-fio: rgb(71 85 105 / 0.22);
+
+  --pos-gk-fundo: #fef3c7;
+  --pos-gk-borda: #ca8a04;
+  --pos-gk-texto: #854d0e;
+  --pos-defesa-fundo: #dbeafe;
+  --pos-defesa-borda: #3b82f6;
+  --pos-defesa-texto: #1d4ed8;
+  --pos-meio-fundo: #dcfce7;
+  --pos-meio-borda: #22c55e;
+  --pos-meio-texto: #166534;
+  --pos-ataque-fundo: #ffe4e6;
+  --pos-ataque-borda: #e11d48;
+  --pos-ataque-texto: #be123c;
+  --pos-neutro-fundo: #e2e8f0;
+  --pos-neutro-borda: #94a3b8;
+  --pos-neutro-texto: #334155;
+}
+
+/* O gramado é escuro nos dois temas: o que é escrito nele não inverte */
+:root[data-tema="claro"] .gramado {
+  --color-emerald-300: #5cf0b4;
 }
 
 body {

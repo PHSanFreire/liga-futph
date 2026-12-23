@@ -10,6 +10,7 @@ import { usePendencias } from '../contexts/pendencias.js'
 import { useToast } from '../contexts/toast.js'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import { useDicaIos, useInstalar } from '../hooks/useInstalar.js'
+import SeletorTema from './SeletorTema.jsx'
 import { data } from '../lib/formato.js'
 import { estaNaRota, itensVisiveis, ordemDaBarra } from '../lib/navegacao.js'
 
@@ -90,7 +91,8 @@ function Sidebar({ itens }) {
           )
         })}
       </nav>
-      <div className="border-t border-slate-800 p-3 empty:hidden">
+      <div className="space-y-2 border-t border-slate-800 p-3">
+        <SeletorTema />
         <BotaoInstalar />
       </div>
     </aside>
@@ -152,6 +154,10 @@ function BarraInferior({ itens }) {
               ))}
               <li>
                 <BotaoInstalar className="min-h-12 text-base" />
+              </li>
+              <li className="mt-2 border-t border-slate-800 px-3 pt-3">
+                <p className="mb-1.5 text-xs text-slate-500">Tema do app</p>
+                <SeletorTema />
               </li>
             </ul>
           </div>

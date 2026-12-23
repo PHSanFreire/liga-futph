@@ -61,7 +61,7 @@ export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, s
   const subPadrao = temGrupos && copa.etapa_atual === 'grupos' ? 'grupos' : continental && copa.etapa_atual === 'grupos' ? 'liga' : 'mata'
   const pedida = busca.get('sub')
   const sub =
-    pedida === 'artilharia' || pedida === 'mata' || (pedida === 'grupos' && temGrupos) || (pedida === 'liga' && continental) ? pedida : subPadrao
+    pedida === 'artilharia' || pedida === 'mata' || (pedida === 'grupos' && temGrupos) || ((pedida === 'liga' || pedida === 'jogos') && continental) ? pedida : subPadrao
 
   const temp = busca.get('temp')
   const superliga = superligas.find((s) => s.id === superligaId)
@@ -82,7 +82,7 @@ export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, s
           <Tabs
             opcoes={[
               ...(temGrupos ? [['grupos', 'Grupos']] : []),
-              ...(continental ? [['liga', 'Fase de liga']] : []),
+              ...(continental ? [['liga', 'Tabela'], ['jogos', 'Jogos']] : []),
               ['mata', nacional ? 'Confrontos' : 'Mata-mata'],
               ['artilharia', 'Artilharia'],
             ]}
@@ -90,7 +90,7 @@ export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, s
             aoMudar={(nova) => mudarParams({ sub: nova })}
           />
           {sub === 'grupos' && <GruposDaCopa key={copa.id} temporadaId={temporadaId} copa={copa} nomes={nomes} meuClubeId={meuClubeId} />}
-          {sub === 'liga' && <FaseDeLiga key={copa.id} copa={copa} temporadaId={temporadaId} nomes={nomes} meuClubeId={meuClubeId} hoje={hoje} versao={versao} />}
+          {(sub === 'liga' || sub === 'jogos') && <FaseDeLiga key={copa.id} parte={sub === 'jogos' ? 'jogos' : 'tabela'} copa={copa} temporadaId={temporadaId} nomes={nomes} meuClubeId={meuClubeId} hoje={hoje} versao={versao} />}
           {sub === 'mata' && continental && !copa.finalizada && copa.etapa_atual === 'grupos' && (
             <Vazio>Começa após a fase de liga.</Vazio>
           )}

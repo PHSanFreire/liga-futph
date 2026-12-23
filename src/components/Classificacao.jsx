@@ -16,7 +16,7 @@ const colunas = [
 
 const zonas = {
   sobe: { cor: 'bg-success-500', fundo: 'bg-success-500/10', rotulo: 'Sobe direto' },
-  playoff: { cor: 'bg-amber-400', fundo: 'bg-amber-400/10', rotulo: 'Playoff de acesso (ida e volta)' },
+  playoff: { cor: 'bg-amber-500', fundo: 'bg-amber-500/10', rotulo: 'Playoff de acesso (ida e volta)' },
   cai: { cor: 'bg-red-500', fundo: 'bg-red-500/10', rotulo: 'Rebaixado' },
 }
 

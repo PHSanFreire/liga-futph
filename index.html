@@ -11,6 +11,18 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="FutPH" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <script>
+      // Aplica o tema salvo antes da primeira pintura (ver src/lib/tema.js)
+      try {
+        if (localStorage.getItem('futph-tema') === 'claro') {
+          document.documentElement.dataset.tema = 'claro'
+          document.querySelector('meta[name="theme-color"]').content = '#ffffff'
+          document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default'
+        }
+      } catch {
+        // Sem armazenamento: fica o tema escuro
+      }
+    </script>
     <title>Liga FutPH</title>
   </head>
   <body>

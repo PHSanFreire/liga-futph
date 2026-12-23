@@ -111,7 +111,7 @@ export default function CampoEscalacao({ clubeId, fora, versao }) {
     <div>
       <p className="mb-2 text-sm font-bold tracking-wide text-emerald-300">Formação {dados.formacao ?? '—'}</p>
       <div
-        className="relative mx-auto aspect-[100/130] w-full max-w-md overflow-hidden rounded-xl border border-emerald-900/60"
+        className="gramado relative mx-auto aspect-[100/130] w-full max-w-md overflow-hidden rounded-xl border border-emerald-900/60"
         style={{ background: 'repeating-linear-gradient(to bottom, #0b3d26 0 12.5%, #0d4a2d 12.5% 25%)' }}
       >
         <LinhasDoCampo />

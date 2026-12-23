@@ -145,8 +145,9 @@ function Jogos({ partidas, pausas, nomes, meuClubeId, hoje }) {
   )
 }
 
-// Fase de liga de uma copa continental: ranking de 36 clubes + jogos por rodada (1 a 8)
-export default function FaseDeLiga({ copa, temporadaId, nomes, meuClubeId, hoje, versao }) {
+// Fase de liga de uma copa continental, uma parte por aba, como nas séries.
+// parte: 'tabela' (ranking de 36 clubes) ou 'jogos' (por rodada, 1 a 8)
+export default function FaseDeLiga({ parte, copa, temporadaId, nomes, meuClubeId, hoje, versao }) {
   const copaId = copa.id
   const buscar = useCallback(
     async () => {
@@ -165,11 +166,6 @@ export default function FaseDeLiga({ copa, temporadaId, nomes, meuClubeId, hoje,
   if (carregando) return <Carregando />
   if (!dados) return <Erro erro={erro} aoTentar={recarregar} />
 
-  return (
-    <>
-      <Ranking linhas={dados.ranking} nomes={nomes} meuClubeId={meuClubeId} />
-      <h3 className="font-display mt-5 mb-2 text-sm font-semibold tracking-wide text-slate-300 uppercase">Jogos</h3>
-      <Jogos partidas={dados.partidas} pausas={dados.pausas} nomes={nomes} meuClubeId={meuClubeId} hoje={hoje} />
-    </>
-  )
+  if (parte === 'jogos') return <Jogos partidas={dados.partidas} pausas={dados.pausas} nomes={nomes} meuClubeId={meuClubeId} hoje={hoje} />
+  return <Ranking linhas={dados.ranking} nomes={nomes} meuClubeId={meuClubeId} />
 }

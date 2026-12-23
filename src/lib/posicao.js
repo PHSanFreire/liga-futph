@@ -1,12 +1,13 @@
 // Cores das posições por setor (estilo PES antigo): fundo, borda e texto.
 // GK dourado, defesa azul, meio verde, ataque vermelho; código desconhecido = cinza neutro.
+// Os valores ficam em index.css (--pos-*), um conjunto por tema.
 
 const SETORES = {
-  gk: { fundo: '#3a2e05', borda: '#f5c518', texto: '#ffd84a' },
-  defesa: { fundo: '#0b2447', borda: '#3b82f6', texto: '#7db3ff' },
-  meio: { fundo: '#0a3320', borda: '#22c55e', texto: '#6ee7a0' },
-  ataque: { fundo: '#3d0f1a', borda: '#c0283f', texto: '#ff6b81' },
-  neutro: { fundo: '#1e293b', borda: '#475569', texto: '#cbd5e1' },
+  gk: { fundo: 'var(--pos-gk-fundo)', borda: 'var(--pos-gk-borda)', texto: 'var(--pos-gk-texto)' },
+  defesa: { fundo: 'var(--pos-defesa-fundo)', borda: 'var(--pos-defesa-borda)', texto: 'var(--pos-defesa-texto)' },
+  meio: { fundo: 'var(--pos-meio-fundo)', borda: 'var(--pos-meio-borda)', texto: 'var(--pos-meio-texto)' },
+  ataque: { fundo: 'var(--pos-ataque-fundo)', borda: 'var(--pos-ataque-borda)', texto: 'var(--pos-ataque-texto)' },
+  neutro: { fundo: 'var(--pos-neutro-fundo)', borda: 'var(--pos-neutro-borda)', texto: 'var(--pos-neutro-texto)' },
 }
 
 const SETOR_DA_POSICAO = {
