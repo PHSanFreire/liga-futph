@@ -1,0 +1,120 @@
+import { Coins, Flame, Handshake, Star, Trophy, Zap } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { data, moeda } from '../lib/formato.js'
+import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
+import FolhaInferior from './FolhaInferior.jsx'
+import GolsDaPartida from './GolsDaPartida.jsx'
+import Card from './ui/Card.jsx'
+import SectionTitle from './ui/SectionTitle.jsx'
+
+// O motivo vem pronto do banco (noticias_destaque); aqui só o ícone. Motivo novo = estrela.
+const icones = {
+  Final: Trophy,
+  Semifinal: Trophy,
+  'Quartas de final': Trophy,
+  'Decisão do acesso': Trophy,
+  Goleada: Flame,
+  Zebra: Zap,
+  'Contratação de peso': Coins,
+  'Maior contratação dos últimos dias': Coins,
+  'Proposta de impacto': Handshake,
+}
+
+function Motivo({ item }) {
+  const Icone = icones[item.motivo] ?? Star
+  return (
+    <span className="flex items-center gap-1.5 pr-3 text-xs font-semibold text-ouro">
+      <Icone aria-hidden="true" className="size-4 shrink-0" />
+      <span className="truncate">{item.motivo}</span>
+    </span>
+  )
+}
+
+function LinhaDoTime({ id, nome, gols, venceu }) {
+  return (
+    <span className={`flex items-center gap-2 ${venceu ? 'text-slate-100' : 'text-slate-400'}`}>
+      <BandeiraClube id={id} />
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{nome}</span>
+      <span className="font-display text-xl leading-none font-bold tabular-nums">{gols}</span>
+    </span>
+  )
+}
+
+function Partida({ item, nome, aoAbrir }) {
+  const saldo = item.gols_a - item.gols_b
+  return (
+    <button type="button" onClick={() => aoAbrir(item)} className="block h-full w-full text-left">
+      <Card interativo className="flex h-full min-h-32 flex-col gap-2 p-3">
+        <Motivo item={item} />
+        <span className="flex flex-1 flex-col justify-center gap-1.5">
+          <LinhaDoTime id={item.clube_a_id} nome={nome(item.clube_a_id)} gols={item.gols_a} venceu={saldo >= 0} />
+          <LinhaDoTime id={item.clube_b_id} nome={nome(item.clube_b_id)} gols={item.gols_b} venceu={saldo <= 0} />
+        </span>
+        <span className="truncate text-[11px] text-slate-500">
+          {data(item.dia)} · {item.competicao} · {item.detalhe}
+        </span>
+      </Card>
+    </button>
+  )
+}
+
+function Transferencia({ item, nome }) {
+  const fechada = item.status === 'aceita'
+  return (
+    <Link to={`/jogadores?jogador=${item.jogador_id}`} className="block h-full">
+      <Card interativo className="flex h-full min-h-32 flex-col gap-2 p-3">
+        <Motivo item={item} />
+        <span className="flex flex-1 flex-col justify-center gap-1">
+          <span className="font-display truncate text-lg leading-tight font-bold">
+            <BandeiraJogador id={item.jogador_id} className="mr-1.5" />
+            {item.jogador_nome}
+          </span>
+          <span className="truncate text-sm text-slate-300">
+            {nome(item.clube_b_id)} <span aria-label="para">→</span> {nome(item.clube_a_id)}
+          </span>
+        </span>
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="text-sm font-bold text-emerald-400 tabular-nums">{moeda(item.valor)}</span>
+          <span className="shrink-0 text-[11px] text-slate-500">{fechada ? data(item.dia) : 'em negociação'}</span>
+        </span>
+      </Card>
+    </Link>
+  )
+}
+
+// "Principais": no celular, cartões que passam para o lado; no computador, coluna à direita da lista
+export default function DestaquesNoticias({ itens, nomes }) {
+  const [aberta, setAberta] = useState(null)
+  const fechar = useCallback(() => setAberta(null), [])
+  const nome = (id) => nomes.get(id)?.nome ?? 'Agente livre'
+
+  return (
+    <aside aria-label="Notícias principais" className="shrink-0 lg:order-2 lg:w-80 lg:overflow-y-auto lg:[scrollbar-width:thin]">
+      <SectionTitle className="mb-2">Principais</SectionTitle>
+      <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
+        {itens.map((item) => (
+          <li key={`${item.item_tipo}-${item.ref_id}`} className={`shrink-0 snap-start lg:w-auto ${itens.length === 1 ? 'w-full' : 'w-[78%] sm:w-72'}`}>
+            {item.item_tipo === 'partida' ? <Partida item={item} nome={nome} aoAbrir={setAberta} /> : <Transferencia item={item} nome={nome} />}
+          </li>
+        ))}
+      </ul>
+      {aberta && (
+        <FolhaInferior titulo={`${nome(aberta.clube_a_id)} ${aberta.gols_a} x ${aberta.gols_b} ${nome(aberta.clube_b_id)}`} aoFechar={fechar}>
+          <p className="text-center text-xs text-slate-400">
+            {data(aberta.dia)} · {aberta.competicao} · {aberta.detalhe}
+          </p>
+          <GolsDaPartida
+            partida={{
+              id: aberta.partida_id,
+              mandante_id: aberta.clube_a_id,
+              visitante_id: aberta.clube_b_id,
+              gols_mandante: aberta.gols_a,
+              gols_visitante: aberta.gols_b,
+            }}
+          />
+        </FolhaInferior>
+      )}
+    </aside>
+  )
+}

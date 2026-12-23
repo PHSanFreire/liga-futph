@@ -1,10 +1,12 @@
 import { Pause, Play } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BandeiraClube } from '../components/Bandeira.jsx'
+import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
+import DestaquesNoticias from '../components/DestaquesNoticias.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import GolsDaPartida from '../components/GolsDaPartida.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
+import Tabs from '../components/ui/Tabs.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useAutoRolagem } from '../hooks/useAutoRolagem.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
@@ -68,7 +70,10 @@ function Clube({ id, nomes }) {
 
 function Jogador({ item }) {
   return item.jogador_id ? (
-    <Link to={`/jogadores?jogador=${item.jogador_id}`} className="font-medium text-slate-100 hover:underline">{item.jogador_nome ?? '—'}</Link>
+    <span className="inline-flex items-center gap-1 font-medium text-slate-100">
+      <BandeiraJogador id={item.jogador_id} />
+      <Link to={`/jogadores?jogador=${item.jogador_id}`} className="hover:underline">{item.jogador_nome ?? '—'}</Link>
+    </span>
   ) : (
     <span className="font-medium text-slate-100">{item.jogador_nome ?? '—'}</span>
   )
@@ -178,7 +183,17 @@ function porDia(itens) {
   return dias
 }
 
-// Lista com altura fixa que rola sozinha, devagar, do mais recente para o mais antigo
+const doClube = (item, id) => item.clube_a_id === id || item.clube_b_id === id
+
+// Filtros da lista; "Meu clube" só para quem tem clube
+const filtros = [
+  ['tudo', 'Tudo', () => true],
+  ['jogos', 'Jogos', (i) => i.item_tipo === 'partida'],
+  ['mercado', 'Mercado', (i) => i.item_tipo !== 'partida'],
+  ['meu', 'Meu clube', doClube],
+]
+
+// Lista que ocupa a altura que sobra e rola sozinha, devagar, do mais recente para o mais antigo
 function ListaRolante({ feed, nomes, meuClubeId }) {
   const [ligada, setLigada] = useState(lerRolagem)
   const ref = useAutoRolagem({ ativa: ligada, recarga: feed })
@@ -199,7 +214,7 @@ function ListaRolante({ feed, nomes, meuClubeId }) {
         ref={ref}
         tabIndex={0}
         aria-label="Lista de notícias"
-        className="h-[calc(100dvh-13rem-env(safe-area-inset-bottom))] min-h-64 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none] lg:h-[calc(100dvh-9rem)] [&::-webkit-scrollbar]:hidden"
+        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {porDia(feed).map(({ dia, itens }) => (
           <div key={dia}>
@@ -226,13 +241,43 @@ function ListaRolante({ feed, nomes, meuClubeId }) {
   )
 }
 
+// Destaques + lista filtrada. No computador, os destaques ficam ao lado
+function Painel({ feed, destaques, nomes, meuClubeId }) {
+  const [filtro, setFiltro] = useState('tudo')
+  // Estável por filtro: a auto-rolagem volta ao topo quando a lista muda
+  const lista = useMemo(() => {
+    const passa = filtros.find(([chave]) => chave === filtro)[2]
+    return feed.filter((i) => passa(i, meuClubeId))
+  }, [feed, filtro, meuClubeId])
+
+  return (
+    <div className="flex h-[calc(100dvh-13rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col gap-3 lg:h-[calc(100dvh-9rem)] lg:flex-row lg:gap-6">
+      {destaques.length > 0 && <DestaquesNoticias itens={destaques} nomes={nomes} />}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:order-1">
+        <Tabs
+          opcoes={filtros.filter(([chave]) => chave !== 'meu' || meuClubeId).map(([chave, rotulo]) => [chave, rotulo])}
+          ativa={filtro}
+          aoMudar={setFiltro}
+          className="mb-2 shrink-0"
+        />
+        {lista.length === 0 ? <Vazio>Nada por aqui nos últimos dias.</Vazio> : <ListaRolante feed={lista} nomes={nomes} meuClubeId={meuClubeId} />}
+      </div>
+    </div>
+  )
+}
+
 export default function Noticias() {
   const { usuario } = useAuth()
   // Recarrega sozinha quando o dia da liga muda (useConsulta escuta o Realtime)
   const usuarioId = usuario.id
   const buscar = useCallback(async () => {
-    const [feed, clubes] = await Promise.all([supabase.rpc('feed_noticias', { p_limite: LIMITE }).then(exigir), buscarClubes(usuarioId)])
-    return { data: { feed, nomes: clubes.porId, meuClubeId: clubes.meuClube?.id } }
+    const [feed, clubes, destaques] = await Promise.all([
+      supabase.rpc('feed_noticias', { p_limite: LIMITE }).then(exigir),
+      buscarClubes(usuarioId),
+      // Sem os destaques a lista continua funcionando
+      supabase.rpc('noticias_destaque', { p_limite: 6 }).then(exigir).catch(() => []),
+    ])
+    return { data: { feed, destaques, nomes: clubes.porId, meuClubeId: clubes.meuClube?.id } }
   }, [usuarioId])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar)
 
@@ -246,7 +291,7 @@ export default function Noticias() {
       ) : dados.feed.length === 0 ? (
         <Vazio>Nenhuma notícia ainda.</Vazio>
       ) : (
-        <ListaRolante feed={dados.feed} nomes={dados.nomes} meuClubeId={dados.meuClubeId} />
+        <Painel feed={dados.feed} destaques={dados.destaques} nomes={dados.nomes} meuClubeId={dados.meuClubeId} />
       )}
     </section>
   )

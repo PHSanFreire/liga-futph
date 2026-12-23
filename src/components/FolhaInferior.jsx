@@ -13,7 +13,7 @@ export default function FolhaInferior({ titulo, icone, aoFechar, children }) {
   }, [aoFechar])
 
   return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center">
+    <div className="fixed inset-0 z-40 flex items-end justify-center">
       <button type="button" aria-label="Fechar" onClick={aoFechar} className="absolute inset-0 bg-black/70" />
       <div
         role="dialog"
