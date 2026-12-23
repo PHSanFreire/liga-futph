@@ -35,6 +35,9 @@ const SETOR_DA_POSICAO = {
 // 'gk' | 'defesa' | 'meio' | 'ataque' | 'neutro'
 export const setorDaPosicao = (pos) => SETOR_DA_POSICAO[String(pos ?? '').trim().toUpperCase()] ?? 'neutro'
 
+// Todas as posições de um setor: ['CB', 'LB', ...]
+export const posicoesDoSetor = (setor) => Object.keys(SETOR_DA_POSICAO).filter((p) => SETOR_DA_POSICAO[p] === setor)
+
 // Cores { fundo, borda, texto } da posição; fallback cinza.
 export function corPosicao(pos) {
   return SETORES[setorDaPosicao(pos)]
