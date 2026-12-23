@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { buscarGols } from '../lib/gols.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import { BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 
 const aviso = 'text-center text-xs text-slate-500'
@@ -11,9 +12,13 @@ function Coluna({ gols, alinhar = '' }) {
       {gols.map((g) => (
         <li key={g.id} className="break-words">
           <p className="text-xs">
-            ⚽ {g.minuto}&#39; {g.jogador}
+            ⚽ {g.minuto}&#39; <BandeiraJogador id={g.jogador_id} className="mr-0.5" /> {g.jogador}
           </p>
-          {g.assistente && <p className="text-[11px] text-slate-500">🅰 {g.assistente}</p>}
+          {g.assistente && (
+            <p className="text-[11px] text-slate-500">
+              🅰 <BandeiraJogador id={g.assistente_id} className="mr-0.5" /> {g.assistente}
+            </p>
+          )}
         </li>
       ))}
     </ul>

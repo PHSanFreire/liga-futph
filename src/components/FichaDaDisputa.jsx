@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import { BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 import FichaJogador from './FichaJogador.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
@@ -19,7 +20,7 @@ export default function FichaDaDisputa({ jogadorId, nome, porId, meuClube, merca
 
   if (carregando || erro || !dados) {
     return (
-      <FolhaInferior titulo={nome ?? 'Jogador'} aoFechar={aoFechar}>
+      <FolhaInferior titulo={nome ?? 'Jogador'} icone={<BandeiraJogador id={jogadorId} className="mr-2" />} aoFechar={aoFechar}>
         {carregando ? <Carregando /> : <Erro erro={erro ?? new Error('Jogador não encontrado')} aoTentar={recarregar} />}
       </FolhaInferior>
     )

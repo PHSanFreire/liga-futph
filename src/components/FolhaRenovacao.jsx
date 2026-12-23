@@ -4,6 +4,7 @@ import { useAcao } from '../hooks/useAcao.js'
 import { AVISO_SALARIO, moeda, opcoesTemporada, temporadaInicial, textoContrato } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import { BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import SeletorTemporadas from './SeletorTemporadas.jsx'
@@ -81,7 +82,7 @@ export default function FolhaRenovacao({ jogador, aoFechar, aoConcluir }) {
   } else conteudo = <Formulario jogador={jogador} piso={Number(piso)} hoje={hoje} aoConcluir={aoConcluir} />
 
   return (
-    <FolhaInferior titulo={`Renovar: ${jogador.nome}`} aoFechar={aoFechar}>
+    <FolhaInferior titulo={`Renovar: ${jogador.nome}`} icone={<BandeiraJogador id={jogador.id} className="mr-2" />} aoFechar={aoFechar}>
       {conteudo}
     </FolhaInferior>
   )

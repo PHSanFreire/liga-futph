@@ -6,6 +6,7 @@ import { normalizar } from '../lib/busca.js'
 import { buscarArtilheirosDasCopas, rotuloEtapa } from '../lib/copas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import { BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import Card from './ui/Card.jsx'
 import Tabs from './ui/Tabs.jsx'
@@ -141,7 +142,7 @@ function CampeaoDaCopa({ copa, copaId }) {
       </p>
       {artilheiro && (
         <p className="mt-1 text-xs text-slate-400">
-          ⚽ Artilheiro:{' '}
+          ⚽ Artilheiro: <BandeiraJogador id={artilheiro.jogador_id} className="mr-1" />
           <Link to={`/jogadores?jogador=${artilheiro.jogador_id}`} className="text-slate-200">{artilheiro.jogador}</Link> (
           <Link to={`/clubes/${artilheiro.clube_id}`}>{artilheiro.clube}</Link>) · {artilheiro.gols} gols
         </p>

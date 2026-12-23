@@ -9,7 +9,7 @@ export function buscarGols(partidaId) {
     exigir(
       await supabase
         .from('gols_detalhe')
-        .select('id, minuto, clube_id, jogador, assistente')
+        .select('id, minuto, clube_id, jogador_id, jogador, assistente_id, assistente')
         .eq('partida_id', partidaId)
         .order('minuto')
         .order('id'),

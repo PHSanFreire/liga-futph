@@ -59,7 +59,10 @@ function Marcador({ titular, numero, indisponivel, aoAbrir }) {
       <span className="mt-0.5 w-full truncate text-[11px] leading-tight font-semibold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.9)]">
         {nomeCurto(jogador?.nome)}
       </span>
-      <span className="text-[10px] leading-none font-bold text-emerald-300 [text-shadow:0_1px_2px_rgba(0,0,0,0.9)]">{jogador?.nota ?? '—'}</span>
+      <span className="flex items-center gap-1 text-[10px] leading-none font-bold text-emerald-300 [text-shadow:0_1px_2px_rgba(0,0,0,0.9)]">
+        <BandeiraJogador id={titular.jogador_id} />
+        {jogador?.nota ?? '—'}
+      </span>
     </button>
   )
 }
@@ -139,6 +142,7 @@ export default function CampoEscalacao({ clubeId, fora, versao }) {
                 >
                   <span className="w-6 shrink-0 text-center text-sm font-bold text-slate-300 tabular-nums">{pronto.numeros.get(j.id)}</span>
                   <PosBadge pos={j.posicao} />
+                  <BandeiraJogador id={j.id} />
                   <span className="min-w-0 flex-1 truncate text-xs">{nomeCurto(j.nome)}</span>
                 </button>
               </li>

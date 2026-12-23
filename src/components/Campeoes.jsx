@@ -6,6 +6,7 @@ import { nomeDaSerie } from '../lib/superligas.js'
 import { supabase } from '../lib/supabase.js'
 import { buscarTitulos, buscarVices } from '../lib/titulos.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import { BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import SeletorSuperliga from './SeletorSuperliga.jsx'
 import SiglaSuperliga from './SiglaSuperliga.jsx'
@@ -83,7 +84,15 @@ export default function Campeoes({ superligas, superligaId, aoEscolherSuperliga,
                     <p className="text-xs text-slate-400">Vice: {clube(vice?.clube_id)}</p>
                     {artilheiros.length > 0 && (
                       <p className="text-xs break-words text-slate-400">
-                        ⚽ Artilheiro: {artilheiros.map((a) => a.jogador).join(', ')} ({artilheiros[0].gols} gols)
+                        ⚽ Artilheiro:{' '}
+                        {artilheiros.map((a, i) => (
+                          <span key={a.jogador_id}>
+                            {i > 0 && ', '}
+                            <BandeiraJogador id={a.jogador_id} className="mr-1" />
+                            {a.jogador}
+                          </span>
+                        ))}{' '}
+                        ({artilheiros[0].gols} gols)
                       </p>
                     )}
                   </>
@@ -99,7 +108,8 @@ export default function Campeoes({ superligas, superligaId, aoEscolherSuperliga,
                       <p className="text-xs text-slate-400">Vice: {clube(c.vice_id, continental)}</p>
                       {artilheiro && (
                         <p className="text-xs break-words text-slate-400">
-                          ⚽ Artilheiro: <Link to={`/jogadores?jogador=${artilheiro.jogador_id}`}>{artilheiro.jogador}</Link> (
+                          ⚽ Artilheiro: <BandeiraJogador id={artilheiro.jogador_id} className="mr-1" />
+                          <Link to={`/jogadores?jogador=${artilheiro.jogador_id}`}>{artilheiro.jogador}</Link> (
                           {clube(artilheiro.clube_id, continental)}) · {artilheiro.gols} gols
                         </p>
                       )}

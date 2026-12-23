@@ -73,6 +73,7 @@ A origem do clube é o PAÍS (Espanha, Inglaterra, Alemanha...), nunca o nome da
 ## Bandeiras e nacionalidade
 - Bandeiras SVG com `flag-icons` (classe `fi fi-{cod}`, CSS importado em `main.jsx`). Nunca emoji de bandeira (Windows não renderiza).
 - `contexts/OrigensContext.jsx` (provider dentro do `Layout`, depois do login) carrega UMA vez as RPCs `mapa_origem_clubes()` (clube_id, codigo, pais) e `mapa_nacionalidades()` (jogador_id, codigo, pais), em blocos (`buscarEmBlocos`, pois passam de 1000 linhas), e guarda em memória. Hook `useOrigens` em `contexts/origens.js`.
+- Todo nome de jogador exibido leva `<BandeiraJogador id />` ao lado (inclui gols da partida, escalação, trocas e campeões).
 - `components/Bandeira.jsx`: `<Bandeira codigo pais />`, `<BandeiraClube id />`, `<BandeiraJogador id />` (cruzam pelo id; sem código não mostram nada). Usadas ao lado do nome de clube e de jogador em listas, cartões, fichas e cabeçalhos.
 - Admin > Nacionalidades (`pages/admin/Nacionalidades.jsx`): jogadores sem país via `admin_jogadores_sem_pais(p_busca, p_limite)`, países da tabela `nacoes` (en, pt, cod), grava com `admin_definir_nacionalidade(p_jogador, p_codigo)`. O mapa de bandeiras só reflete a mudança depois de recarregar o app.
 

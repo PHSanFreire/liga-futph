@@ -3,6 +3,7 @@ import { exigir } from '../lib/dados.js'
 import { data } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import { BandeiraJogador } from './Bandeira.jsx'
 
 const MAXIMO = 5
 const motivos = { lesao: 'lesão', suspensao: 'suspensão', contrato: 'contrato encerrado' }
@@ -76,7 +77,9 @@ export default function TrocasAutomaticas({ clubeId, versao }) {
         {dados.map((t) => (
           <li key={t.id} className={`p-3 text-xs break-words ${t.id > vista ? 'bg-sky-950/40' : ''}`}>
             <p>
+              <BandeiraJogador id={t.saiu_id} className="mr-1" />
               <span className="font-medium">{t.saiu}</span> <span className="text-slate-400">saiu ({motivos[t.motivo] ?? t.motivo})</span> ·{' '}
+              <BandeiraJogador id={t.entrou_id} className="mr-1" />
               <span className="font-medium text-success-400">{t.entrou}</span> <span className="text-slate-400">entrou</span>
             </p>
             {t.data_liga && <p className="mt-0.5 text-slate-500">{data(t.data_liga)}</p>}
