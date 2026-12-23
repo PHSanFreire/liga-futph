@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import RotaProtegida from './components/RotaProtegida.jsx'
 import Admin from './pages/Admin.jsx'
+import Base from './pages/Base.jsx'
 import Carteira from './pages/Carteira.jsx'
 import Jogadores from './pages/Jogadores.jsx'
 import Clube from './pages/Clube.jsx'
@@ -33,6 +34,7 @@ export default function App() {
           <Route path="/mercado" element={<Mercado />} />
           <Route path="/propostas" element={<Navigate to="/mercado?aba=negociacoes&sub=em_curso&vis=recebidas" replace />} />
           <Route path="/carteira" element={<Carteira />} />
+          <Route path="/base" element={<Base />} />
           <Route path="/jogadores" element={<Jogadores />} />
         </Route>
       </Route>

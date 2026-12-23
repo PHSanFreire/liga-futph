@@ -32,8 +32,10 @@ const SETOR_DA_POSICAO = {
   RW: 'ataque',
 }
 
+// 'gk' | 'defesa' | 'meio' | 'ataque' | 'neutro'
+export const setorDaPosicao = (pos) => SETOR_DA_POSICAO[String(pos ?? '').trim().toUpperCase()] ?? 'neutro'
+
 // Cores { fundo, borda, texto } da posição; fallback cinza.
 export function corPosicao(pos) {
-  const chave = String(pos ?? '').trim().toUpperCase()
-  return SETORES[SETOR_DA_POSICAO[chave] ?? 'neutro']
+  return SETORES[setorDaPosicao(pos)]
 }
