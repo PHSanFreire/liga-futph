@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
 import { Carregando } from '../components/Estado.jsx'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
+import BaseFutura from './admin/BaseFutura.jsx'
 import Convites from './admin/Convites.jsx'
 import Clubes from './admin/Clubes.jsx'
 import Escudos from './admin/Escudos.jsx'
@@ -21,6 +22,7 @@ const secoes = {
   nomes: ['Nomes', NomesClubes],
   escudos: ['Escudos', Escudos],
   rake: ['Rake', Rake],
+  base: ['Base', BaseFutura],
   nacionalidades: ['Nacionalidades', Nacionalidades],
   parametros: ['Parâmetros', Parametros],
 }
