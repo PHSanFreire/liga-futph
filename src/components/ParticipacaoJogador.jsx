@@ -56,7 +56,7 @@ export default function ParticipacaoJogador({ jogadorId }) {
             ))}
           </ul>
         ) : (
-          <p className="mt-3 border-t border-slate-800 pt-3 text-xs text-slate-500">Ainda não jogou desde que o registro de partidas começou (abril de 2027).</p>
+          <p className="mt-3 border-t border-slate-800 pt-3 text-xs text-slate-500">Ainda não jogou nesta temporada.</p>
         )}
       </div>
     </>

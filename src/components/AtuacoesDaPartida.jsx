@@ -52,7 +52,7 @@ function Lista({ partida }) {
   const { dados, erro, carregando, recarregar } = useConsulta(buscar)
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
-  if (!dados.length) return <p className="text-center text-xs text-slate-500">Este jogo é de antes do registro de escalações.</p>
+  if (!dados.length) return <p className="text-center text-xs text-slate-500">Escalações deste jogo não disponíveis.</p>
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {[partida.mandante_id, partida.visitante_id].map((id) => (
