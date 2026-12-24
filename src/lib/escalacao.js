@@ -54,38 +54,57 @@ async function buscarParaEditar(clubeId) {
   return { modelos, perdas, plano, auto: escalacao?.auto ?? true, poupar: escalacao?.poupar ?? false, temAnterior: Boolean(escalacao?.anterior) }
 }
 
-// Distribui jogadores nos lugares da formação procurando a maior soma. valor(jogador, lugar) -> número.
-// Recebe 11 (só muda de lugar) ou o elenco todo (escolhe os melhores). Devolve 11 ids, na ordem dos lugares.
+// Distribui jogadores nos lugares da formação com a maior soma possível (método húngaro, o mesmo do banco).
+// valor(jogador, lugar) -> número. Recebe 11 (só muda de lugar) ou o elenco todo (escolhe os melhores).
+// Devolve os ids na ordem dos lugares.
 export function distribuir(jogadores, lugares, valor) {
-  const pares = []
-  for (const j of jogadores) lugares.forEach((lugar, i) => pares.push({ j, i, v: valor(j, lugar) }))
-  pares.sort((a, b) => b.v - a.v)
-  const time = Array(lugares.length).fill(null)
-  const usados = new Set()
-  for (const { j, i } of pares) {
-    if (time[i] || usados.has(j.id)) continue
-    time[i] = j
-    usados.add(j.id)
-  }
-  // Ajuste fino: troca dois titulares de lugar, ou titular por reserva, enquanto melhorar
-  for (let volta = 0, mudou = true; mudou && volta < 10; volta += 1) {
-    mudou = false
-    for (let a = 0; a < time.length; a += 1) {
-      for (let b = a + 1; b < time.length; b += 1) {
-        if (valor(time[b], lugares[a]) + valor(time[a], lugares[b]) > valor(time[a], lugares[a]) + valor(time[b], lugares[b])) {
-          ;[time[a], time[b]] = [time[b], time[a]]
-          mudou = true
+  const n = lugares.length
+  const m = jogadores.length
+  const u = Array(n + 1).fill(0)
+  const v = Array(m + 1).fill(0)
+  const dono = Array(m + 1).fill(0) // dono[j]: lugar que ficou com o jogador j
+  const caminho = Array(m + 1).fill(0)
+  for (let i = 1; i <= n; i += 1) {
+    dono[0] = i
+    let j0 = 0
+    const minimo = Array(m + 1).fill(Infinity)
+    const usado = Array(m + 1).fill(false)
+    do {
+      usado[j0] = true
+      const i0 = dono[j0]
+      let delta = Infinity
+      let j1 = 0
+      for (let j = 1; j <= m; j += 1) {
+        if (usado[j]) continue
+        const custo = -valor(jogadores[j - 1], lugares[i0 - 1]) - u[i0] - v[j]
+        if (custo < minimo[j]) {
+          minimo[j] = custo
+          caminho[j] = j0
+        }
+        if (minimo[j] < delta) {
+          delta = minimo[j]
+          j1 = j
         }
       }
-      for (const j of jogadores) {
-        if (!time.includes(j) && valor(j, lugares[a]) > valor(time[a], lugares[a])) {
-          time[a] = j
-          mudou = true
+      for (let j = 0; j <= m; j += 1) {
+        if (usado[j]) {
+          u[dono[j]] += delta
+          v[j] -= delta
+        } else {
+          minimo[j] -= delta
         }
       }
-    }
+      j0 = j1
+    } while (dono[j0] !== 0)
+    do {
+      const j1 = caminho[j0]
+      dono[j0] = dono[j1]
+      j0 = j1
+    } while (j0)
   }
-  return time.map((j) => j.id)
+  const time = Array(n).fill(null)
+  for (let j = 1; j <= m; j += 1) if (dono[j]) time[dono[j] - 1] = jogadores[j - 1].id
+  return time
 }
 
 // Modelo com exatamente os mesmos lugares da escalação atual (a ordem não importa)
