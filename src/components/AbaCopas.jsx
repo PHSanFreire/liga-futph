@@ -73,7 +73,7 @@ export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, s
 
   return (
     <>
-      <SeletorCompeticao titulo={copa?.nome ?? 'Copas'} irmas={irmas} temp={temp} />
+      <SeletorCompeticao titulo={copa?.nome ?? 'Copas'} emblema={copa && { tipo: copa.codigo, superliga: copa.superliga_id }} irmas={irmas} temp={temp} />
       <SeletorTemporada temporadas={temporadas} temporada={temporada} aoEscolher={aoEscolherTemporada} />
       {!copa ? (
         <Vazio>Nenhuma copa nesta temporada.</Vazio>

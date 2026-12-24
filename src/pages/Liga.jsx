@@ -330,6 +330,7 @@ export default function Liga() {
       <>
         <SeletorCompeticao
           titulo={tituloDaSerie(competicao.superliga, nivel)}
+          emblema={{ tipo: 'liga', superliga: competicao.superliga.id, nivel }}
           irmas={irmasDaSuperliga({
             superliga: competicao.superliga,
             divisoes: divisoes.dados,

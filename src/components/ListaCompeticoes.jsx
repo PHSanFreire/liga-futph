@@ -1,23 +1,23 @@
 import { useCallback } from 'react'
-import { Globe, Shield, Trophy } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { continentaisDe, destinoDaCopa, destinoDaSerie, nacionalDe, tituloDaSerie } from '../lib/competicoes.js'
 import { exigir } from '../lib/dados.js'
 import { supabase } from '../lib/supabase.js'
 import { nomeCurto } from '../lib/superligas.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import Emblema from './Emblema.jsx'
 import Card from './ui/Card.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
 
-// Grade de cartões grandes: ícone e nome da competição
+// Grade de cartões grandes: emblema e nome da competição
 function Grade({ itens }) {
   return (
     <ul className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-      {itens.map(({ para, rotulo, Icone }) => (
+      {itens.map(({ para, rotulo, emblema }) => (
         <li key={para}>
           <Link to={para} className="block h-full">
             <Card interativo className="flex min-h-24 flex-col items-center justify-center gap-2 p-3 text-center">
-              <Icone aria-hidden="true" className="size-6 text-emerald-400" />
+              <Emblema {...emblema} className="size-16" />
               <span className="font-display text-base leading-tight font-bold tracking-wide">{rotulo}</span>
             </Card>
           </Link>
@@ -38,11 +38,11 @@ export default function ListaCompeticoes({ superligas, divisoes, copas, ondeEsto
   }, [meuClubeId, copas])
   const { dados: minhasCopas } = useConsulta(buscar, { manter: true })
 
-  const daCopa = (c) => ({ rotulo: c.nome, para: destinoDaCopa(c, temp), Icone: c.codigo === 'nacional' ? Trophy : Globe })
+  const daCopa = (c) => ({ rotulo: c.nome, para: destinoDaCopa(c, temp), emblema: { tipo: c.codigo, superliga: c.superliga_id } })
   const minhaSuperliga = meuClubeId ? superligas.find((s) => s.id === ondeEstou?.superliga_id) : null
   const minhas = [
     ...(minhaSuperliga && ondeEstou.nivel
-      ? [{ rotulo: tituloDaSerie(minhaSuperliga, ondeEstou.nivel), para: destinoDaSerie(minhaSuperliga.id, ondeEstou.nivel, temp), Icone: Shield }]
+      ? [{ rotulo: tituloDaSerie(minhaSuperliga, ondeEstou.nivel), para: destinoDaSerie(minhaSuperliga.id, ondeEstou.nivel, temp), emblema: { tipo: 'liga', superliga: minhaSuperliga.id, nivel: ondeEstou.nivel } }]
       : []),
     ...copas.filter((c) => minhasCopas?.includes(c.id)).map(daCopa),
   ]
@@ -73,7 +73,10 @@ export default function ListaCompeticoes({ superligas, divisoes, copas, ondeEsto
           return (
             <li key={s.id}>
               <Card className="p-2.5">
-                <h4 className="font-display mb-2 truncate pr-3 text-base font-bold tracking-wide">{nomeCurto(s)}</h4>
+                <h4 className="font-display mb-2 flex items-center gap-1.5 text-sm leading-tight sm:text-base font-bold tracking-wide">
+                  <Emblema tipo="liga" superliga={s.id} className="size-9 sm:size-11" />
+                  <span>{nomeCurto(s)}</span>
+                </h4>
                 <div className="grid grid-cols-2 gap-1.5">
                   {itens.map((i) => (
                     <Link
