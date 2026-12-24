@@ -21,7 +21,7 @@ function LinhasDoCampo() {
   )
 }
 
-function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia, aoTocar, arrastar, arrastando }) {
+function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia, aoTocar, arrastar, arrastando, grande }) {
   const jogador = titular.jogador
   const funcao = funcaoNoCampo(titular.posicao_slot, titular.y)
   const cor = corPosicao(funcao)
@@ -36,18 +36,25 @@ function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia
       style={{ left: `${titular.x}%`, top: `${titular.y}%` }}
     >
       <span
-        className={`flex size-9 items-center justify-center rounded-full border-2 text-sm font-bold tabular-nums shadow-md ${selecionado ? 'scale-110 ring-4 ring-white' : indisponivel ? 'ring-2 ring-red-500' : ''}`}
+        className={`flex size-9 items-center justify-center rounded-full border-2 text-sm font-bold tabular-nums shadow-md ${grande ? 'xl:size-12 xl:text-lg' : ''} ${selecionado ? 'scale-110 ring-4 ring-white' : indisponivel ? 'ring-2 ring-red-500' : ''}`}
         style={{ backgroundColor: cor.fundo, borderColor: cor.borda, color: cor.texto }}
       >
         {numero ?? '—'}
       </span>
+      {/* Função dele neste lugar, presa ao círculo */}
+      <span
+        className={`relative -mt-1.5 min-w-7 rounded px-1 text-[9px] leading-3 font-extrabold tracking-wide shadow ${grande ? 'xl:-mt-2 xl:min-w-9 xl:text-[11px] xl:leading-4' : ''}`}
+        style={{ backgroundColor: cor.texto, color: cor.fundo }}
+      >
+        {funcao}
+      </span>
       {arrastando && (
         <span className="absolute bottom-full mb-1 rounded-md bg-white px-2 py-1 text-xs font-bold whitespace-nowrap text-[#064e36] shadow-lg">{nomeDaPosicao(funcao)}</span>
       )}
-      <span className="mt-0.5 w-full truncate text-[11px] leading-tight font-semibold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.9)]">
+      <span className={`w-full truncate text-[11px] leading-tight font-semibold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.9)] ${grande ? 'xl:mt-0.5 xl:text-sm xl:leading-tight' : ''}`}>
         {nomeCurto(jogador?.nome)}
       </span>
-      <span className="flex items-center gap-1 text-[10px] leading-none font-bold text-emerald-300 [text-shadow:0_1px_2px_rgba(0,0,0,0.9)]">
+      <span className={`flex items-center gap-1 text-[10px] leading-none font-bold text-emerald-300 [text-shadow:0_1px_2px_rgba(0,0,0,0.9)] ${grande ? 'xl:text-xs xl:leading-none' : ''}`}>
         <BandeiraJogador id={titular.jogador_id} />
         {titular.perda > 0 ? (
           <span className="text-amber-300">
@@ -66,7 +73,8 @@ function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia
 // selecionado: slot marcado; energias: Map jogador_id -> { energia }, mostra ⚡ só em quem está cansado.
 // children: o que fica por cima do campo (MenuDoJogador).
 // aoSoltar(slot, x, y): liga o arrastar (menos no goleiro); perdaEm(titular, posicao): nota ao vivo enquanto arrasta.
-export default function Gramado({ noCampo, numeros, fora, energias, selecionado = null, aoTocar, aoSoltar, perdaEm, children }) {
+// grande: no computador ocupa o que couber da altura da tela, com marcadores maiores.
+export default function Gramado({ noCampo, numeros, fora, energias, selecionado = null, aoTocar, aoSoltar, perdaEm, grande = false, children }) {
   const campo = useRef(null)
   const toque = useRef(null) // { slot, x0, y0, dx, dy, moveu }
   const engolirClique = useRef(false) // o clique que o navegador dispara ao soltar não abre o menu
@@ -134,7 +142,7 @@ export default function Gramado({ noCampo, numeros, fora, energias, selecionado 
   return (
     <div
       ref={campo}
-      className="gramado relative mx-auto aspect-[100/118] w-full max-w-md overflow-hidden rounded-xl border border-emerald-900/60 sm:aspect-[100/130]"
+      className={`gramado relative mx-auto aspect-[100/118] w-full max-w-md overflow-hidden rounded-xl border border-emerald-900/60 ${grande ? 'sm:max-w-lg lg:aspect-[100/105] lg:max-w-[clamp(34rem,calc((100dvh-15rem)*0.95),48rem)]' : 'sm:aspect-[100/130]'}`}
       style={{ background: 'repeating-linear-gradient(to bottom, #0b3d26 0 12.5%, #0d4a2d 12.5% 25%)' }}
     >
       <LinhasDoCampo />
@@ -150,6 +158,7 @@ export default function Gramado({ noCampo, numeros, fora, energias, selecionado 
           selecionado={selecionado === t.slot}
           apagado={selecionado != null && selecionado !== t.slot}
           aoTocar={tocar}
+          grande={grande}
         />
       ))}
       {children}

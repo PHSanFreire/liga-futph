@@ -217,7 +217,8 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
   const jogadorEscolhido = escolha ? porId.get(escolha.id ?? time[escolha.lugar]) : null
 
   return (
-    <div>
+    <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-x-6">
+      <div className="min-w-0">
       <SectionTitle
         as="h3"
         className="mb-2"
@@ -250,7 +251,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
         </p>
       )}
 
-      <Gramado noCampo={noCampo} numeros={numeros} fora={fora} energias={energias} selecionado={escolha?.tipo === 'mover' ? escolha.lugar + 1 : null} aoTocar={tocarNoCampo} aoSoltar={soltar} perdaEm={(t, posicao) => perda(t.jogador, posicao)}>
+      <Gramado grande noCampo={noCampo} numeros={numeros} fora={fora} energias={energias} selecionado={escolha?.tipo === 'mover' ? escolha.lugar + 1 : null} aoTocar={tocarNoCampo} aoSoltar={soltar} perdaEm={(t, posicao) => perda(t.jogador, posicao)}>
         {menu != null && (
           <MenuDoJogador
             titular={noCampo.find((t) => t.slot === menu + 1)}
@@ -265,9 +266,12 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
           />
         )}
       </Gramado>
+      </div>
 
+      {/* No computador, coluna ao lado do campo. Em tela menor a caixa some (contents) para a barra de salvar continuar grudada embaixo */}
+      <div className="max-xl:contents xl:min-w-0 xl:pt-1">
       {mudou ? (
-        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mt-3 rounded-xl border border-emerald-400/50 bg-slate-950 p-2 lg:bottom-2">
+        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mt-3 rounded-xl border border-emerald-400/50 bg-slate-950 p-2 lg:bottom-2 xl:static xl:mt-0">
           <p className="mb-2 text-center text-xs text-slate-400">
             Você mudou o time (média {media.toFixed(1).replace('.', ',')}). Só vale depois de salvar.
           </p>
@@ -281,7 +285,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
           </div>
         </div>
       ) : (
-        <p className="mt-2 text-center text-xs text-slate-500">
+        <p className="mt-2 text-center text-xs text-slate-500 xl:text-left">
           {base.auto ? 'Automática: o sistema escolhe antes de cada jogo.' : 'Escalação sua.'} Média {media.toFixed(1).replace('.', ',')}. Toque no jogador para ver as opções ou arraste para mudar de lugar.
         </p>
       )}
@@ -314,20 +318,20 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
         type="button"
         onClick={() => setVerReservas((v) => !v)}
         aria-expanded={verReservas}
-        className="mt-2 flex min-h-11 w-full items-center justify-between rounded-lg border border-slate-800 bg-slate-900 px-3 text-sm font-bold text-slate-300"
+        className="mt-2 flex min-h-11 w-full items-center justify-between rounded-lg border border-slate-800 bg-slate-900 px-3 text-sm font-bold text-slate-300 xl:hidden"
       >
         Reservas ({reservas.length})
         <span aria-hidden="true" className="text-slate-500">{verReservas ? '▲' : '▼'}</span>
       </button>
-      {verReservas && (
-        <ul className="mt-2 grid grid-cols-2 gap-2">
-          {reservas.map((j) => (
-            <li key={j.id}>
-              <Reserva j={j} nota={j.nota} desconto={0} fora={fora?.get(j.id)} energia={energias?.get(j.id)?.energia} aoTocar={() => setFicha({ id: j.id, aba: 'geral' })} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <h4 className="mt-4 hidden text-sm font-bold text-slate-300 xl:block">Reservas ({reservas.length})</h4>
+      <ul className={`mt-2 grid-cols-2 gap-2 xl:grid ${verReservas ? 'grid' : 'hidden'}`}>
+        {reservas.map((j) => (
+          <li key={j.id}>
+            <Reserva j={j} nota={j.nota} desconto={0} fora={fora?.get(j.id)} energia={energias?.get(j.id)?.energia} aoTocar={() => setFicha({ id: j.id, aba: 'geral' })} />
+          </li>
+        ))}
+      </ul>
+      </div>
 
       {verFormacoes && (
         <EscolherFormacao

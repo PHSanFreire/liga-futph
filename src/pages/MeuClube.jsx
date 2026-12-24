@@ -20,9 +20,7 @@ import { buscarDisponibilidade } from '../lib/disponibilidade.js'
 import { AVISO_SALARIO, data, diasEntre, estaProtegido, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
-import Card from '../components/ui/Card.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
-import Stat from '../components/ui/Stat.jsx'
 import PosBadge from '../components/PosBadge.jsx'
 
 // Jogadores do meu clube que estão emprestados a outros
@@ -135,29 +133,30 @@ export default function MeuClube() {
 
   return (
     <section>
-      {/* O time aparece logo: ao lado do resumo no computador, embaixo dele no celular */}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] lg:grid-rows-[auto_1fr] lg:gap-x-6">
-      <div className="min-w-0">
-      <Card className="p-4">
-        <h2 className="text-2xl font-bold">
-          <BandeiraClube id={meuClube.id} className="mr-2" />
-          {meuClube.nome}
-        </h2>
-        {meuClube.nivel && <p className="text-xs text-slate-400">{textoDoClube(meuClube)}</p>}
-        <div className="mt-3 flex gap-6">
-          <Stat rotulo="Saldo" valor={moeda(meuClube.saldo)} destaque />
-          <Stat rotulo="Rating" valor={meuClube.rating} />
+      {/* O campo é o destaque da tela: o resumo do clube fica numa linha discreta, treinador e departamentos no fim */}
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold">
+            <BandeiraClube id={meuClube.id} className="mr-2" />
+            {meuClube.nome}
+          </h2>
+          {meuClube.nivel && <p className="text-xs text-slate-400">{textoDoClube(meuClube)}</p>}
         </div>
-      </Card>
+        <p className="flex flex-wrap gap-x-4 text-xs text-slate-400 tabular-nums">
+          <span>
+            Saldo <b className="font-semibold text-slate-200">{moeda(meuClube.saldo)}</b>
+          </span>
+          <span>
+            Rating <b className="font-semibold text-slate-200">{meuClube.rating}</b>
+          </span>
+        </p>
+      </header>
 
-      </div>
-
-      <div className="mt-4 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+      <div className="mt-3">
         <CampoEscalacao key={meuClube.id} clubeId={meuClube.id} fora={disponibilidade?.fora} energias={energias} podeEditar aoRenovar={setRenovando} />
       </div>
 
-      <div className="min-w-0 lg:col-start-1">
-      <Treinador key={`tec-${meuClube.id}`} clubeId={meuClube.id} podeGerir aoMudar={recarregar} />
+      <div className="mt-4">
       {disponibilidade ? (
         <Enfermaria jogadores={elenco} fora={disponibilidade.fora} />
       ) : (
@@ -170,7 +169,7 @@ export default function MeuClube() {
       {elenco.length === 0 ? (
         <Vazio>Seu clube não tem jogadores.</Vazio>
       ) : (
-        <ul className="space-y-2 2xl:grid 2xl:grid-cols-2 2xl:gap-3 2xl:space-y-0">
+        <ul className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 xl:grid-cols-3">
           {elenco.map((j) => {
             const emprestado = j.contrato_tipo === 'emprestimo'
             const temOpcao = emprestado && j.opcao_compra != null
@@ -235,14 +234,14 @@ export default function MeuClube() {
         clubeId={meuClube.id}
         podeGerir
         aoSubir={recarregar}
-        className="space-y-2 2xl:grid 2xl:grid-cols-2 2xl:gap-3 2xl:space-y-0"
+        className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 xl:grid-cols-3"
       />
 
       {cedidos.length > 0 && (
         <>
           <SectionTitle className="mt-6 mb-2">Emprestados a outros clubes ({cedidos.length})</SectionTitle>
           {/* Só informação: sem ações de venda, multa ou empréstimo */}
-          <ul className="space-y-2">
+          <ul className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 xl:grid-cols-3">
             {cedidos.map((j) => (
               <li key={j.id} className="rounded-xl border border-slate-800 bg-slate-900 p-3">
                 <p className="font-medium">
@@ -263,7 +262,7 @@ export default function MeuClube() {
         </>
       )}
 
-      </div>
+      <Treinador key={`tec-${meuClube.id}`} clubeId={meuClube.id} podeGerir aoMudar={recarregar} />
       </div>
 
       {jogadorRenovando && (
