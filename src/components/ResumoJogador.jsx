@@ -9,6 +9,7 @@ import Atributos from './Atributos.jsx'
 import { BandeiraClube } from './Bandeira.jsx'
 import Energia from './Energia.jsx'
 import { Carregando, Erro } from './Estado.jsx'
+import OndeRende from './OndeRende.jsx'
 import PosBadge from './PosBadge.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
@@ -32,36 +33,6 @@ function Numero({ rotulo, children }) {
       <span className="font-display block text-xl leading-tight font-bold tabular-nums">{children}</span>
       <span className="block text-[11px] text-slate-500">{rotulo}</span>
     </span>
-  )
-}
-
-// Nota do jogador em cada lugar do campo (carreira_jogador.rende, já em ordem). Destaca as posições em que ele é natural.
-function OndeRende({ jogador, carreira }) {
-  if (jogador.posicao === 'GK' || !carreira.rende) return null
-  const naturais = [jogador.posicao, ...(carreira.posicoes ?? [])]
-  return (
-    <section>
-      <SectionTitle className={TITULO}>Quanto rende em cada posição</SectionTitle>
-      <div className={caixa}>
-        <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
-          {carreira.rende
-            .filter((r) => r.posicao !== 'GK')
-            .map((r) => {
-              const natural = naturais.includes(r.posicao)
-              return (
-                <li key={r.posicao} className={`flex items-center justify-between gap-1.5 rounded-lg border px-2 py-1.5 ${natural ? 'border-emerald-500' : 'border-slate-800'}`}>
-                  <PosBadge pos={r.posicao} />
-                  <span className={`text-sm font-bold tabular-nums ${natural ? 'text-emerald-400' : 'text-slate-400'}`}>
-                    {r.nota}
-                    {natural && <span className="sr-only"> (posição natural)</span>}
-                  </span>
-                </li>
-              )
-            })}
-        </ul>
-        <p className="mt-2 text-xs text-slate-500">Em verde, as posições em que ele joga naturalmente.</p>
-      </div>
-    </section>
   )
 }
 
@@ -286,7 +257,13 @@ export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaIn
     </section>
   )
   const espera = carregando ? <Carregando /> : erro ? <Erro erro={erro} aoTentar={recarregar} /> : null
-  const rende = dados && <OndeRende jogador={jogador} carreira={dados.carreira} />
+  const rende = dados && (
+    <OndeRende
+      titulo={<SectionTitle className={TITULO}>Quanto rende em cada posição</SectionTitle>}
+      jogador={{ ...jogador, ...dados.ficha.jogador }}
+      className={caixa}
+    />
+  )
   const temporada = dados && <Temporada participacao={dados.participacao} carreira={dados.carreira} />
   const contrato = dados && (
     <>
@@ -316,8 +293,8 @@ export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaIn
       {aba === 'geral' && (
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="min-w-0 space-y-5">
-            {qualidades}
             {rende}
+            {qualidades}
             {contrato}
           </div>
           <div className="min-w-0 space-y-5">
@@ -329,9 +306,9 @@ export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaIn
       )}
       {aba === 'caracteristicas' && (
         <div className="space-y-5">
-          {qualidades}
           {espera}
           {rende}
+          {qualidades}
           {temporada}
         </div>
       )}

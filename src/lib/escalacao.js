@@ -3,7 +3,7 @@ import { exigir } from './dados.js'
 import { supabase } from './supabase.js'
 
 // Ordem dos lugares em jogadores.perdas (a mesma de pen_tabela.slot_i no banco)
-const LUGARES = ['GK', 'LB', 'CB', 'RB', 'CDM', 'CM', 'LM', 'RM', 'CAM', 'LW', 'RW', 'ST']
+export const LUGARES = ['GK', 'LB', 'CB', 'RB', 'CDM', 'CM', 'LM', 'RM', 'CAM', 'LW', 'RW', 'ST']
 
 // Média de pontos que cada posição perde em cada lugar: Map "LM|LW" (lugar|posição de origem) -> pontos.
 // Só vale para quem não tem a tabela própria (jogador.perdas). Se falhar, a tela só não mostra a perda.
@@ -14,7 +14,7 @@ export const buscarPerdas = () =>
   }).catch(() => new Map())
 
 // Pontos a menos do jogador naquele lugar, a mesma conta do simulador: a tabela dele (FC 27) ou, sem ela, a média da posição
-export const perdaNoLugar = (medias, jogador, lugar) => jogador?.perdas?.[LUGARES.indexOf(lugar)] ?? medias.get(`${lugar}|${jogador?.posicao}`) ?? 0
+export const perdaNoLugar = (medias, jogador, lugar) => jogador?.perdas?.[LUGARES.indexOf(lugar)] ?? medias?.get(`${lugar}|${jogador?.posicao}`) ?? 0
 
 // Escalação titular + elenco do clube. Só leitura das tabelas que o app já usa.
 // elenco: elenco_atual (inclui atributos para a ficha). Titular que não esteja no elenco

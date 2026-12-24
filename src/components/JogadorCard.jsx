@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Atributos from './Atributos.jsx'
 import { BandeiraJogador } from './Bandeira.jsx'
 import Energia from './Energia.jsx'
+import OndeRende from './OndeRende.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import PosBadge from './PosBadge.jsx'
 
@@ -31,6 +32,7 @@ export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, 
           </span>
           <span className="flex flex-wrap gap-x-3 text-xs text-slate-400">
             <PosBadge pos={jogador.posicao} />
+            {jogador.posicoes?.length > 0 && <span className="font-semibold">também {jogador.posicoes.join(', ')}</span>}
             {jogador.idade != null && <span>{jogador.idade} anos</span>}
             <Energia valor={energia} />
             {detalhes.map(([rotulo, valor]) => (
@@ -48,7 +50,8 @@ export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, 
       </button>
 
       {aberto && (
-        <div className="border-t border-slate-800 p-3">
+        <div className="space-y-4 border-t border-slate-800 p-3">
+          {jogador.perdas && <OndeRende jogador={jogador} />}
           <Atributos jogador={jogador} />
         </div>
       )}

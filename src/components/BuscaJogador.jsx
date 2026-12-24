@@ -13,6 +13,7 @@ import { Carregando, Erro, Vazio } from './Estado.jsx'
 import Filtro from './ui/Filtro.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
+import OndeRende from './OndeRende.jsx'
 import ParticipacaoJogador from './ParticipacaoJogador.jsx'
 import PosBadge from './PosBadge.jsx'
 
@@ -122,7 +123,8 @@ function Historico({ jogadorId, aoVoltar }) {
           <Linha rotulo="Gols">⚽ {gols}</Linha>
         </div>
 
-        <div className="mt-3 border-t border-slate-800 pt-3">
+        <div className="mt-3 space-y-4 border-t border-slate-800 pt-3">
+          <OndeRende jogador={jogador} />
           <Atributos jogador={jogador} />
         </div>
       </div>
