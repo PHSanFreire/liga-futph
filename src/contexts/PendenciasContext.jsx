@@ -28,13 +28,14 @@ export function PendenciasProvider({ children }) {
           .eq(coluna, clube.id)
           .eq('status', 'pendente')
           .gt('expira_em', agora)
-      const [t, e, c] = await Promise.all([
-        contar('transferencias', 'clube_origem_id').is('contra_valor', null), // já pedi mais: a vez é do comprador
+      const [t, e, c, p] = await Promise.all([
+        contar('transferencias', 'clube_origem_id').is('contra_valor', null).is('jogador_em', null), // já pedi mais ou já aceitei: a vez é de outro
         contar('emprestimos_propostas', 'clube_dono_id'),
         contar('transferencias', 'clube_destino_id').not('contra_valor', 'is', null),
+        contar('transferencias', 'clube_destino_id').not('pedido_jogador', 'is', null), // jogador pediu salário maior
       ])
-      if (t.error || e.error || c.error) throw t.error ?? e.error ?? c.error
-      setRecebidas((t.count ?? 0) + (e.count ?? 0) + (c.count ?? 0))
+      if (t.error || e.error || c.error || p.error) throw t.error ?? e.error ?? c.error ?? p.error
+      setRecebidas((t.count ?? 0) + (e.count ?? 0) + (c.count ?? 0) + (p.count ?? 0))
     } catch {
       // Falha na contagem só esconde o selo; mantém o último valor
     }

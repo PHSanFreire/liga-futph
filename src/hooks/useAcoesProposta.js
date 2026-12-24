@@ -14,12 +14,12 @@ export function useAcoesProposta(aoConcluir) {
       const pergunta = emprestimo
         ? `Emprestar ${nome} por ${formatarPrazo(item.dias)}, recebendo ${moeda(item.taxa)} de taxa?`
         : `Vender ${nome} por ${moeda(item.valor)}? O comprador paga ainda ${moeda(imposto(item.valor, taxaTransferenciaPct))} de imposto.`
-      if (!(await confirmar(pergunta))) return
+      if (!(await confirmar(emprestimo ? pergunta : `${pergunta} Depois o jogador ainda precisa aceitar.`))) return
     }
     executar(
       emprestimo ? 'responder_emprestimo' : 'responder_proposta',
       { p_id: item.id, p_aceitar: aceitar },
-      aceitar ? 'Proposta aceita!' : 'Proposta recusada.',
+      aceitar ? (emprestimo ? 'Proposta aceita!' : `Você aceitou! Agora falta ${nome} responder.`) : 'Proposta recusada.',
       aoConcluir,
     )
   }
@@ -36,7 +36,7 @@ export function useAcoesProposta(aoConcluir) {
   // Vendedor pede mais. A máquina responde na hora; o dono de clube, quando quiser
   function contrapropor(item, valor, comprador) {
     const respostas = {
-      aceita: () => `${comprador} aceitou! Venda fechada por ${moeda(valor)}.`,
+      aceita: () => `${comprador} aceitou pagar ${moeda(valor)}! Agora falta o jogador responder.`,
       melhorou: (r) => `${comprador} melhorou a oferta para ${moeda(r.valor)}.${r.ultima ? ' É a última.' : ''}`,
       manteve: () => `${comprador} não aceitou e manteve a oferta.`,
       desistiu: () => `${comprador} achou caro demais e desistiu.`,
@@ -55,10 +55,19 @@ export function useAcoesProposta(aoConcluir) {
     executar(
       'responder_contraproposta',
       { p_id: item.id, p_aceitar: aceitar },
-      aceitar ? `${nome} agora é seu!` : 'Pedido recusado. Sua oferta anterior continua valendo.',
+      aceitar ? `Clubes acertados! Agora falta ${nome} responder.` : 'Pedido recusado. Sua oferta anterior continua valendo.',
       aoConcluir,
     )
   }
 
-  return { ocupado, responder, cancelar, contrapropor, responderContra }
+  // Comprador responde ao salário que o jogador pediu
+  async function responderPedido(item, aceitar, nome) {
+    const pergunta = aceitar
+      ? `Pagar ${moeda(item.pedido_jogador)} por mês a ${nome}? A compra fecha na hora.`
+      : `Desistir de ${nome}? A negociação acaba.`
+    if (!(await confirmar(pergunta, { perigo: !aceitar }))) return
+    executar('responder_pedido_jogador', { p_id: item.id, p_aceitar: aceitar }, aceitar ? `${nome} agora é seu!` : 'Você desistiu da compra.', aoConcluir)
+  }
+
+  return { ocupado, responder, cancelar, contrapropor, responderContra, responderPedido }
 }

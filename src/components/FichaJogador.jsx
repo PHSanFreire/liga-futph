@@ -15,6 +15,7 @@ import NegociacaoLivre from './NegociacaoLivre.jsx'
 import SeletorTemporadas from './SeletorTemporadas.jsx'
 import PosBadge from './PosBadge.jsx'
 import ScoutJogador from './ScoutJogador.jsx'
+import VontadeJogador from './VontadeJogador.jsx'
 
 const botao = 'min-h-12 w-full rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40'
 
@@ -68,9 +69,10 @@ function ValorDeMercado({ jogador }) {
 }
 
 // Estado comum de salário e duração
-function useContrato(piso) {
+// sugerido: salário que o jogador aceita, quando conhecido
+function useContrato(piso, sugerido) {
   const { hoje } = useLiga()
-  const [salario, setSalario] = useState(String(piso))
+  const [salario, setSalario] = useState(String(Math.max(piso, Number(sugerido ?? 0))))
   const [temporadas, setTemporadas] = useState(TEMPORADAS_PADRAO)
   const valores = { p_salario: Number(salario), p_temporadas: Number(temporadas) }
   return { piso, salario, setSalario, temporadas, setTemporadas, valores, pronto: Boolean(hoje) }
@@ -103,10 +105,26 @@ function AvisoRival({ fator }) {
   )
 }
 
-function FormProposta({ jogador, fator, piso, meuClube, pct, acao, aoConcluir }) {
+// O que o jogador acha de vir, com o salário que ele aceita
+function Vontade({ vontade }) {
+  if (!vontade) return null
+  return (
+    <div className="rounded-lg bg-slate-900 px-3 pt-1 pb-3">
+      <VontadeJogador vontade={vontade}>
+        {vontade.decisao !== 'recusa' && (
+          <p>
+            Salário que ele aceita: <b className="text-slate-200">{moeda(vontade.salario_min)}/mês</b>
+          </p>
+        )}
+      </VontadeJogador>
+    </div>
+  )
+}
+
+function FormProposta({ jogador, fator, piso, vontade, meuClube, pct, acao, aoConcluir }) {
   // Sugestão inicial: 20% acima do valor de mercado (mais caro se for rival)
   const [valor, setValor] = useState(jogador.valor == null ? '' : String(Math.round(Number(jogador.valor) * 1.2 * fator)))
-  const contrato = useContrato(piso)
+  const contrato = useContrato(piso, vontade?.salario_min)
   const acima = (v) => Math.round((v * fator - 1) * 100)
 
   function enviar(e) {
@@ -123,6 +141,7 @@ function FormProposta({ jogador, fator, piso, meuClube, pct, acao, aoConcluir })
     <form onSubmit={enviar} className="space-y-3">
       <ValorDeMercado jogador={jogador} />
       <AvisoRival fator={fator} />
+      <Vontade vontade={vontade} />
       <Campo rotulo="Valor da proposta" dica={moeda(valor)} value={valor} onChange={(e) => setValor(e.target.value)} min={0} step="any" />
       <p className="text-xs text-slate-400">Clubes máquina costumam exigir de {acima(1.05)}% a {acima(1.25)}% acima do valor de mercado</p>
       <CamposContrato contrato={contrato} />
@@ -134,8 +153,8 @@ function FormProposta({ jogador, fator, piso, meuClube, pct, acao, aoConcluir })
   )
 }
 
-function FormMulta({ jogador, piso, meuClube, pct, acao, aoConcluir }) {
-  const contrato = useContrato(piso)
+function FormMulta({ jogador, piso, vontade, meuClube, pct, acao, aoConcluir }) {
+  const contrato = useContrato(piso, vontade?.salario_min)
   const { hoje } = useLiga()
   const protegido = estaProtegido(jogador.protegido_ate, hoje)
   const multa = jogador.multa_rescisoria
@@ -157,8 +176,9 @@ function FormMulta({ jogador, piso, meuClube, pct, acao, aoConcluir }) {
   return (
     <form onSubmit={enviar} className="space-y-3">
       <Custo rotulo="Multa" valor={multa} pct={pct} saldo={meuClube.saldo} />
+      <Vontade vontade={vontade} />
       <CamposContrato contrato={contrato} />
-      <button type="submit" disabled={acao.ocupado || !contrato.pronto || protegido || !cobre(multa, pct, meuClube.saldo)} className={botao}>
+      <button type="submit" disabled={acao.ocupado || !contrato.pronto || protegido || vontade?.decisao === 'recusa' || !cobre(multa, pct, meuClube.saldo)} className={botao}>
         {acao.ocupado ? 'Aguarde…' : !protegido ? 'Pagar multa' : hoje ? textoProtecao(jogador.protegido_ate, hoje) : 'Aguardando a data da liga'}
       </button>
     </form>
@@ -250,19 +270,20 @@ function AcoesComClube({ jogador, meuClube, parametros, emprestados, aoConcluir 
   const [opcao, setOpcao] = useState('proposta')
   const acao = useAcao()
   const buscarPiso = useCallback(async () => {
-    const [piso, rival] = await Promise.all([
+    const [piso, rival, vontade] = await Promise.all([
       supabase.rpc('piso_salarial', { p_jogador: jogador.id }),
       supabase.rpc('fator_rival', { p_a: jogador.clube_id, p_b: meuClube.id }),
+      supabase.rpc('vontade_jogador', { p_jogador: jogador.id, p_clube: meuClube.id }), // se falhar, só não mostra
     ])
     if (piso.error) return piso
-    return { data: { piso: Number(piso.data), fator: Number(rival.data ?? 1) } }
+    return { data: { piso: Number(piso.data), fator: Number(rival.data ?? 1), vontade: vontade.data } }
   }, [jogador.id, jogador.clube_id, meuClube.id])
   const { dados, erro, carregando, recarregar } = useConsulta(buscarPiso)
 
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const comum = { jogador, meuClube, acao, aoConcluir, piso: dados.piso, fator: dados.fator, pct: parametros.taxa_transferencia_pct }
+  const comum = { jogador, meuClube, acao, aoConcluir, piso: dados.piso, fator: dados.fator, vontade: dados.vontade, pct: parametros.taxa_transferencia_pct }
 
   return (
     <div>

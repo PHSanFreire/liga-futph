@@ -37,9 +37,10 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
 
   const clubeId = meuClube.id
   const buscar = useCallback(async () => {
-    const [transferencias, emprestimos] = await Promise.all([
+    const [transferencias, emprestimos, vontades] = await Promise.all([
       buscarNegocios('transferencias', 'clube_origem_id', clubeId),
       buscarNegocios('emprestimos_propostas', 'clube_dono_id', clubeId),
+      supabase.rpc('vontade_propostas'), // se falhar, só não mostra o que o jogador acha
     ])
     const itens = [
       ...transferencias.map((t) => ({ ...t, tipo: 'transferencia', vendedorId: t.clube_origem_id })),
@@ -48,7 +49,8 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
 
     const ids = [...new Set(itens.map((i) => i.jogador_id))]
     const jogadores = ids.length ? exigir(await supabase.from('jogadores').select('id, nome, posicao, nota, valor').in('id', ids)) : []
-    return { data: { itens, jogadores: new Map(jogadores.map((j) => [j.id, j])) } }
+    const vontadePorId = new Map((vontades.data ?? []).map((v) => [v.id, v]))
+    return { data: { itens, vontadePorId, jogadores: new Map(jogadores.map((j) => [j.id, j])) } }
   }, [clubeId])
 
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
@@ -64,12 +66,15 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const { itens, jogadores } = dados
+  const { itens, jogadores, vontadePorId } = dados
   const ehEnviada = (i) => i.clube_destino_id === clubeId
   const pendentes = itens.filter((i) => i.status === 'pendente')
   const recebidas = pendentes.filter((i) => !ehEnviada(i))
   const enviadas = pendentes.filter(ehEnviada)
-  const historico = itens.filter((i) => i.status !== 'pendente')
+  const encerradas = itens.filter((i) => i.status !== 'pendente')
+  // O que os jogadores responderam nas últimas 24 horas fica à vista, fora do histórico recolhido
+  const respostas = encerradas.filter((i) => i.jogador_em && agora - new Date(i.resolvido_em).getTime() < 24 * 60 * 60 * 1000)
+  const historico = encerradas.filter((i) => !respostas.includes(i))
 
   function cartao(item) {
     const enviada = ehEnviada(item)
@@ -83,6 +88,8 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
         // Oferta nova: o cartão recomeça com o formulário fechado
         key={`${item.tipo}-${item.id}-${item.contra_n ?? 0}`}
         item={item}
+        vontade={item.tipo === 'transferencia' ? vontadePorId.get(item.id) : null}
+        aoResponderPedido={(aceitar) => acoes.responderPedido(item, aceitar, nome)}
         jogador={jogador}
         nome={nome}
         outraParte={outraParte}
@@ -101,6 +108,13 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
 
   return (
     <>
+      {respostas.length > 0 && (
+        <>
+          <SectionTitle className="mb-2">Os jogadores responderam ({respostas.length})</SectionTitle>
+          <ul className={`mb-6 ${grade}`}>{respostas.map(cartao)}</ul>
+        </>
+      )}
+
       <SectionTitle className="mb-2">Recebidas ({recebidas.length})</SectionTitle>
       {recebidas.length === 0 ? <Vazio>Nenhuma proposta pelos seus jogadores agora.</Vazio> : <ul className={grade}>{recebidas.map(cartao)}</ul>}
 

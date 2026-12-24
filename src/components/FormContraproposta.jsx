@@ -68,7 +68,7 @@ export default function FormContraproposta({ valor, mercado, maquina, tentativa,
       </label>
       <p className="text-xs text-slate-500">
         {maquina
-          ? `Tentativa ${tentativa} de 2. O clube responde na hora. Se aceitar, a venda fecha por esse valor; senão, pode melhorar a oferta ou manter. Pedir demais pode fazer ele desistir.`
+          ? `Tentativa ${tentativa} de 2. O clube responde na hora. Se aceitar, só falta o jogador querer ir; senão, pode melhorar a oferta ou manter. Pedir demais pode fazer ele desistir.`
           : `Tentativa ${tentativa} de 2. O dono do clube comprador vai receber o pedido e responder. A oferta atual continua valendo.`}
       </p>
       <div className="grid grid-cols-2 gap-2">

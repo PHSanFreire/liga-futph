@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import FormContraproposta from './FormContraproposta.jsx'
 import PosBadge from './PosBadge.jsx'
+import VontadeJogador from './VontadeJogador.jsx'
 import { useLiga } from '../contexts/liga.js'
-import { dataLocal, formatarPrazo, moeda, tempoRestante, textoAgenteLivre, textoFimContrato } from '../lib/formato.js'
+import { data, dataLocal, formatarPrazo, moeda, tempoRestante, textoAgenteLivre, textoFimContrato } from '../lib/formato.js'
 
 const rotulosStatus = {
   pendente: 'Pendente',
@@ -16,23 +17,25 @@ const rotulosStatus = {
 
 // Cartão de uma proposta de transferência ou empréstimo, com os botões de responder, contrapropor e cancelar.
 // Usado em Mercado > Minhas propostas. outroMaquina: a outra parte é clube da máquina.
-export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, enviada, agora, ocupado, aoResponder, aoCancelar, aoContrapropor, aoResponderContra }) {
+export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, enviada, agora, ocupado, aoResponder, aoCancelar, aoContrapropor, aoResponderContra, aoResponderPedido, vontade }) {
   const [negociando, setNegociando] = useState(false)
   const { hoje } = useLiga()
   const pendente = item.status === 'pendente'
   const livre = item.tipo !== 'emprestimo' && item.clube_origem_id == null
   // Em disputa: agente livre ou proposta com data de decisão escondida (sem prazo em tempo real)
   const disputa = livre || (pendente && Boolean(item.em_disputa ?? item.decide_em))
-  const vencida = !disputa && pendente && new Date(item.expira_em).getTime() < agora
+  // Clubes acertados: agora quem responde é o jogador
+  const acertados = pendente && Boolean(item.jogador_em)
+  const vencida = !acertados && !disputa && pendente && new Date(item.expira_em).getTime() < agora
   const emprestimo = item.tipo === 'emprestimo'
   // Enviada: o outro é o vendedor; recebida: o outro é o comprador
   const mercado = Number(jogador?.valor ?? 0)
   const diferenca = !emprestimo && mercado > 0 && !livre ? Math.round((Number(item.valor) / mercado - 1) * 100) : null
-  const podeContrapropor = pendente && !vencida && !enviada && !emprestimo && (item.contra_n ?? 0) < 2 && item.contra_valor == null
+  const podeContrapropor = pendente && !vencida && !enviada && !emprestimo && !acertados && (item.contra_n ?? 0) < 2 && item.contra_valor == null
   const outroClubeId = enviada ? (item.vendedorId ?? item.clube_origem_id ?? item.clube_dono_id) : item.clube_destino_id
 
   return (
-    <li className={`rounded-xl border border-slate-800 p-3 ${pendente ? 'bg-slate-900' : 'opacity-60'}`}>
+    <li className={`rounded-xl border border-slate-800 p-3 ${pendente || item.motivo ? 'bg-slate-900' : 'opacity-60'}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate font-medium">
@@ -73,7 +76,9 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
           : `Salário ${moeda(item.salario_mensal)}/mês${item.fim_contrato ? ` · ${textoFimContrato(item.fim_contrato)}` : ''}`}
       </p>
       <p className="mt-1 text-xs text-slate-500">
-        {disputa ? (
+        {acertados ? (
+          'Clubes acertados'
+        ) : disputa ? (
           textoAgenteLivre(item.status, item.data_liga, hoje)
         ) : (
           <>
@@ -83,16 +88,45 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
         )}
       </p>
 
-      {item.status === 'recusada' && <p className="mt-1 text-xs text-slate-400">A outra parte disse não.</p>}
-      {item.status === 'cancelada' && (
+      {!pendente && item.motivo && <p className="mt-1 text-sm text-slate-300">{item.motivo}</p>}
+      {item.status === 'recusada' && !item.motivo && <p className="mt-1 text-xs text-slate-400">A outra parte disse não.</p>}
+      {item.status === 'cancelada' && !item.motivo && (
         <p className="mt-1 text-xs text-slate-400">A proposta foi encerrada: desistência, contrato vencido, jogador assinou com outro ou prazo.</p>
       )}
 
-      {pendente && !vencida && enviada && outroMaquina && (
+      {pendente && !vencida && !enviada && !acertados && <VontadeJogador vontade={vontade} />}
+
+      {acertados && item.pedido_jogador == null && (
+        <p role="status" className="mt-3 rounded-lg border border-sky-900 bg-sky-950 p-3 text-sm text-sky-300">
+          <b>{enviada ? `O ${outraParte} aceitou!` : 'Você aceitou a proposta!'}</b> Agora falta {nome} dizer se quer ir. A resposta sai em {data(item.jogador_em)}, no calendário da liga.
+        </p>
+      )}
+      {acertados && item.pedido_jogador != null && !enviada && (
+        <p role="status" className="mt-3 rounded-lg border border-amber-800 bg-amber-950/50 p-3 text-sm text-amber-300">
+          {nome} quer ir, mas pediu {moeda(item.pedido_jogador)} por mês. Esperando o dono do {outraParte} responder.
+        </p>
+      )}
+      {acertados && item.pedido_jogador != null && enviada && (
+        <div className="mt-3 rounded-lg border border-amber-800 bg-amber-950/50 p-3">
+          <p className="text-sm text-amber-300">
+            {nome} pede <b>{moeda(item.pedido_jogador)}</b> por mês para ir. Você ofereceu {moeda(item.salario_mensal)}. Responda em até {tempoRestante(item.expira_em, agora)}.
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" disabled={ocupado} onClick={() => aoResponderPedido(false)} className="min-h-11 rounded-lg border border-slate-700 text-sm font-medium disabled:opacity-50">
+              Desistir
+            </button>
+            <button type="button" disabled={ocupado} onClick={() => aoResponderPedido(true)} className="min-h-11 rounded-lg bg-emerald-500 text-sm font-semibold text-slate-950 disabled:opacity-50">
+              Pagar o salário
+            </button>
+          </div>
+        </div>
+      )}
+
+      {pendente && !vencida && !acertados && enviada && outroMaquina && (
         <p className="mt-2 text-xs text-amber-300">Clube controlado pela máquina: responde em até 10 minutos</p>
       )}
 
-      {pendente && !vencida && item.contra_n > 0 && !enviada && (
+      {pendente && !vencida && !acertados && item.contra_n > 0 && !enviada && (
         <p className="mt-2 text-xs text-amber-300">
           {item.contra_valor != null
             ? `Você pediu ${moeda(item.contra_valor)}. Esperando a resposta do dono do ${outraParte}.`
@@ -130,7 +164,7 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
         />
       )}
 
-      {pendente && !vencida && !enviada && !(negociando && podeContrapropor) && (
+      {pendente && !vencida && !acertados && !enviada && !(negociando && podeContrapropor) && (
         <div className={`mt-3 grid gap-2 ${podeContrapropor ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <button type="button" disabled={ocupado} onClick={() => aoResponder(false)} className="min-h-11 rounded-lg border border-red-900 text-sm font-medium text-red-300 disabled:opacity-50">
             Recusar
@@ -146,7 +180,7 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
         </div>
       )}
 
-      {pendente && enviada && (
+      {pendente && enviada && !acertados && (
         <button type="button" disabled={ocupado} onClick={aoCancelar} className="mt-3 w-full rounded-lg border border-slate-700 py-2 text-sm font-medium disabled:opacity-50">
           Cancelar
         </button>
