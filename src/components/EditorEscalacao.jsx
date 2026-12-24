@@ -2,6 +2,7 @@ import { ArrowLeftRight, ChevronDown, FileText, Gauge, History, Move, RotateCcw,
 import { useCallback, useMemo, useState } from 'react'
 import { useToast } from '../contexts/toast.js'
 import { useAcao } from '../hooks/useAcao.js'
+import { erroDoDesenho, nomeDoDesenho, posicaoNoLugar, posicionarLivre } from '../lib/campoLivre.js'
 import { distribuir, modeloDe, perdaNoLugar } from '../lib/escalacao.js'
 import { posicionarTitulares } from '../lib/formacoes.js'
 import { nomeCurto } from '../lib/nomes.js'
@@ -80,7 +81,7 @@ function Reserva({ j, nota, desconto, fora, energia, aoTocar }) {
 
 // Campo do dono: a formação muda no botão de cima (EscolherFormacao); tocar num jogador abre as opções em volta dele.
 // Nada vale até "Salvar" (salvar_escalacao); "Desfazer" volta ao que está gravado.
-// base: { modelos, perdas, plano, auto, poupar, temAnterior }; aoGravar: recarrega depois de salvar.
+// base: { modelos, perdas, plano, auto, poupar, temAnterior, campo }; aoGravar: recarrega depois de salvar.
 export default function EditorEscalacao({ clubeId, base, elenco, titulares, numeros, fora, energias, aoGravar, aoRenovar }) {
   const { modelos, perdas } = base
   const avisar = useToast()
@@ -100,15 +101,19 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
     // Com escalação própria, mostra a escolha do dono; quem saiu do clube desde então é trocado pelo melhor que sobrou
     const noElenco = new Set(elenco.map((j) => j.id))
     const partida = base.plano.length === 11 ? base.plano : titulares
-    const modelo = modeloDe(modelos, partida.map((t) => t.posicao_slot))
+    const campo = base.plano.length === 11 ? base.campo : null
+    const modelo = campo ? null : modeloDe(modelos, partida.map((t) => t.posicao_slot))
+    const slots = campo ? partida.map((t) => t.posicao_slot) : modelo.slots
     const livres = [...partida]
-    const time = modelo.slots.map((lugar) => {
+    const time = slots.map((lugar) => {
       const i = livres.findIndex((t) => t.posicao_slot === lugar && noElenco.has(t.jogador_id))
       return i < 0 ? null : livres.splice(i, 1)[0].jogador_id
     })
-    return { modeloId: modelo.id, poupar: base.poupar, time: time.includes(null) ? distribuir(elenco, modelo.slots, valorEm) : time }
+    return { modeloId: modelo?.id ?? null, slots, campo, poupar: base.poupar, time: time.includes(null) ? distribuir(elenco, slots, valorEm) : time }
   })
-  const [modeloId, setModeloId] = useState(gravado.modeloId)
+  const [modeloId, setModeloId] = useState(gravado.modeloId) // nulo no campo livre
+  const [slots, setSlots] = useState(gravado.slots) // posição de cada lugar
+  const [campo, setCampo] = useState(gravado.campo) // [[x, y]] do campo livre, ou nulo
   const [time, setTime] = useState(gravado.time)
   const [poupar, setPoupar] = useState(gravado.poupar)
   const [menu, setMenu] = useState(null) // índice do lugar com as opções abertas
@@ -122,16 +127,16 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
   const fecharTroca = useCallback(() => setTrocando(null), [])
   const fecharMenu = useCallback(() => setMenu(null), [])
 
-  const modelo = modelos.find((m) => m.id === modeloId)
-  const mudou = modeloId !== gravado.modeloId || poupar !== gravado.poupar || time.some((id, i) => id !== gravado.time[i])
+  const formacao = campo ? nomeDoDesenho(slots, campo) : modelos.find((m) => m.id === modeloId).formacao
+  const mudou = modeloId !== gravado.modeloId || JSON.stringify([slots, campo]) !== JSON.stringify([gravado.slots, gravado.campo]) || poupar !== gravado.poupar || time.some((id, i) => id !== gravado.time[i])
   const escalados = time.map((id, i) => {
     const jogador = porId.get(id)
-    return { slot: i + 1, jogador_id: id, posicao_slot: modelo.slots[i], jogador, perda: perda(jogador, modelo.slots[i]) }
+    return { slot: i + 1, jogador_id: id, posicao_slot: slots[i], jogador, perda: perda(jogador, slots[i]) }
   })
-  const noCampo = posicionarTitulares(modelo.formacao, escalados)
+  const noCampo = campo ? posicionarLivre(campo, escalados) : posicionarTitulares(formacao, escalados)
   const media = escalados.reduce((s, t) => s + t.jogador.nota - t.perda, 0) / 11
   const reservas = elenco.filter((j) => !time.includes(j.id)).sort((a, b) => b.nota - a.nota)
-  const lugarTrocando = trocando != null ? modelo.slots[trocando] : null
+  const lugarTrocando = trocando != null ? slots[trocando] : null
 
   // Titular da escalação do dono que não pode jogar agora: quem entra no lugar dele
   const cobertos = mudou || base.auto ? [] : base.plano.filter((p) => !titulares.some((t) => t.slot === p.slot && t.jogador_id === p.jogador_id))
@@ -157,23 +162,51 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
     aplicar(novo)
   }
 
+  // Soltou o jogador: em cima de outro, os dois trocam; em outro lugar, assume a função dali
+  function soltar(slot, x, y) {
+    const i = slot - 1
+    setEscolha(null)
+    const emCima = noCampo.find((t) => t.slot !== slot && t.posicao_slot !== 'GK' && Math.abs(t.x - x) < 8 && Math.abs(t.y - y) < 7)
+    if (emCima) {
+      const novo = [...time]
+      ;[novo[i], novo[emCima.slot - 1]] = [novo[emCima.slot - 1], novo[i]]
+      return aplicar(novo)
+    }
+    const antes = noCampo.find((t) => t.slot === slot)
+    // Ajuste pequeno só muda o desenho, não a função
+    const posicao = Math.hypot(antes.x - x, antes.y - y) < 6 ? slots[i] : posicaoNoLugar(x, y)
+    const novos = slots.map((p, k) => (k === i ? posicao : p))
+    const erro = erroDoDesenho(novos)
+    if (erro) return avisar(erro, 'erro')
+    const porSlot = [...noCampo].sort((a, b) => a.slot - b.slot)
+    setSlots(novos)
+    setCampo(porSlot.map((t) => (t.slot === slot ? [x, y] : [t.x, t.y]).map((v) => Math.round(v * 10) / 10)))
+    setModeloId(null)
+  }
+
   function mudarFormacao(id) {
     const novo = modelos.find((m) => m.id === id)
     // Os mesmos 11, redistribuídos onde rendem mais. O goleiro é sempre o primeiro lugar
     setTime([time[0], ...distribuir(time.slice(1).map((j) => porId.get(j)), novo.slots.slice(1), notaEm)])
     setModeloId(id)
+    setSlots(novo.slots)
+    setCampo(null)
     setEscolha(null)
   }
 
   function desfazer() {
     setModeloId(gravado.modeloId)
+    setSlots(gravado.slots)
+    setCampo(gravado.campo)
     setTime(gravado.time)
     setPoupar(gravado.poupar)
     setEscolha(null)
   }
 
   const salvar = () =>
-    executar('salvar_escalacao', { p_clube: clubeId, p_modelo: modeloId, p_jogadores: time, p_poupar: poupar }, 'Escalação salva!', aoGravar)
+    campo
+      ? executar('salvar_escalacao_livre', { p_clube: clubeId, p_jogadores: time, p_posicoes: slots, p_campo: campo, p_poupar: poupar }, 'Escalação salva!', aoGravar)
+      : executar('salvar_escalacao', { p_clube: clubeId, p_modelo: modeloId, p_jogadores: time, p_poupar: poupar }, 'Escalação salva!', aoGravar)
 
   const verFicha = (aba) => () => {
     setFicha({ id: time[menu], aba })
@@ -193,10 +226,11 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
             type="button"
             onClick={() => setVerFormacoes(true)}
             aria-haspopup="dialog"
-            aria-label={`Formação ${modelo.formacao}. Mudar`}
+            aria-label={`Formação ${formacao}${campo ? ' livre' : ''}. Mudar`}
             className="flex min-h-11 items-center gap-1 rounded-lg border border-emerald-400/50 bg-slate-900 px-3 font-sans text-sm font-bold tracking-normal text-emerald-400"
           >
-            {modelo.formacao}
+            {formacao}
+            {campo && <span className="text-xs font-medium">livre</span>}
             <ChevronDown aria-hidden="true" className="size-4" />
           </button>
         }
@@ -216,7 +250,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
         </p>
       )}
 
-      <Gramado noCampo={noCampo} numeros={numeros} fora={fora} energias={energias} selecionado={escolha?.tipo === 'mover' ? escolha.lugar + 1 : null} aoTocar={tocarNoCampo}>
+      <Gramado noCampo={noCampo} numeros={numeros} fora={fora} energias={energias} selecionado={escolha?.tipo === 'mover' ? escolha.lugar + 1 : null} aoTocar={tocarNoCampo} aoSoltar={soltar} perdaEm={(t, posicao) => perda(t.jogador, posicao)}>
         {menu != null && (
           <MenuDoJogador
             titular={noCampo.find((t) => t.slot === menu + 1)}
@@ -248,7 +282,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
         </div>
       ) : (
         <p className="mt-2 text-center text-xs text-slate-500">
-          {base.auto ? 'Automática: o sistema escolhe antes de cada jogo.' : 'Escalação sua.'} Média {media.toFixed(1).replace('.', ',')}. Toque em um jogador para ver as opções.
+          {base.auto ? 'Automática: o sistema escolhe antes de cada jogo.' : 'Escalação sua.'} Média {media.toFixed(1).replace('.', ',')}. Toque no jogador para ver as opções ou arraste para mudar de lugar.
         </p>
       )}
 
@@ -258,7 +292,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
         auto={base.auto && !mudou}
         ocupado={ocupado}
         aoMelhores={() => {
-          setTime(distribuir(elenco, modelo.slots, valorEm))
+          setTime(distribuir(elenco, slots, valorEm))
           setEscolha(null)
         }}
         aoAutomatica={() => (base.auto ? desfazer() : executar('escalacao_automatica', { p_clube: clubeId }, 'Escalação automática ligada.', aoGravar))}
@@ -338,7 +372,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
             key={jogadorDaFicha.id}
             jogador={jogadorDaFicha}
             abaInicial={ficha.aba}
-            posicaoNoTime={lugarDaFicha >= 0 ? modelo.slots[lugarDaFicha] : undefined}
+            posicaoNoTime={lugarDaFicha >= 0 ? slots[lugarDaFicha] : undefined}
             perda={lugarDaFicha >= 0 ? escalados[lugarDaFicha].perda : 0}
             aoRenovar={
               aoRenovar &&

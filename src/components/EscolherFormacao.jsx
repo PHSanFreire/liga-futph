@@ -1,11 +1,12 @@
 import { Check } from 'lucide-react'
-import { desenhoDaFormacao } from '../lib/formacoes.js'
+import { posicionarTitulares } from '../lib/formacoes.js'
 import { corPosicao } from '../lib/posicao.js'
 import FolhaInferior from './FolhaInferior.jsx'
 
 // Campo em miniatura: um ponto por jogador, na cor do setor
 function MiniCampo({ modelo }) {
   const linha = { stroke: 'rgba(255,255,255,0.3)', strokeWidth: 1, fill: 'none' }
+  const pontos = posicionarTitulares(modelo.formacao, modelo.slots.map((posicao_slot, i) => ({ slot: i + 1, posicao_slot })))
   return (
     <svg viewBox="0 0 100 110" className="w-full rounded-md bg-[#0d3b26]" aria-hidden="true">
       <rect x="4" y="4" width="92" height="102" {...linha} />
@@ -13,7 +14,7 @@ function MiniCampo({ modelo }) {
       <circle cx="50" cy="55" r="11" {...linha} />
       <rect x="30" y="4" width="40" height="13" {...linha} />
       <rect x="30" y="93" width="40" height="13" {...linha} />
-      {desenhoDaFormacao(modelo).map((p) => (
+      {pontos.map((p) => (
         <circle key={p.slot} cx={p.x} cy={p.y * 1.1} r="5.5" fill={corPosicao(p.posicao_slot).borda} />
       ))}
     </svg>

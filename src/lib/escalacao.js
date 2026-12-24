@@ -22,7 +22,7 @@ export const perdaNoLugar = (medias, jogador, lugar) => jogador?.perdas?.[LUGARE
 // paraEditar: traz também o que o editor do dono precisa, em "edicao".
 export async function buscarEscalacaoDoClube(clubeId, paraEditar = false) {
   const [escalacao, titulares, elenco, perdas, edicao] = await Promise.all([
-    supabase.from('escalacoes').select('formacao').eq('clube_id', clubeId).maybeSingle().then(exigir),
+    supabase.from('escalacoes').select('formacao, auto, campo').eq('clube_id', clubeId).maybeSingle().then(exigir),
     supabase.from('escalacao_jogadores').select('slot, jogador_id, posicao_slot').eq('clube_id', clubeId).order('slot').then(exigir),
     supabase.from('elenco_atual').select('*').eq('clube_id', clubeId).order('nota', { ascending: false }).order('nome').then(exigir),
     buscarPerdas(),
@@ -38,6 +38,8 @@ export async function buscarEscalacaoDoClube(clubeId, paraEditar = false) {
 
   return {
     formacao: escalacao?.formacao ?? null,
+    // campo: [[x, y] por slot] quando o dono arrastou jogadores; nulo = desenho da formação
+    campo: escalacao && !escalacao.auto ? escalacao.campo : null,
     edicao,
     // perda: pontos a menos por jogar naquele lugar
     titulares: titulares.map((t) => {
@@ -55,9 +57,9 @@ async function buscarParaEditar(clubeId) {
     comCache('formacoes_modelo', async () => exigir(await supabase.from('formacoes_modelo').select('id, formacao, rotulo, slots').order('id'))),
     buscarPerdas(),
     supabase.from('escalacao_manual').select('slot, jogador_id, posicao_slot').eq('clube_id', clubeId).order('slot').then(exigir),
-    supabase.from('escalacoes').select('auto, poupar, anterior').eq('clube_id', clubeId).maybeSingle().then(exigir),
+    supabase.from('escalacoes').select('auto, poupar, anterior, campo').eq('clube_id', clubeId).maybeSingle().then(exigir),
   ])
-  return { modelos, perdas, plano, auto: escalacao?.auto ?? true, poupar: escalacao?.poupar ?? false, temAnterior: Boolean(escalacao?.anterior) }
+  return { modelos, perdas, plano, auto: escalacao?.auto ?? true, campo: escalacao?.campo ?? null, poupar: escalacao?.poupar ?? false, temAnterior: Boolean(escalacao?.anterior) }
 }
 
 // Distribui jogadores nos lugares da formação com a maior soma possível (método húngaro, o mesmo do banco).

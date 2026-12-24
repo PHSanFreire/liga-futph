@@ -78,8 +78,27 @@ export function linhasDaFormacao(formacao, qtdCampo) {
   return null
 }
 
+// Três no meio da linha: o que joga mais recuado ou mais adiantado que os outros dois fica no centro
+function centralizarDiferente(trio) {
+  const [a, b, c] = [...trio].sort((p, q) => profundidade(p.posicao_slot) - profundidade(q.posicao_slot) || p.slot - q.slot)
+  const [pa, pb, pc] = [a, b, c].map((t) => profundidade(t.posicao_slot))
+  if (pa < pb && pb === pc) return [b, a, c]
+  if (pa === pb && pb < pc) return [a, c, b]
+  return [a, b, c]
+}
+
+// Esquerda, centro e direita da linha
+function ordenarLinha(linha) {
+  const doLado = (l) => linha.filter((t) => lado(t.posicao_slot) === l).sort((a, b) => a.slot - b.slot)
+  const centro = doLado(1)
+  return [...doLado(0), ...(centro.length === 3 ? centralizarDiferente(centro) : centro), ...doLado(2)]
+}
+
+// % do campo por ponto de profundidade; com quatro linhas ou mais sobra menos espaço entre elas
+const recuoPara = (linhas) => (linhas > 3 ? 3 : 7)
+
 // titulares: [{ slot, posicao_slot, ... }] com 11 jogadores. Devolve a mesma lista com { x, y } em %.
-// O goleiro fica embaixo; as demais linhas sobem até o ataque.
+// O goleiro fica embaixo; as demais linhas sobem até o ataque. Dentro da linha, volante recua e meia ofensivo adianta.
 export function posicionarTitulares(formacao, titulares) {
   const goleiro = titulares.find((t) => chave(t.posicao_slot) === 'GK') ?? null
   const campo = titulares
@@ -98,35 +117,11 @@ export function posicionarTitulares(formacao, titulares) {
   let inicio = 0
   usar.forEach((qtd, i) => {
     const y = usar.length > 1 ? 70 - i * passo : 50
-    const linha = campo
-      .slice(inicio, inicio + qtd)
-      .sort((a, b) => lado(a.posicao_slot) - lado(b.posicao_slot) || a.slot - b.slot)
+    const linha = ordenarLinha(campo.slice(inicio, inicio + qtd))
+    const media = linha.reduce((soma, t) => soma + profundidade(t.posicao_slot), 0) / qtd
     const xs = X_POR_QTD[qtd] ?? linha.map((_, k) => ((k + 1) * 100) / (qtd + 1))
-    linha.forEach((t, k) => resultado.push({ ...t, x: xs[k], y }))
+    linha.forEach((t, k) => resultado.push({ ...t, x: xs[k], y: y - (profundidade(t.posicao_slot) - media) * recuoPara(usar.length) }))
     inicio += qtd
   })
   return resultado
-}
-
-// Três no meio da linha: o que joga mais recuado ou mais adiantado que os outros dois fica no centro
-function centralizarDiferente(trio) {
-  const [a, b, c] = [...trio].sort((p, q) => profundidade(p.posicao_slot) - profundidade(q.posicao_slot))
-  const [pa, pb, pc] = [a, b, c].map((t) => profundidade(t.posicao_slot))
-  if (pa < pb && pb === pc) return [b, a, c]
-  if (pa === pb && pb < pc) return [a, c, b]
-  return [a, b, c]
-}
-
-// Miniatura da formação: parte do mesmo desenho do campo, mas recua volante e adianta meia ofensivo,
-// senão as variações de uma formação ficariam iguais. modelo: { formacao, slots }
-export function desenhoDaFormacao(modelo) {
-  const pontos = posicionarTitulares(modelo.formacao, modelo.slots.map((posicao_slot, i) => ({ slot: i + 1, posicao_slot })))
-  return [...new Set(pontos.map((p) => p.y))].flatMap((y) => {
-    const linha = pontos.filter((p) => p.y === y)
-    const xs = linha.map((p) => p.x)
-    const meio = linha.filter((p) => lado(p.posicao_slot) === 1)
-    const ordem = meio.length === 3 ? [...linha.filter((p) => lado(p.posicao_slot) === 0), ...centralizarDiferente(meio), ...linha.filter((p) => lado(p.posicao_slot) === 2)] : linha
-    const media = linha.reduce((s, p) => s + profundidade(p.posicao_slot), 0) / linha.length
-    return ordem.map((p, i) => ({ ...p, x: xs[i], y: y - (profundidade(p.posicao_slot) - media) * 7 }))
-  })
 }

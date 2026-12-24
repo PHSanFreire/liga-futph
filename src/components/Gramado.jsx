@@ -1,5 +1,7 @@
+import { useRef, useState } from 'react'
+import { funcaoNoCampo, LIMITES, posicaoNoLugar } from '../lib/campoLivre.js'
 import { nomeCurto } from '../lib/nomes.js'
-import { corPosicao } from '../lib/posicao.js'
+import { corPosicao, nomeDaPosicao } from '../lib/posicao.js'
 import { BandeiraJogador } from './Bandeira.jsx'
 
 // Linhas brancas discretas; o contêiner mantém a proporção 100x130, então o desenho não distorce
@@ -19,16 +21,18 @@ function LinhasDoCampo() {
   )
 }
 
-function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia, aoTocar }) {
+function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia, aoTocar, arrastar, arrastando }) {
   const jogador = titular.jogador
-  const cor = corPosicao(titular.posicao_slot)
+  const funcao = funcaoNoCampo(titular.posicao_slot, titular.y)
+  const cor = corPosicao(funcao)
   return (
     <button
       type="button"
       onClick={() => aoTocar(titular)}
+      {...arrastar}
       aria-pressed={selecionado}
-      aria-label={`${jogador?.nome ?? 'Jogador'}, camisa ${numero ?? '—'}, nota ${jogador?.nota ?? '—'}`}
-      className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center transition-opacity ${apagado ? 'opacity-60' : ''}`}
+      aria-label={`${jogador?.nome ?? 'Jogador'}, ${nomeDaPosicao(funcao)}, camisa ${numero ?? '—'}, nota ${jogador?.nota ?? '—'}`}
+      className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center transition-opacity select-none ${apagado ? 'opacity-60' : ''} ${arrastar ? 'cursor-grab touch-none' : ''} ${arrastando ? 'z-10 cursor-grabbing' : ''}`}
       style={{ left: `${titular.x}%`, top: `${titular.y}%` }}
     >
       <span
@@ -37,6 +41,9 @@ function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia
       >
         {numero ?? '—'}
       </span>
+      {arrastando && (
+        <span className="absolute bottom-full mb-1 rounded-md bg-white px-2 py-1 text-xs font-bold whitespace-nowrap text-[#064e36] shadow-lg">{nomeDaPosicao(funcao)}</span>
+      )}
       <span className="mt-0.5 w-full truncate text-[11px] leading-tight font-semibold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.9)]">
         {nomeCurto(jogador?.nome)}
       </span>
@@ -58,9 +65,75 @@ function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia
 // Campo com os 11 já posicionados (posicionarTitulares).
 // selecionado: slot marcado; energias: Map jogador_id -> { energia }, mostra ⚡ só em quem está cansado.
 // children: o que fica por cima do campo (MenuDoJogador).
-export default function Gramado({ noCampo, numeros, fora, energias, selecionado = null, aoTocar, children }) {
+// aoSoltar(slot, x, y): liga o arrastar (menos no goleiro); perdaEm(titular, posicao): nota ao vivo enquanto arrasta.
+export default function Gramado({ noCampo, numeros, fora, energias, selecionado = null, aoTocar, aoSoltar, perdaEm, children }) {
+  const campo = useRef(null)
+  const toque = useRef(null) // { slot, x0, y0, dx, dy, moveu }
+  const engolirClique = useRef(false) // o clique que o navegador dispara ao soltar não abre o menu
+  const [arrasto, setArrasto] = useState(null) // { slot, x, y }
+
+  const preso = (v, [min, max]) => Math.min(Math.max(v, min), max)
+  const lugarDoToque = (e, t) => {
+    const { left, top, width, height } = campo.current.getBoundingClientRect()
+    return {
+      x: preso(((e.clientX - left) / width) * 100 + t.dx, LIMITES.x),
+      y: preso(((e.clientY - top) / height) * 100 + t.dy, LIMITES.y),
+    }
+  }
+  const eventos = (titular) => ({
+    onPointerDown: (e) => {
+      if (e.button !== 0 || toque.current) return
+      const { left, top, width, height } = campo.current.getBoundingClientRect()
+      engolirClique.current = false
+      toque.current = {
+        slot: titular.slot,
+        dedo: e.pointerId,
+        x0: e.clientX,
+        y0: e.clientY,
+        dx: titular.x - ((e.clientX - left) / width) * 100,
+        dy: titular.y - ((e.clientY - top) / height) * 100,
+        moveu: false,
+      }
+      e.currentTarget.setPointerCapture(e.pointerId)
+    },
+    onPointerMove: (e) => {
+      const t = toque.current
+      if (!t || t.dedo !== e.pointerId) return
+      if (!t.moveu && Math.hypot(e.clientX - t.x0, e.clientY - t.y0) < 8) return
+      t.moveu = true
+      setArrasto({ slot: t.slot, ...lugarDoToque(e, t) })
+    },
+    onPointerUp: (e) => {
+      const t = toque.current
+      if (!t || t.dedo !== e.pointerId) return
+      toque.current = null
+      setArrasto(null)
+      if (!t.moveu) return
+      engolirClique.current = true
+      const { x, y } = lugarDoToque(e, t)
+      aoSoltar(t.slot, x, y)
+    },
+    onPointerCancel: () => {
+      toque.current = null
+      setArrasto(null)
+    },
+  })
+  const tocar = (t) => {
+    if (engolirClique.current) {
+      engolirClique.current = false
+      return
+    }
+    aoTocar(t)
+  }
+  const aoVivo = (t) => {
+    if (arrasto?.slot !== t.slot) return t
+    const posicao = posicaoNoLugar(arrasto.x, arrasto.y)
+    return { ...t, x: arrasto.x, y: arrasto.y, posicao_slot: posicao, perda: perdaEm(t, posicao) }
+  }
+
   return (
     <div
+      ref={campo}
       className="gramado relative mx-auto aspect-[100/118] w-full max-w-md overflow-hidden rounded-xl border border-emerald-900/60 sm:aspect-[100/130]"
       style={{ background: 'repeating-linear-gradient(to bottom, #0b3d26 0 12.5%, #0d4a2d 12.5% 25%)' }}
     >
@@ -68,13 +141,15 @@ export default function Gramado({ noCampo, numeros, fora, energias, selecionado 
       {noCampo.map((t) => (
         <Marcador
           key={t.slot}
-          titular={t}
+          titular={aoVivo(t)}
+          arrastar={aoSoltar && t.posicao_slot !== 'GK' ? eventos(t) : undefined}
+          arrastando={arrasto?.slot === t.slot}
           numero={numeros.get(t.jogador_id)}
           indisponivel={fora?.has(t.jogador_id)}
           energia={energias?.get(t.jogador_id)?.energia}
           selecionado={selecionado === t.slot}
           apagado={selecionado != null && selecionado !== t.slot}
-          aoTocar={aoTocar}
+          aoTocar={tocar}
         />
       ))}
       {children}

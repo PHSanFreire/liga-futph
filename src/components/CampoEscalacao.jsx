@@ -1,5 +1,6 @@
 import { FileText, Gauge, History, User } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
+import { posicionarLivre } from '../lib/campoLivre.js'
 import { numeroCamisa } from '../lib/camisa.js'
 import { buscarEscalacaoDoClube } from '../lib/escalacao.js'
 import { posicionarTitulares } from '../lib/formacoes.js'
@@ -33,7 +34,7 @@ function Consulta({ dados, numeros, todos, fora, energias }) {
   const fecharFicha = useCallback(() => setFicha(null), [])
   const fecharMenu = useCallback(() => setMenu(null), [])
 
-  const noCampo = posicionarTitulares(dados.formacao, dados.titulares)
+  const noCampo = dados.campo ? posicionarLivre(dados.campo, dados.titulares) : posicionarTitulares(dados.formacao, dados.titulares)
   const idsTitulares = new Set(dados.titulares.map((t) => t.jogador_id))
   const reservas = dados.elenco.filter((j) => !idsTitulares.has(j.id))
   const jogador = ficha ? todos.find((j) => j.id === ficha.id) : null
@@ -134,7 +135,7 @@ export default function CampoEscalacao({ clubeId, fora, versao, energias, podeEd
   if (podeEditar && dados.edicao) {
     const { edicao, titulares } = dados
     // Muda quando a escalação gravada muda: o editor recomeça a partir dela
-    const gravada = JSON.stringify([edicao.auto, edicao.poupar, edicao.plano, titulares.map((t) => [t.jogador_id, t.posicao_slot])])
+    const gravada = JSON.stringify([edicao.auto, edicao.poupar, edicao.campo, edicao.plano, titulares.map((t) => [t.jogador_id, t.posicao_slot])])
     return (
       <EditorEscalacao
         key={gravada}
