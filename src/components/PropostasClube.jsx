@@ -24,7 +24,7 @@ async function buscarNegocios(tabela, colunaVendedor, clubeId) {
   return [...pendentes, ...historico]
 }
 
-// Mercado > Minhas propostas: recebidas, enviadas e histórico do meu clube, tudo numa tela só.
+// Mercado > Minhas propostas: o que espera a minha resposta vem primeiro; depois o que depende dos outros, o que os jogadores já responderam e o histórico.
 // aoMudou: depois de responder, para o Mercado atualizar o saldo.
 export default function PropostasClube({ meuClube, porId, parametros, aoMudou }) {
   const { atualizar: atualizarSelo } = usePendencias()
@@ -82,8 +82,15 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
   const ehOferta = (i) => i.tipo === 'emprestimo' && i.origem_proposta === 'oferta'
   const ehEnviada = (i) => i.clube_destino_id === clubeId && !ehOferta(i)
   const pendentes = itens.filter((i) => i.status === 'pendente')
-  const recebidas = pendentes.filter((i) => !ehEnviada(i))
-  const enviadas = pendentes.filter(ehEnviada)
+  // A vez é minha: mesma regra do selo do menu (PendenciasContext)
+  const esperaPorMim = (i) => {
+    if (new Date(i.expira_em).getTime() < agora) return false
+    const contra = i.tipo === 'emprestimo' ? i.contra_taxa != null : i.contra_valor != null
+    if (i.jogador_em) return ehEnviada(i) && i.pedido_jogador != null
+    return ehEnviada(i) ? contra : !contra
+  }
+  const minhas = pendentes.filter(esperaPorMim)
+  const andamento = pendentes.filter((i) => !minhas.includes(i))
   const encerradas = itens.filter((i) => i.status !== 'pendente')
   // O que os jogadores responderam nas últimas 24 horas fica à vista, fora do histórico recolhido
   const respostas = encerradas.filter((i) => i.jogador_em && agora - new Date(i.resolvido_em).getTime() < 24 * 60 * 60 * 1000)
@@ -121,18 +128,18 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
 
   return (
     <>
+      <SectionTitle className="mb-2">Esperando sua resposta ({minhas.length})</SectionTitle>
+      {minhas.length === 0 ? <Vazio>Nenhuma proposta esperando sua resposta.</Vazio> : <ul className={grade}>{minhas.map(cartao)}</ul>}
+
+      <SectionTitle className="mt-6 mb-2">Esperando os outros ({andamento.length})</SectionTitle>
+      {andamento.length === 0 ? <Vazio>Nada em andamento. Procure jogadores em Elencos ou Agentes livres.</Vazio> : <ul className={grade}>{andamento.map(cartao)}</ul>}
+
       {respostas.length > 0 && (
         <>
-          <SectionTitle className="mb-2">Os jogadores responderam ({respostas.length})</SectionTitle>
-          <ul className={`mb-6 ${grade}`}>{respostas.map(cartao)}</ul>
+          <SectionTitle className="mt-6 mb-2">Os jogadores responderam ({respostas.length})</SectionTitle>
+          <ul className={grade}>{respostas.map(cartao)}</ul>
         </>
       )}
-
-      <SectionTitle className="mb-2">Recebidas ({recebidas.length})</SectionTitle>
-      {recebidas.length === 0 ? <Vazio>Nenhuma proposta esperando sua resposta.</Vazio> : <ul className={grade}>{recebidas.map(cartao)}</ul>}
-
-      <SectionTitle className="mt-6 mb-2">Enviadas ({enviadas.length})</SectionTitle>
-      {enviadas.length === 0 ? <Vazio>Você não tem proposta em aberto. Procure jogadores em Elencos ou Agentes livres.</Vazio> : <ul className={grade}>{enviadas.map(cartao)}</ul>}
 
       <p className="mt-3 text-xs text-slate-500">{AVISO_SALARIO}.</p>
 
