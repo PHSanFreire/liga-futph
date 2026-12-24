@@ -93,10 +93,21 @@ function CamposContrato({ contrato, rotuloSalario = 'Salário oferecido /mês' }
   )
 }
 
-function FormProposta({ jogador, piso, meuClube, pct, acao, aoConcluir }) {
-  // Sugestão inicial: 20% acima do valor de mercado
-  const [valor, setValor] = useState(jogador.valor == null ? '' : String(Math.round(Number(jogador.valor) * 1.2)))
+// Clube rival vende mais caro (RPC fator_rival: 1 = não é rival). Se a consulta falhar, só não mostra o aviso
+function AvisoRival({ fator }) {
+  if (fator <= 1) return null
+  return (
+    <p className="rounded-lg border border-amber-800 bg-amber-950/50 px-3 py-2 text-xs text-amber-300">
+      Clube rival: a máquina pede cerca de {Math.round((fator - 1) * 100)}% a mais do que pediria a outro clube.
+    </p>
+  )
+}
+
+function FormProposta({ jogador, fator, piso, meuClube, pct, acao, aoConcluir }) {
+  // Sugestão inicial: 20% acima do valor de mercado (mais caro se for rival)
+  const [valor, setValor] = useState(jogador.valor == null ? '' : String(Math.round(Number(jogador.valor) * 1.2 * fator)))
   const contrato = useContrato(piso)
+  const acima = (v) => Math.round((v * fator - 1) * 100)
 
   function enviar(e) {
     e.preventDefault()
@@ -111,8 +122,9 @@ function FormProposta({ jogador, piso, meuClube, pct, acao, aoConcluir }) {
   return (
     <form onSubmit={enviar} className="space-y-3">
       <ValorDeMercado jogador={jogador} />
+      <AvisoRival fator={fator} />
       <Campo rotulo="Valor da proposta" dica={moeda(valor)} value={valor} onChange={(e) => setValor(e.target.value)} min={0} step="any" />
-      <p className="text-xs text-slate-400">Clubes máquina costumam exigir de 5% a 25% acima do valor de mercado</p>
+      <p className="text-xs text-slate-400">Clubes máquina costumam exigir de {acima(1.05)}% a {acima(1.25)}% acima do valor de mercado</p>
       <CamposContrato contrato={contrato} />
       <Custo rotulo="Valor" valor={valor} pct={pct} saldo={meuClube.saldo} />
       <button type="submit" disabled={acao.ocupado || !contrato.pronto || !cobre(valor, pct, meuClube.saldo)} className={botao}>
@@ -160,16 +172,16 @@ function taxaSugerida(valorDeMercado, dias) {
   return Math.ceil(taxa / 1000) * 1000
 }
 
-function FormEmprestimo({ jogador, meuClube, pct, maxEmprestimos, emprestados, acao, aoConcluir }) {
+function FormEmprestimo({ jogador, fator, meuClube, pct, maxEmprestimos, emprestados, acao, aoConcluir }) {
   const { hoje } = useLiga()
   const [meses, setMeses] = useState('6')
   const dias = Number(meses) * DIAS_POR_MES // o banco trabalha em dias
   // null = o usuário não mexeu, então a taxa acompanha a duração
   const [taxaDigitada, setTaxaDigitada] = useState(null)
-  const taxa = taxaDigitada ?? String(taxaSugerida(jogador.valor, dias))
+  const taxa = taxaDigitada ?? String(taxaSugerida(Number(jogador.valor ?? 0) * fator, dias))
   const [pctSalario, setPctSalario] = useState('100')
   const [comOpcao, setComOpcao] = useState(false)
-  const [opcao, setOpcao] = useState(jogador.valor == null ? '' : String(Math.round(Number(jogador.valor) * 1.2)))
+  const [opcao, setOpcao] = useState(jogador.valor == null ? '' : String(Math.round(Number(jogador.valor) * 1.2 * fator)))
   const noLimite = emprestados >= maxEmprestimos
 
   function enviar(e) {
@@ -195,6 +207,7 @@ function FormEmprestimo({ jogador, meuClube, pct, maxEmprestimos, emprestados, a
         Limite de empréstimos: seu clube usa {emprestados} de {maxEmprestimos}.
       </p>
       <ValorDeMercado jogador={jogador} />
+      <AvisoRival fator={fator} />
       <Campo rotulo="Taxa do empréstimo" dica={moeda(taxa)} value={taxa} onChange={(e) => setTaxaDigitada(e.target.value)} min={0} step="any" />
       <p className="text-xs text-slate-400">Clubes máquina pedem cerca de 5% do valor de mercado por ano de empréstimo</p>
       <Campo
@@ -232,17 +245,24 @@ const opcoes = [
   ['emprestimo', 'Pedir empréstimo'],
 ]
 
-// Busca o piso salarial antes de montar os formulários
+// Busca o piso salarial e a rivalidade antes de montar os formulários
 function AcoesComClube({ jogador, meuClube, parametros, emprestados, aoConcluir }) {
   const [opcao, setOpcao] = useState('proposta')
   const acao = useAcao()
-  const buscarPiso = useCallback(() => supabase.rpc('piso_salarial', { p_jogador: jogador.id }), [jogador.id])
-  const { dados: piso, erro, carregando, recarregar } = useConsulta(buscarPiso)
+  const buscarPiso = useCallback(async () => {
+    const [piso, rival] = await Promise.all([
+      supabase.rpc('piso_salarial', { p_jogador: jogador.id }),
+      supabase.rpc('fator_rival', { p_a: jogador.clube_id, p_b: meuClube.id }),
+    ])
+    if (piso.error) return piso
+    return { data: { piso: Number(piso.data), fator: Number(rival.data ?? 1) } }
+  }, [jogador.id, jogador.clube_id, meuClube.id])
+  const { dados, erro, carregando, recarregar } = useConsulta(buscarPiso)
 
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const comum = { jogador, meuClube, acao, aoConcluir, piso: Number(piso), pct: parametros.taxa_transferencia_pct }
+  const comum = { jogador, meuClube, acao, aoConcluir, piso: dados.piso, fator: dados.fator, pct: parametros.taxa_transferencia_pct }
 
   return (
     <div>

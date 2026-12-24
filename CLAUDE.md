@@ -83,6 +83,7 @@ A origem do clube é o PAÍS (Espanha, Inglaterra, Alemanha...), nunca o nome da
 - Escudos: `components/Escudo.jsx` (`<Escudo id />`; `className` troca o tamanho, padrão 1.35em). `BandeiraClube` já mostra escudo + bandeira: não pôr os dois juntos. Endereços vêm da RPC `mapa_escudos()` (clube_id, url), carregada no `OrigensContext` (`escudos`, `atualizarEscudos`). `clubes.escudo_proprio` (colocado pelo admin) vale no lugar de `clubes.escudo_url` (link padrão). Imagem que falha tenta um segundo site e depois some.
 - Admin > Escudos (`pages/admin/Escudos.jsx`): envia imagem (reduzida para 256 px, bucket público `escudos`) ou cola link https; grava com `admin_definir_escudo(p_clube, p_url)`, nulo volta ao padrão.
 - Admin > Base (`pages/admin/BaseFutura.jsx`): RPC `admin_base_jogadores()` (só admin), com quem está na base, quem subiu e quem ainda pode surgir (filas de lendas, ex-jogadores e reserva), nota, potencial e chance na próxima virada.
+- Rivais (`clubes_rivais`, nível 2 clássico e 1 menor): RPC `fator_rival(p_a, p_b)` devolve o multiplicador do preço; `FichaJogador` avisa e sugere o valor já com ele.
 - Admin > Nacionalidades (`pages/admin/Nacionalidades.jsx`): jogadores sem país via `admin_jogadores_sem_pais(p_busca, p_limite)`, países da tabela `nacoes` (en, pt, cod), grava com `admin_definir_nacionalidade(p_jogador, p_codigo)`. O mapa de bandeiras só reflete a mudança depois de recarregar o app.
 
 ## Campo de escalação
