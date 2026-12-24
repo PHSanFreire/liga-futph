@@ -64,18 +64,18 @@ const origens = { maquina: 'Clube-máquina', humano: 'Dono humano' }
 
 function Clube({ id, nomes }) {
   return (
-    <span className="inline-flex items-center gap-1 font-medium">
+    <span className="flex min-w-0 items-center gap-1.5 font-medium">
       <BandeiraClube id={id} />
-      <Link to={`/clubes/${id}`} className="hover:underline">{nomes.get(id)?.nome ?? '—'}</Link>
+      <Link to={`/clubes/${id}`} className="min-w-0 hover:underline">{nomes.get(id)?.nome ?? '—'}</Link>
     </span>
   )
 }
 
 function Jogador({ item }) {
   return item.jogador_id ? (
-    <span className="inline-flex items-center gap-1 font-medium text-slate-100">
+    <span className="flex min-w-0 items-center gap-1.5 font-medium text-slate-100">
       <BandeiraJogador id={item.jogador_id} />
-      <Link to={`/jogadores?jogador=${item.jogador_id}`} className="hover:underline">{item.jogador_nome ?? '—'}</Link>
+      <Link to={`/jogadores?jogador=${item.jogador_id}`} className="min-w-0 hover:underline">{item.jogador_nome ?? '—'}</Link>
     </span>
   ) : (
     <span className="font-medium text-slate-100">{item.jogador_nome ?? '—'}</span>
@@ -138,19 +138,22 @@ function CartaoProposta({ item, nomes, meuClubeId }) {
   const [textoSelo, corSelo] = seloDe(item.status, emprestimo)
   return (
     <li className={`${caixa(meu)} p-3`}>
-      <p className="text-sm break-words text-slate-300">
-        <Clube id={item.clube_a_id} nomes={nomes} /> {emprestimo ? 'pediu emprestado' : 'fez proposta por'} <Jogador item={item} />{' '}
+      {/* Cada pedaço da frase é centralizado na linha: o escudo não empurra o texto */}
+      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm break-words text-slate-300">
+        <Clube id={item.clube_a_id} nomes={nomes} />
+        <span>{emprestimo ? 'pediu emprestado' : 'fez proposta por'}</span>
+        <Jogador item={item} />
         {item.clube_b_id ? (
-          <>
+          <span className="flex min-w-0 items-center">
             (<Clube id={item.clube_b_id} nomes={nomes} />)
-          </>
+          </span>
         ) : (
-          '(agente livre)'
+          <span>(agente livre)</span>
         )}
         {item.valor !== null && item.valor !== undefined && (
-          <>
-            {' '}— <span className="font-semibold text-slate-100 tabular-nums">{emprestimo ? `taxa ${moeda(item.valor)}` : moeda(item.valor)}</span>
-          </>
+          <span>
+            — <span className="font-semibold text-slate-100 tabular-nums">{emprestimo ? `taxa ${moeda(item.valor)}` : moeda(item.valor)}</span>
+          </span>
         )}
       </p>
       {item.detalhe && <p className="mt-1 text-xs break-words text-slate-500">{item.detalhe}</p>}

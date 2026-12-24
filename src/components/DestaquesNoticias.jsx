@@ -69,9 +69,9 @@ function Transferencia({ item, nome }) {
       <Card interativo className="flex h-full min-h-32 flex-col gap-2 p-3">
         <Motivo item={item} />
         <span className="flex flex-1 flex-col justify-center gap-1">
-          <span className="font-display truncate text-lg leading-tight font-bold">
-            <BandeiraJogador id={item.jogador_id} className="mr-1.5" />
-            {item.jogador_nome}
+          <span className="font-display flex items-center gap-1.5 text-lg leading-tight font-bold">
+            <BandeiraJogador id={item.jogador_id} />
+            <span className="min-w-0 truncate">{item.jogador_nome}</span>
           </span>
           <span className="truncate text-sm text-slate-300">
             {nome(item.clube_b_id)} <span aria-label="para">→</span> {nome(item.clube_a_id)}
