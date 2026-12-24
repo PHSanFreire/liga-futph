@@ -1,4 +1,8 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
+import FormContraproposta from './FormContraproposta.jsx'
+import PosBadge from './PosBadge.jsx'
 import { useLiga } from '../contexts/liga.js'
 import { dataLocal, formatarPrazo, moeda, tempoRestante, textoAgenteLivre, textoFimContrato } from '../lib/formato.js'
 
@@ -10,9 +14,10 @@ const rotulosStatus = {
   expirada: 'Expirada',
 }
 
-// Cartão de uma proposta de transferência ou empréstimo, com os botões de responder/cancelar.
-// Usado em Propostas e na aba Negociações do Mercado.
-export default function Cartao({ item, nome, outraParte, avisoMaquina, enviada, agora, ocupado, aoResponder, aoCancelar }) {
+// Cartão de uma proposta de transferência ou empréstimo, com os botões de responder, contrapropor e cancelar.
+// Usado em Mercado > Minhas propostas. outroMaquina: a outra parte é clube da máquina.
+export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, enviada, agora, ocupado, aoResponder, aoCancelar, aoContrapropor, aoResponderContra }) {
+  const [negociando, setNegociando] = useState(false)
   const { hoje } = useLiga()
   const pendente = item.status === 'pendente'
   const livre = item.tipo !== 'emprestimo' && item.clube_origem_id == null
@@ -21,6 +26,9 @@ export default function Cartao({ item, nome, outraParte, avisoMaquina, enviada, 
   const vencida = !disputa && pendente && new Date(item.expira_em).getTime() < agora
   const emprestimo = item.tipo === 'emprestimo'
   // Enviada: o outro é o vendedor; recebida: o outro é o comprador
+  const mercado = Number(jogador?.valor ?? 0)
+  const diferenca = !emprestimo && mercado > 0 && !livre ? Math.round((Number(item.valor) / mercado - 1) * 100) : null
+  const podeContrapropor = pendente && !vencida && !enviada && !emprestimo && (item.contra_n ?? 0) < 2 && item.contra_valor == null
   const outroClubeId = enviada ? (item.vendedorId ?? item.clube_origem_id ?? item.clube_dono_id) : item.clube_destino_id
 
   return (
@@ -29,7 +37,12 @@ export default function Cartao({ item, nome, outraParte, avisoMaquina, enviada, 
         <div className="min-w-0">
           <p className="truncate font-medium">
             <BandeiraJogador id={item.jogador_id} className="mr-1.5" />
-            {nome}
+            <Link to={`/jogadores?jogador=${item.jogador_id}`}>{nome}</Link>
+            {jogador && (
+              <span className="ml-2 text-sm text-slate-400">
+                <PosBadge pos={jogador.posicao} /> <b className="text-slate-200">{jogador.nota}</b>
+              </span>
+            )}
           </p>
           <p className="text-xs text-slate-400">
             {enviada ? 'Para' : 'De'}: <BandeiraClube id={outroClubeId} className="mr-1" />
@@ -44,10 +57,20 @@ export default function Cartao({ item, nome, outraParte, avisoMaquina, enviada, 
         </div>
       </div>
 
-      <p className="mt-2 text-sm text-slate-300">
+      {!emprestimo && (
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
+          <b className="font-display text-xl text-slate-100 tabular-nums">{moeda(item.valor)}</b>
+          {diferenca != null && (
+            <span className="text-xs text-slate-400">
+              {diferenca === 0 ? 'igual ao' : `${Math.abs(diferenca)}% ${diferenca > 0 ? 'acima' : 'abaixo'} do`} valor de mercado ({moeda(mercado)})
+            </span>
+          )}
+        </p>
+      )}
+      <p className="mt-1 text-sm text-slate-300">
         {emprestimo
           ? `Taxa ${moeda(item.taxa)} · ${formatarPrazo(item.dias)} · destino paga ${Number(item.pct_salario_destino)}% do salário · opção de compra: ${item.opcao_compra == null ? 'não' : moeda(item.opcao_compra)}`
-          : `Valor ${moeda(item.valor)} · salário ${moeda(item.salario_mensal)}/mês${item.fim_contrato ? ` · ${textoFimContrato(item.fim_contrato)}` : ''}`}
+          : `Salário ${moeda(item.salario_mensal)}/mês${item.fim_contrato ? ` · ${textoFimContrato(item.fim_contrato)}` : ''}`}
       </p>
       <p className="mt-1 text-xs text-slate-500">
         {disputa ? (
@@ -65,16 +88,59 @@ export default function Cartao({ item, nome, outraParte, avisoMaquina, enviada, 
         <p className="mt-1 text-xs text-slate-400">A proposta foi encerrada: desistência, contrato vencido, jogador assinou com outro ou prazo.</p>
       )}
 
-      {pendente && !vencida && avisoMaquina && (
+      {pendente && !vencida && enviada && outroMaquina && (
         <p className="mt-2 text-xs text-amber-300">Clube controlado pela máquina: responde em até 10 minutos</p>
       )}
 
-      {pendente && !vencida && !enviada && (
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" disabled={ocupado} onClick={() => aoResponder(false)} className="rounded-lg border border-red-900 py-2 text-sm font-medium text-red-300 disabled:opacity-50">
+      {pendente && !vencida && item.contra_n > 0 && !enviada && (
+        <p className="mt-2 text-xs text-amber-300">
+          {item.contra_valor != null
+            ? `Você pediu ${moeda(item.contra_valor)}. Esperando a resposta do dono do ${outraParte}.`
+            : item.contra_n >= 2
+              ? 'Última oferta deles: aceite ou recuse.'
+              : 'Esta é a resposta deles ao seu pedido. Você ainda pode pedir mais uma vez.'}
+        </p>
+      )}
+
+      {pendente && !vencida && enviada && item.contra_valor != null && (
+        <div className="mt-3 rounded-lg border border-amber-800 bg-amber-950/50 p-3">
+          <p className="text-sm text-amber-300">
+            {outraParte} pede <b>{moeda(item.contra_valor)}</b>.
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" disabled={ocupado} onClick={() => aoResponderContra(false)} className="min-h-11 rounded-lg border border-slate-700 text-sm font-medium disabled:opacity-50">
+              Não pago isso
+            </button>
+            <button type="button" disabled={ocupado} onClick={() => aoResponderContra(true)} className="min-h-11 rounded-lg bg-emerald-500 text-sm font-semibold text-slate-950 disabled:opacity-50">
+              Aceitar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {negociando && podeContrapropor && (
+        <FormContraproposta
+          valor={item.valor}
+          mercado={mercado || null}
+          maquina={outroMaquina}
+          tentativa={(item.contra_n ?? 0) + 1}
+          ocupado={ocupado}
+          aoEnviar={aoContrapropor}
+          aoFechar={() => setNegociando(false)}
+        />
+      )}
+
+      {pendente && !vencida && !enviada && !(negociando && podeContrapropor) && (
+        <div className={`mt-3 grid gap-2 ${podeContrapropor ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          <button type="button" disabled={ocupado} onClick={() => aoResponder(false)} className="min-h-11 rounded-lg border border-red-900 text-sm font-medium text-red-300 disabled:opacity-50">
             Recusar
           </button>
-          <button type="button" disabled={ocupado} onClick={() => aoResponder(true)} className="rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">
+          {podeContrapropor && (
+            <button type="button" disabled={ocupado} onClick={() => setNegociando(true)} className="min-h-11 rounded-lg border border-emerald-400/60 text-sm font-semibold text-emerald-400 disabled:opacity-50">
+              Pedir mais
+            </button>
+          )}
+          <button type="button" disabled={ocupado} onClick={() => aoResponder(true)} className="min-h-11 rounded-lg bg-emerald-500 text-sm font-semibold text-slate-950 disabled:opacity-50">
             Aceitar
           </button>
         </div>

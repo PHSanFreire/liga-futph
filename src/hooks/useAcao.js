@@ -10,6 +10,7 @@ export function useAcao() {
   const [ocupado, setOcupado] = useState(false)
   const emAndamento = useRef(false) // impede toque duplo antes de o botão desabilitar
 
+  // mensagemSucesso pode ser uma função que recebe a resposta do banco.
   // parametros pode ser uma função assíncrona (quando precisa buscar um id antes)
   async function executar(funcao, parametros, mensagemSucesso, aoConcluir) {
     if (emAndamento.current) return
@@ -17,10 +18,10 @@ export function useAcao() {
     setOcupado(true)
     try {
       const args = typeof parametros === 'function' ? await parametros() : parametros
-      const { error } = await supabase.rpc(funcao, args)
+      const { data, error } = await supabase.rpc(funcao, args)
       if (error) throw error
       limparCache()
-      avisar(mensagemSucesso)
+      avisar(typeof mensagemSucesso === 'function' ? mensagemSucesso(data) : mensagemSucesso)
       aoConcluir?.()
     } catch (e) {
       avisar(traduzirErro(e), 'erro')

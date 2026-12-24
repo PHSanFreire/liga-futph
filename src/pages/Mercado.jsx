@@ -7,8 +7,10 @@ import FichaJogador from '../components/FichaJogador.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
 import MercadoTreinadores from '../components/MercadoTreinadores.jsx'
 import Negociacoes from '../components/Negociacoes.jsx'
+import PropostasClube from '../components/PropostasClube.jsx'
 import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
+import { usePendencias } from '../contexts/pendencias.js'
 import { padraoNome } from '../lib/busca.js'
 import { buscarClubes, buscarParametros, exigir } from '../lib/dados.js'
 import { moeda } from '../lib/formato.js'
@@ -178,16 +180,19 @@ function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
 
 export default function Mercado() {
   const { usuario } = useAuth()
-  // Aba na URL (?aba=negociacoes|livres|elencos|treinadores); sem ela, Negociações
+  const { recebidas } = usePendencias()
+  // Aba na URL (?aba=propostas|elencos|livres|liga|treinadores); sem ela, Minhas propostas
   const [params, setParams] = useSearchParams()
   const abaPedida = params.get('aba')
-  const aba = ['livres', 'elencos', 'treinadores'].includes(abaPedida) ? abaPedida : 'negociacoes'
+  // Links antigos: ?aba=negociacoes era a liga, e com vis=recebidas|enviadas, as propostas do clube
+  const abaCerta = abaPedida === 'negociacoes' && !['recebidas', 'enviadas'].includes(params.get('vis')) ? 'liga' : abaPedida
+  const abaValida = ['livres', 'elencos', 'liga', 'treinadores'].includes(abaCerta) ? abaCerta : 'propostas'
   const setAba = (nova) =>
     setParams(
       (atual) => {
         const novo = new URLSearchParams(atual)
         novo.set('aba', nova)
-        // sub-aba e filtros da Negociações não valem nas outras abas
+        // situação e filtros da Liga não valem nas outras abas
         for (const k of ['sub', 'q', 'quem', 'ord', 'vis', 'tipo', 'cargo']) novo.delete(k)
         return novo
       },
@@ -260,6 +265,7 @@ export default function Mercado() {
   const clubesDoSeletor = clubes
     .filter((c) => c.id !== meuClube?.id && noFiltro(c, filtros))
     .sort((a, b) => (a.superliga_id ?? 99) - (b.superliga_id ?? 99) || (a.nivel ?? 99) - (b.nivel ?? 99) || a.nome.localeCompare(b.nome))
+  const aba = abaValida === 'propostas' && !meuClube ? 'liga' : abaValida // sem clube não há propostas
   const clubeEscolhido = filtros.clube ? clubes.find((c) => c.id === Number(filtros.clube)) : null
 
   return (
@@ -276,9 +282,10 @@ export default function Mercado() {
 
       <Abas
         opcoes={[
-          ['negociacoes', 'Negociações'],
-          ['livres', 'Agentes livres'],
+          ...(meuClube ? [['propostas', `Minhas propostas${recebidas ? ` · ${recebidas}` : ''}`]] : []),
           ['elencos', 'Elencos'],
+          ['livres', 'Agentes livres'],
+          ['liga', 'Liga'],
           // Só com a comissão técnica ligada no banco
           ...(Number(dados.parametros.motor_staff) === 1 ? [['treinadores', Number(dados.parametros.motor_deptos) === 1 ? 'Comissão técnica' : 'Treinadores']] : []),
         ]}
@@ -289,7 +296,9 @@ export default function Mercado() {
         }}
       />
 
-      {aba === 'negociacoes' ? (
+      {aba === 'propostas' ? (
+        <PropostasClube meuClube={meuClube} porId={dados.porId} parametros={dados.parametros} aoMudou={recarregar} />
+      ) : aba === 'liga' ? (
         <Negociacoes
           meuClube={meuClube}
           porId={dados.porId}

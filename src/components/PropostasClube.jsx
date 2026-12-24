@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
 import { usePendencias } from '../contexts/pendencias.js'
 import { useAcoesProposta } from '../hooks/useAcoesProposta.js'
 import { exigir } from '../lib/dados.js'
@@ -8,7 +7,7 @@ import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import CartaoProposta from './CartaoProposta.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
-import Tabs from './ui/Tabs.jsx'
+import SectionTitle from './ui/SectionTitle.jsx'
 
 // Pendentes vêm todas; o histórico é limitado às 30 mais recentes de cada tipo
 async function buscarNegocios(tabela, colunaVendedor, clubeId) {
@@ -25,13 +24,11 @@ async function buscarNegocios(tabela, colunaVendedor, clubeId) {
   return [...pendentes, ...historico]
 }
 
-const VISOES = ['liga', 'recebidas', 'enviadas']
-
-// Propostas do meu clube (recebidas e enviadas) dentro de Mercado > Negociações > Em curso.
-// ligaToda: a lista da liga inteira, mostrada no terceiro chip.
-export default function PropostasClube({ meuClube, porId, parametros, ligaToda, aoMudou }) {
-  const [params, setParams] = useSearchParams()
+// Mercado > Minhas propostas: recebidas, enviadas e histórico do meu clube, tudo numa tela só.
+// aoMudou: depois de responder, para o Mercado atualizar o saldo.
+export default function PropostasClube({ meuClube, porId, parametros, aoMudou }) {
   const { atualizar: atualizarSelo } = usePendencias()
+  const [verHistorico, setVerHistorico] = useState(false)
   const [agora, setAgora] = useState(() => Date.now())
   useEffect(() => {
     const t = setInterval(() => setAgora(Date.now()), 30000)
@@ -50,104 +47,80 @@ export default function PropostasClube({ meuClube, porId, parametros, ligaToda, 
     ].sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em))
 
     const ids = [...new Set(itens.map((i) => i.jogador_id))]
-    const jogadores = ids.length ? exigir(await supabase.from('jogadores').select('id, nome').in('id', ids)) : []
-    return { data: { itens, nomes: new Map(jogadores.map((j) => [j.id, j.nome])) } }
+    const jogadores = ids.length ? exigir(await supabase.from('jogadores').select('id, nome, posicao, nota, valor').in('id', ids)) : []
+    return { data: { itens, jogadores: new Map(jogadores.map((j) => [j.id, j])) } }
   }, [clubeId])
 
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
 
-  // Depois de aceitar, recusar ou cancelar: refaz a lista, o selo da navegação e a lista da liga
+  // Depois de responder: refaz a lista, o selo da navegação e o saldo
   const aposAcao = useCallback(() => {
     recarregar()
     atualizarSelo()
     aoMudou?.()
   }, [recarregar, atualizarSelo, aoMudou])
-  const { ocupado, responder, cancelar } = useAcoesProposta(aposAcao)
+  const acoes = useAcoesProposta(aposAcao)
 
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const { itens, nomes } = dados
-  const pendenteValida = (i) => i.status === 'pendente' && (i.clube_origem_id == null || new Date(i.expira_em).getTime() >= agora)
-  const recebidas = itens.filter((i) => i.vendedorId === clubeId)
-  const enviadas = itens.filter((i) => i.clube_destino_id === clubeId)
-  const pendRecebidas = recebidas.filter(pendenteValida).length
-  const pendEnviadas = enviadas.filter(pendenteValida).length
-
-  // Sem escolha na URL, abre em Liga toda; Recebidas e Enviadas são escolhidas depois
-  const pedida = params.get('vis')
-  const vis = VISOES.includes(pedida) ? pedida : 'liga'
-  const escolher = (nova) =>
-    setParams(
-      (atual) => {
-        const novo = new URLSearchParams(atual)
-        novo.set('vis', nova)
-        return novo
-      },
-      { replace: true },
-    )
-
-  const chips = (
-    <Tabs
-      opcoes={[
-        ['liga', 'Liga toda'],
-        ['recebidas', `Recebidas${pendRecebidas ? ` · ${pendRecebidas}` : ''}`],
-        ['enviadas', `Enviadas${pendEnviadas ? ` · ${pendEnviadas}` : ''}`],
-      ]}
-      ativa={vis}
-      aoMudar={escolher}
-    />
-  )
-
-  if (vis === 'liga') {
-    return (
-      <>
-        {chips}
-        {ligaToda}
-      </>
-    )
-  }
-
-  const enviada = vis === 'enviadas'
-  const daAba = enviada ? enviadas : recebidas
-  const pendentes = daAba.filter((i) => i.status === 'pendente')
-  const historico = daAba.filter((i) => i.status !== 'pendente')
+  const { itens, jogadores } = dados
+  const ehEnviada = (i) => i.clube_destino_id === clubeId
+  const pendentes = itens.filter((i) => i.status === 'pendente')
+  const recebidas = pendentes.filter((i) => !ehEnviada(i))
+  const enviadas = pendentes.filter(ehEnviada)
+  const historico = itens.filter((i) => i.status !== 'pendente')
 
   function cartao(item) {
+    const enviada = ehEnviada(item)
     const outroId = enviada ? item.vendedorId : item.clube_destino_id
     const outro = porId.get(outroId)
-    const nome = nomes.get(item.jogador_id) ?? `Jogador #${item.jogador_id}`
+    const jogador = jogadores.get(item.jogador_id)
+    const nome = jogador?.nome ?? `Jogador #${item.jogador_id}`
+    const outraParte = outroId == null ? 'Agente livre' : (outro?.nome ?? '—')
     return (
       <CartaoProposta
-        key={`${item.tipo}-${item.id}`}
+        // Oferta nova: o cartão recomeça com o formulário fechado
+        key={`${item.tipo}-${item.id}-${item.contra_n ?? 0}`}
         item={item}
+        jogador={jogador}
         nome={nome}
-        outraParte={outroId == null ? 'Agente livre' : (outro?.nome ?? '—')}
-        avisoMaquina={enviada && outro?.tipo === 'maquina'}
+        outraParte={outraParte}
+        outroMaquina={outro?.tipo === 'maquina'}
         enviada={enviada}
         agora={agora}
-        ocupado={ocupado || atualizando}
-        aoResponder={(aceitar) => responder(item, aceitar, nome, parametros.taxa_transferencia_pct)}
-        aoCancelar={() => cancelar(item)}
+        ocupado={acoes.ocupado || atualizando}
+        aoResponder={(aceitar) => acoes.responder(item, aceitar, nome, parametros.taxa_transferencia_pct)}
+        aoCancelar={() => acoes.cancelar(item)}
+        aoContrapropor={(valor) => acoes.contrapropor(item, valor, outraParte)}
+        aoResponderContra={(aceitar) => acoes.responderContra(item, aceitar, nome, parametros.taxa_transferencia_pct)}
       />
     )
   }
+  const grade = 'space-y-2 xl:grid xl:grid-cols-2 xl:items-start xl:gap-3 xl:space-y-0'
 
   return (
     <>
-      {chips}
-      <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>
+      <SectionTitle className="mb-2">Recebidas ({recebidas.length})</SectionTitle>
+      {recebidas.length === 0 ? <Vazio>Nenhuma proposta pelos seus jogadores agora.</Vazio> : <ul className={grade}>{recebidas.map(cartao)}</ul>}
 
-      {pendentes.length === 0 ? (
-        <Vazio>{enviada ? 'Nenhuma proposta enviada pendente.' : 'Nenhuma proposta recebida pendente.'}</Vazio>
-      ) : (
-        <ul className="space-y-2">{pendentes.map(cartao)}</ul>
-      )}
+      <SectionTitle className="mt-6 mb-2">Enviadas ({enviadas.length})</SectionTitle>
+      {enviadas.length === 0 ? <Vazio>Você não tem proposta em aberto. Procure jogadores em Elencos ou Agentes livres.</Vazio> : <ul className={grade}>{enviadas.map(cartao)}</ul>}
+
+      <p className="mt-3 text-xs text-slate-500">{AVISO_SALARIO}.</p>
 
       {historico.length > 0 && (
         <>
-          <h3 className="mt-6 mb-2 text-sm font-semibold text-slate-500">Histórico</h3>
-          <ul className="space-y-2">{historico.map(cartao)}</ul>
+          <button
+            type="button"
+            onClick={() => setVerHistorico((v) => !v)}
+            aria-expanded={verHistorico}
+            className="mt-4 flex min-h-11 w-full items-center justify-between rounded-lg border border-slate-800 bg-slate-900 px-3 text-sm font-bold text-slate-300"
+          >
+            Histórico ({historico.length})
+            <span aria-hidden="true" className="text-slate-500">{verHistorico ? '▲' : '▼'}</span>
+          </button>
+          {verHistorico && <ul className={`mt-2 ${grade}`}>{historico.map(cartao)}</ul>}
         </>
       )}
     </>

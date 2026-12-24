@@ -241,7 +241,7 @@ export default function Liga() {
   }, [encerrada, recarregar])
 
   // Abas que mudaram de lugar: links antigos continuam funcionando
-  if (aba === 'contratacoes') return <Navigate to="/mercado?aba=negociacoes&sub=concluidas" replace />
+  if (aba === 'contratacoes') return <Navigate to="/mercado?aba=liga&sub=concluidas" replace />
   if (aba === 'jogadores') return <Navigate to={busca.get('jogador') ? `/jogadores?jogador=${busca.get('jogador')}` : '/jogadores'} replace />
 
   if (base.carregando) return <Carregando />

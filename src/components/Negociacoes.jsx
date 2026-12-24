@@ -2,19 +2,15 @@ import { Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLiga } from '../contexts/liga.js'
-import { useAcoesProposta } from '../hooks/useAcoesProposta.js'
 import { normalizar } from '../lib/busca.js'
 import { data, moeda, textoAgenteLivre, textoFimContrato } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
-import CartaoProposta from './CartaoProposta.jsx'
 import Contratacoes from './Contratacoes.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import FichaDaDisputa from './FichaDaDisputa.jsx'
-import PropostasClube from './PropostasClube.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
-import Tabs from './ui/Tabs.jsx'
 import PosBadge from './PosBadge.jsx'
 
 const LIMITE_RPC = 1000
@@ -109,12 +105,11 @@ function Linha({ n, meuClubeId, agora, aoEntrar }) {
 const ehAgenteLivre = (n, porId) => n.clube_origem_id == null || (Boolean(n.em_disputa) && porId?.get(n.clube_origem_id)?.tipo === 'maquina')
 
 // Em curso e Recusadas: lista com busca, filtro "meu clube / liga toda" e ordenação
-function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtualizar, vazio, ficha, porId }) {
+function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, vazio, ficha, porId }) {
   const [params, setParams] = useSearchParams()
   const [emDisputa, setEmDisputa] = useState(null) // negociação aberta em "Entrar na disputa"
   const [texto, setTexto] = useState(params.get('q') ?? '')
   const [limite, setLimite] = useState(POR_PAGINA)
-  const { ocupado, responder, cancelar } = useAcoesProposta(aoAtualizar)
   const meuId = meuClube?.id
 
   const mudar = (mudancas) =>
@@ -150,30 +145,6 @@ function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtua
   }, [linhas, quem, meuId, termo, ordem, origem, porId])
 
   const visiveis = lista.slice(0, limite)
-  const nomeParaConfirmar = (n) => n.jogador ?? 'o jogador'
-
-  function linha(n) {
-    // Proposta pendente que envolve o meu clube: com os botões de sempre
-    const minha = grupo === 'em_curso' && n.status === 'pendente' && meuId && (n.clube_origem_id === meuId || n.clube_destino_id === meuId)
-    if (!minha) return <Linha key={n.transferencia_id} n={n} meuClubeId={meuId} agora={agora} aoEntrar={ficha ? setEmDisputa : null} />
-    const enviada = n.clube_destino_id === meuId
-    const item = { ...n, id: n.transferencia_id, tipo: 'transferencia' }
-    return (
-      <CartaoProposta
-        key={n.transferencia_id}
-        item={item}
-        nome={<Link to={`/jogadores?jogador=${n.jogador_id}`}>{n.jogador}</Link>}
-        outraParte={enviada ? (n.clube_origem ?? 'Agente livre') : n.clube_destino}
-        avisoMaquina={false}
-        enviada={enviada}
-        agora={agora}
-        ocupado={ocupado}
-        aoResponder={(aceitar) => responder(item, aceitar, nomeParaConfirmar(n), parametros?.taxa_transferencia_pct)}
-        aoCancelar={() => cancelar(item)}
-      />
-    )
-  }
-
   return (
     <>
       <div className="relative mb-2">
@@ -192,7 +163,7 @@ function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtua
           className={`${campo} w-full pl-9`}
         />
       </div>
-      <div className="mb-3 grid grid-cols-2 gap-2">
+      <div className={`mb-3 grid grid-cols-2 gap-2 ${grupo === 'em_curso' ? 'lg:grid-cols-3' : ''}`}>
         {meuId ? (
           <select value={quem} onChange={(e) => mudar({ quem: e.target.value === 'meu' ? 'meu' : null })} aria-label="Quais negociações" className={campo}>
             <option value="liga">Liga toda</option>
@@ -205,20 +176,14 @@ function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtua
           <option value="recentes">Mais recentes</option>
           <option value="valor">Maior valor</option>
         </select>
+        {grupo === 'em_curso' && (
+          <select value={origem} onChange={(e) => mudar({ tipo: e.target.value })} aria-label="Tipo de jogador" className={`${campo} col-span-2 lg:col-span-1`}>
+            <option value="">Todos os jogadores ({contagem.todas})</option>
+            <option value="livres">Agentes livres ({contagem.livres})</option>
+            <option value="clubes">Jogadores de clubes ({contagem.clubes})</option>
+          </select>
+        )}
       </div>
-
-      {grupo === 'em_curso' && (
-        <Tabs
-          className="mb-2"
-          opcoes={[
-            ['', `Todas · ${contagem.todas}`],
-            ['livres', `Agentes livres · ${contagem.livres}`],
-            ['clubes', `Jogadores de clubes · ${contagem.clubes}`],
-          ]}
-          ativa={origem}
-          aoMudar={(nova) => mudar({ tipo: nova })}
-        />
-      )}
 
       <p className="mb-2 text-xs text-slate-400" aria-live="polite">
         {lista.length} {lista.length === 1 ? 'negociação' : 'negociações'}
@@ -229,7 +194,11 @@ function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtua
       ) : lista.length === 0 ? (
         <Vazio>Nenhum resultado para esses filtros</Vazio>
       ) : (
-        <ul className="space-y-2">{visiveis.map(linha)}</ul>
+        <ul className="space-y-2 xl:grid xl:grid-cols-2 xl:items-start xl:gap-3 xl:space-y-0">
+          {visiveis.map((n) => (
+            <Linha key={n.transferencia_id} n={n} meuClubeId={meuId} agora={agora} aoEntrar={ficha ? setEmDisputa : null} />
+          ))}
+        </ul>
       )}
 
       {lista.length > visiveis.length && (
@@ -259,8 +228,9 @@ function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, aoAtua
   )
 }
 
-const GRUPOS = ['em_curso', 'recusadas', 'concluidas']
+const GRUPOS = { em_curso: 'Em andamento', concluidas: 'Fechadas', recusadas: 'Não deram certo' }
 
+// Mercado > Liga: o que está acontecendo no mercado inteiro. As do meu clube são respondidas em Minhas propostas.
 // meuClube/parametros vêm do Mercado; versao muda quando ele recarrega
 export default function Negociacoes({ meuClube, porId, parametros, versao, mercadoAberto, emprestados, aoAtualizarBase }) {
   const [params, setParams] = useSearchParams()
@@ -272,24 +242,21 @@ export default function Negociacoes({ meuClube, porId, parametros, versao, merca
 
   // Os três grupos de uma vez: alimentam os contadores e as listas
   const buscar = useCallback(async () => {
-    const respostas = await Promise.all(
-      GRUPOS.map((g) => supabase.rpc('negociacoes_liga', { p_grupo: g, p_clube: null, p_limite: LIMITE_RPC })),
-    )
+    const chaves = Object.keys(GRUPOS)
+    const respostas = await Promise.all(chaves.map((g) => supabase.rpc('negociacoes_liga', { p_grupo: g, p_clube: null, p_limite: LIMITE_RPC })))
     const falha = respostas.find((r) => r.error)
     if (falha) return { error: falha.error }
-    return { data: Object.fromEntries(GRUPOS.map((g, i) => [g, respostas[i].data ?? []])), versao }
+    return { data: Object.fromEntries(chaves.map((g, i) => [g, respostas[i].data ?? []])), versao }
   }, [versao])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
 
-  const ficha = { porId, mercadoAberto, emprestados, aoAtualizarBase }
-  const pedida = params.get('sub')
-  const sub = GRUPOS.includes(pedida) ? pedida : 'em_curso'
+  const sub = GRUPOS[params.get('sub')] ? params.get('sub') : 'em_curso'
   const irPara = (nova) =>
     setParams(
       (atual) => {
         const novo = new URLSearchParams(atual)
         novo.set('sub', nova)
-        for (const k of ['q', 'quem', 'ord', 'vis', 'tipo']) novo.delete(k) // filtros valem para uma sub-aba só
+        for (const k of ['q', 'quem', 'ord', 'tipo']) novo.delete(k) // filtros valem para uma situação só
         return novo
       },
       { replace: true },
@@ -302,40 +269,17 @@ export default function Negociacoes({ meuClube, porId, parametros, versao, merca
 
   return (
     <>
-      <Tabs
-        opcoes={[
-          ['em_curso', `Em curso · ${contar('em_curso')}`],
-          ['recusadas', `Recusadas · ${contar('recusadas')}`],
-          ['concluidas', `Concluídas · ${contar('concluidas')}`],
-        ]}
-        ativa={sub}
-        aoMudar={irPara}
-      />
+      <select value={sub} onChange={(e) => irPara(e.target.value)} aria-label="Situação" className={`${campo} mb-2 w-full font-semibold`}>
+        {Object.entries(GRUPOS).map(([g, nome]) => (
+          <option key={g} value={g}>
+            {nome} ({contar(g)})
+          </option>
+        ))}
+      </select>
       {erro && <p className="mb-2 text-xs text-amber-300">Não foi possível atualizar; mostrando os dados anteriores.</p>}
 
       {sub === 'concluidas' ? (
         <Contratacoes versao={versao} meuClubeId={meuClube?.id} />
-      ) : sub === 'em_curso' && meuClube ? (
-        <PropostasClube
-          meuClube={meuClube}
-          porId={porId}
-          parametros={parametros}
-          aoMudou={recarregar}
-          ligaToda={
-            <ListaDeNegociacoes
-              key={sub}
-              grupo={sub}
-              linhas={dados[sub]}
-              meuClube={meuClube}
-              parametros={parametros}
-              agora={agora}
-              aoAtualizar={recarregar}
-              ficha={ficha}
-              porId={porId}
-              vazio="Nenhuma negociação em curso"
-            />
-          }
-        />
       ) : (
         <ListaDeNegociacoes
           key={sub}
@@ -344,10 +288,9 @@ export default function Negociacoes({ meuClube, porId, parametros, versao, merca
           meuClube={meuClube}
           parametros={parametros}
           agora={agora}
-          aoAtualizar={recarregar}
-          ficha={ficha}
+          ficha={{ porId, mercadoAberto, emprestados, aoAtualizarBase }}
           porId={porId}
-          vazio={sub === 'em_curso' ? 'Nenhuma negociação em curso' : 'Nenhuma proposta recusada ainda'}
+          vazio={sub === 'em_curso' ? 'Nenhuma negociação em andamento' : 'Nenhuma proposta recusada ainda'}
         />
       )}
     </>

@@ -33,5 +33,32 @@ export function useAcoesProposta(aoConcluir) {
     )
   }
 
-  return { ocupado, responder, cancelar }
+  // Vendedor pede mais. A máquina responde na hora; o dono de clube, quando quiser
+  function contrapropor(item, valor, comprador) {
+    const respostas = {
+      aceita: () => `${comprador} aceitou! Venda fechada por ${moeda(valor)}.`,
+      melhorou: (r) => `${comprador} melhorou a oferta para ${moeda(r.valor)}.${r.ultima ? ' É a última.' : ''}`,
+      manteve: () => `${comprador} não aceitou e manteve a oferta.`,
+      desistiu: () => `${comprador} achou caro demais e desistiu.`,
+      aguardando: () => `Pedido enviado. Agora é com o dono do ${comprador}.`,
+      expirada: () => 'O prazo da proposta já tinha acabado.',
+    }
+    executar('contrapropor', { p_id: item.id, p_valor: valor }, (r) => respostas[r?.resultado]?.(r) ?? 'Pedido enviado.', aoConcluir)
+  }
+
+  // Comprador responde ao valor pedido pelo vendedor
+  async function responderContra(item, aceitar, nome, taxaTransferenciaPct) {
+    if (aceitar) {
+      const total = Number(item.contra_valor) + imposto(item.contra_valor, taxaTransferenciaPct)
+      if (!(await confirmar(`Comprar ${nome} por ${moeda(item.contra_valor)}? Total com imposto: ${moeda(total)}.`))) return
+    }
+    executar(
+      'responder_contraproposta',
+      { p_id: item.id, p_aceitar: aceitar },
+      aceitar ? `${nome} agora é seu!` : 'Pedido recusado. Sua oferta anterior continua valendo.',
+      aoConcluir,
+    )
+  }
+
+  return { ocupado, responder, cancelar, contrapropor, responderContra }
 }

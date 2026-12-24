@@ -32,7 +32,7 @@ export default function App() {
           <Route path="/escolher-clube" element={<EscolherClube />} />
           <Route path="/liga" element={<Liga />} />
           <Route path="/mercado" element={<Mercado />} />
-          <Route path="/propostas" element={<Navigate to="/mercado?aba=negociacoes&sub=em_curso&vis=recebidas" replace />} />
+          <Route path="/propostas" element={<Navigate to="/mercado?aba=propostas" replace />} />
           <Route path="/carteira" element={<Carteira />} />
           <Route path="/base" element={<Base />} />
           <Route path="/jogadores" element={<Jogadores />} />
