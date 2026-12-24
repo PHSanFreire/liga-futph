@@ -1,4 +1,4 @@
-import { setorDaPosicao } from './posicao.js'
+import { nomeDaPosicao, setorDaPosicao } from './posicao.js'
 
 // Campo livre: o dono arrasta o jogador e a função dele sai do lugar onde parou.
 // x e y em % do campo (y = 0 é o gol adversário). Só devolve posições que o simulador conhece.
@@ -22,14 +22,24 @@ export function posicaoNoLugar(x, y) {
 // O FC 27 não tem segundo atacante: meia ofensivo bem adiantado ganha esse nome na tela (no jogo conta como CAM)
 export const funcaoNoCampo = (pos, y) => (pos === 'CAM' && y < Y_SEGUNDO_ATACANTE ? 'SS' : pos)
 
+// Nos lados do campo só cabe um em cada função; no centro pode repetir
+const UM_POR_LADO = ['LB', 'RB', 'LM', 'RM', 'LW', 'RW']
+
 const contar = (posicoes, setor) => posicoes.filter((p) => setorDaPosicao(p) === setor).length
 
 // Mensagem do que está fora do limite, ou null. As mesmas regras de salvar_escalacao_livre
-export function erroDoDesenho(slots) {
+export function erroDoDesenho(slots, campo) {
   const [d, m, a] = ['defesa', 'meio', 'ataque'].map((s) => contar(slots, s))
   if (d < 3 || d > 5) return 'Use de 3 a 5 defensores.'
   if (m < 2 || m > 6) return 'Use de 2 a 6 jogadores no meio.'
   if (a < 1 || a > 4) return 'Use de 1 a 4 atacantes.'
+  const quantos = (funcao) => slots.filter((p, i) => funcaoNoCampo(p, campo[i][1]) === funcao).length
+  if (quantos('ST') > 3) return 'No máximo 3 centroavantes.'
+  if (quantos('ST') + quantos('SS') > 4) return 'No máximo 4 na frente pelo centro, somando centroavantes e segundos atacantes.'
+  if (quantos('CB') > 3) return 'No máximo 3 zagueiros.'
+  if (quantos('CDM') > 3) return 'No máximo 3 volantes.'
+  const repetida = UM_POR_LADO.find((p) => slots.filter((s) => s === p).length > 1)
+  if (repetida) return `Já tem ${nomeDaPosicao(repetida).toLowerCase()}. Solte em cima dele para trocar os dois.`
   return null
 }
 

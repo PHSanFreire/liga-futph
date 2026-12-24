@@ -176,11 +176,12 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
     // Ajuste pequeno só muda o desenho, não a função
     const posicao = Math.hypot(antes.x - x, antes.y - y) < 6 ? slots[i] : posicaoNoLugar(x, y)
     const novos = slots.map((p, k) => (k === i ? posicao : p))
-    const erro = erroDoDesenho(novos)
-    if (erro) return avisar(erro, 'erro')
     const porSlot = [...noCampo].sort((a, b) => a.slot - b.slot)
+    const novoCampo = porSlot.map((t) => (t.slot === slot ? [x, y] : [t.x, t.y]).map((v) => Math.round(v * 10) / 10))
+    const erro = erroDoDesenho(novos, novoCampo)
+    if (erro) return avisar(erro, 'erro')
     setSlots(novos)
-    setCampo(porSlot.map((t) => (t.slot === slot ? [x, y] : [t.x, t.y]).map((v) => Math.round(v * 10) / 10)))
+    setCampo(novoCampo)
     setModeloId(null)
   }
 
