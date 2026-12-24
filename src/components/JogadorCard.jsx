@@ -5,6 +5,7 @@ import Energia from './Energia.jsx'
 import OndeRende from './OndeRende.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import PosBadge from './PosBadge.jsx'
+import ScoutJogador from './ScoutJogador.jsx'
 
 // detalhes: lista de [rótulo, valor] abaixo do nome
 // aoAbrir: se informado, o toque abre a ficha em vez de expandir os atributos
@@ -51,6 +52,7 @@ export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, 
 
       {aberto && (
         <div className="space-y-4 border-t border-slate-800 p-3">
+          <ScoutJogador jogadorId={jogador.jogador_id ?? jogador.id} />
           {jogador.perdas && <OndeRende jogador={jogador} />}
           <Atributos jogador={jogador} />
         </div>

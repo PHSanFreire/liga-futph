@@ -3,41 +3,18 @@ import { Link } from 'react-router-dom'
 import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { confirmar } from '../lib/confirmar.js'
-import { data, moeda, opcoesTemporada, temporadaInicial, textoContrato } from '../lib/formato.js'
+import { data, moeda, textoContrato } from '../lib/formato.js'
 import { momentos, textoDoBonus, textoDoErro } from '../lib/staff.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Bandeira from './Bandeira.jsx'
+import Departamentos from './Departamentos.jsx'
 import EstiloTreinador from './EstiloTreinador.jsx'
-import FolhaInferior from './FolhaInferior.jsx'
-import SeletorTemporadas from './SeletorTemporadas.jsx'
+import RenovarStaff from './RenovarStaff.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
 
 const botao = 'flex min-h-11 flex-1 items-center justify-center rounded-lg border border-slate-700 px-3 text-sm font-semibold disabled:opacity-50'
-
-function Renovacao({ treinador, hoje, aoFechar, aoConcluir }) {
-  const { ocupado, executar } = useAcao()
-  const [temporadas, setTemporadas] = useState(() => temporadaInicial(hoje, treinador.contrato_fim) ?? '')
-  const noTeto = opcoesTemporada(hoje).every((o) => o.fim <= treinador.contrato_fim)
-  return (
-    <FolhaInferior titulo={`Renovar: ${treinador.nome}`} aoFechar={aoFechar}>
-      <p className="text-sm text-slate-400">
-        O salário passa de {moeda(treinador.salario)} para <b className="text-slate-100">{moeda(treinador.salario_renovacao)}/mês</b>, conforme a qualidade de hoje.
-      </p>
-      <SeletorTemporadas valor={temporadas} aoMudar={setTemporadas} apos={treinador.contrato_fim} />
-      {noTeto && <p className="text-sm text-amber-300">O contrato já está no prazo máximo.</p>}
-      <button
-        type="button"
-        disabled={ocupado || noTeto || !temporadas}
-        onClick={() => executar('renovar_staff', { p_staff: treinador.id, p_temporadas: Number(temporadas) }, `Contrato de ${treinador.nome} renovado!`, aoConcluir)}
-        className="min-h-12 w-full rounded-lg bg-emerald-500 font-semibold text-slate-950 disabled:opacity-40"
-      >
-        {ocupado ? 'Aguarde…' : 'Renovar contrato'}
-      </button>
-    </FolhaInferior>
-  )
-}
 
 // Treinador do clube, com o efeito dele no time. Só aparece com a comissão técnica ligada no banco.
 // podeGerir: mostra trocar, renovar e demitir (dono do clube). aoMudar: recarrega a tela (saldo, escalação).
@@ -115,7 +92,8 @@ export default function Treinador({ clubeId, podeGerir = false, aoMudar }) {
           </>
         )}
       </div>
-      {renovando && t && <Renovacao treinador={t} hoje={hoje} aoFechar={fechar} aoConcluir={concluir} />}
+      {renovando && t && <RenovarStaff pessoa={t} hoje={hoje} aoFechar={fechar} aoConcluir={concluir} />}
+      {dados.deptos && <Departamentos lista={dados.deptos} podeGerir={podeGerir} aoMudar={concluir} />}
     </section>
   )
 }

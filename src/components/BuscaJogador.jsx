@@ -16,6 +16,7 @@ import SectionTitle from './ui/SectionTitle.jsx'
 import OndeRende from './OndeRende.jsx'
 import ParticipacaoJogador from './ParticipacaoJogador.jsx'
 import PosBadge from './PosBadge.jsx'
+import ScoutJogador from './ScoutJogador.jsx'
 
 const MINIMO_LETRAS = 2
 const ATRASO_MS = 300
@@ -124,6 +125,7 @@ function Historico({ jogadorId, aoVoltar }) {
         </div>
 
         <div className="mt-3 space-y-4 border-t border-slate-800 pt-3">
+          <ScoutJogador jogadorId={jogadorId} />
           <OndeRende jogador={jogador} />
           <Atributos jogador={jogador} />
         </div>

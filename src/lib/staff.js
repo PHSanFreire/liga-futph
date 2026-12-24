@@ -36,3 +36,43 @@ export const preferencias = {
   jovens: 'Aposta nos jovens',
   experiencia: 'Confia nos experientes',
 }
+
+const pct = (n) => `${Math.abs(Math.round(n))}%`
+const sinal = (n) => (n > 0 ? 1 : n < 0 ? -1 : 0)
+
+// Cargos da comissão. efeito(x): x vai de -1 (atrapalha muito) a +1 (ajuda muito); 0 é o normal.
+export const cargos = {
+  treinador: { nome: 'Treinador', plural: 'treinadores', resumo: 'Com 50 o time rende o normal; acima melhora, abaixo piora e ele erra na escalação.' },
+  fisiologista: {
+    nome: 'Fisiologista',
+    plural: 'fisiologistas',
+    resumo: 'Bom: o time cansa menos e se machuca menos.',
+    efeito: (x) => (sinal(Math.round(x * 20)) === 0 ? 'Cansaço e lesões no normal' : `Cansa ${pct(x * 20)} ${x > 0 ? 'menos' : 'mais'} e risco de lesão ${pct(x * 35)} ${x > 0 ? 'menor' : 'maior'}`),
+  },
+  medico: {
+    nome: 'Médico',
+    plural: 'médicos',
+    resumo: 'Bom: as lesões duram menos.',
+    efeito: (x) => (sinal(Math.round(x * 40)) === 0 ? 'Recuperação no tempo normal' : `Lesões ${pct(x * 40)} mais ${x > 0 ? 'curtas' : 'longas'}`),
+  },
+  diretor: {
+    nome: 'Diretor',
+    plural: 'diretores',
+    resumo: 'Bom: os clubes-máquina vendem mais barato a você e os jogadores aceitam salário menor.',
+    efeito: (x) => (Math.abs(x) < 0.1 ? 'Negocia pelo preço normal' : `Compras e salários ${Math.abs(x * 5).toFixed(1).replace('.', ',')}% mais ${x > 0 ? 'baratos' : 'caros'}`),
+  },
+  olheiro: {
+    nome: 'Olheiro',
+    plural: 'olheiros',
+    resumo: 'Bom: mais chance de os melhores garotos caírem na sua base.',
+    efeito: (x) => (x > 0.2 ? 'Traz mais talentos para a base' : x < -0.2 ? 'Perde os talentos para outros clubes' : 'Acha talentos na média'),
+  },
+  scout: {
+    nome: 'Scout',
+    plural: 'scouts',
+    resumo: 'Diz até onde um jogador pode evoluir. Quanto melhor, menor a margem.',
+    efeito: (x) => `Margem de ${Math.round(1 + (50 - 50 * x) * 0.09)} pontos para cima ou para baixo`,
+  },
+}
+
+export const departamentos = ['fisiologista', 'medico', 'diretor', 'olheiro', 'scout']

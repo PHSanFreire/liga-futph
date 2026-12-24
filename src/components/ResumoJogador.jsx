@@ -11,6 +11,7 @@ import Energia from './Energia.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 import OndeRende from './OndeRende.jsx'
 import PosBadge from './PosBadge.jsx'
+import ScoutJogador from './ScoutJogador.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
 import Tabs from './ui/Tabs.jsx'
@@ -289,6 +290,7 @@ export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaIn
         <Cabecalho jogador={jogador} outras={dados?.carreira.posicoes} energia={dados?.participacao.energia} posicaoNoTime={posicaoNoTime} perda={perda} />
         {acoes}
       </div>
+      <ScoutJogador jogadorId={jogador.id} className="mb-4" />
       <Tabs opcoes={ABAS} ativa={aba} aoMudar={setAba} className="mb-4" />
       {aba === 'geral' && (
         <div className="grid gap-5 sm:grid-cols-2">

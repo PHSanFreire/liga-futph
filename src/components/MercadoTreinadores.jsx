@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAcao } from '../hooks/useAcao.js'
 import { TEMPORADAS_PADRAO, moeda } from '../lib/formato.js'
-import { mentalidades, momentos } from '../lib/staff.js'
+import { cargos, departamentos, mentalidades, momentos } from '../lib/staff.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Bandeira, { BandeiraClube } from './Bandeira.jsx'
@@ -30,7 +30,7 @@ function Linha({ rotulo, children }) {
   )
 }
 
-function Contratacao({ t, atual, saldo, aoFechar, aoConcluir }) {
+function Contratacao({ t, cargo, atual, saldo, aoFechar, aoConcluir }) {
   const { ocupado, executar } = useAcao()
   const [temporadas, setTemporadas] = useState(TEMPORADAS_PADRAO)
   const hoje = Number(t.multa) + Number(atual?.rescisao ?? 0)
@@ -51,7 +51,7 @@ function Contratacao({ t, atual, saldo, aoFechar, aoConcluir }) {
       <button
         type="button"
         disabled={ocupado || falta}
-        onClick={() => executar('contratar_staff', { p_staff: t.id, p_temporadas: Number(temporadas) }, `${t.nome} é o novo treinador!`, aoConcluir)}
+        onClick={() => executar('contratar_staff', { p_staff: t.id, p_temporadas: Number(temporadas) }, `${t.nome} é o novo ${cargo.nome.toLowerCase()}!`, aoConcluir)}
         className="min-h-12 w-full rounded-lg bg-emerald-500 font-semibold text-slate-950 disabled:opacity-40"
       >
         {ocupado ? 'Aguarde…' : 'Contratar'}
@@ -60,8 +60,36 @@ function Contratacao({ t, atual, saldo, aoFechar, aoConcluir }) {
   )
 }
 
-// Mercado de treinadores (RPC staff_mercado): livres e os que trabalham em clubes-máquina.
-export default function MercadoTreinadores({ meuClube, aoAtualizarBase }) {
+// Mercado da comissão técnica (RPC staff_mercado): livres e os que trabalham em clubes-máquina.
+// comDeptos: departamentos ligados no banco; o cargo escolhido fica na URL (?cargo=scout).
+export default function MercadoTreinadores({ comDeptos, ...props }) {
+  const [params, setParams] = useSearchParams()
+  const pedido = params.get('cargo')
+  const funcao = comDeptos && departamentos.includes(pedido) ? pedido : 'treinador'
+  const escolher = (novo) =>
+    setParams(
+      (atual) => {
+        const p = new URLSearchParams(atual)
+        p.set('cargo', novo)
+        return p
+      },
+      { replace: true },
+    )
+  return (
+    <>
+      {comDeptos && (
+        <div className="mb-2">
+          <Filtro rotulo="Cargo" valor={funcao} opcoes={['treinador', ...departamentos].map((f) => [f, cargos[f].nome])} aoMudar={escolher} />
+        </div>
+      )}
+      <Lista key={funcao} funcao={funcao} {...props} />
+    </>
+  )
+}
+
+function Lista({ funcao, meuClube, aoAtualizarBase }) {
+  const cargo = cargos[funcao]
+  const deTreinador = funcao === 'treinador'
   const [onde, setOnde] = useState('')
   const [pode, setPode] = useState('')
   const [mentalidade, setMentalidade] = useState('')
@@ -70,7 +98,7 @@ export default function MercadoTreinadores({ meuClube, aoAtualizarBase }) {
   const [quantos, setQuantos] = useState(POR_VEZ)
   const [aberto, setAberto] = useState(null)
   const fechar = useCallback(() => setAberto(null), [])
-  const buscar = useCallback(() => supabase.rpc('staff_mercado'), [])
+  const buscar = useCallback(() => supabase.rpc('staff_mercado', { p_funcao: funcao }), [funcao])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar)
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
@@ -90,17 +118,21 @@ export default function MercadoTreinadores({ meuClube, aoAtualizarBase }) {
       <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Filtro rotulo="Situação" todos="Todos" valor={onde} opcoes={[['livres', 'Livres'], ['clubes', 'Em clubes']]} aoMudar={mudar(setOnde)} />
         {meuClube && <Filtro rotulo="Quem aceita" todos="Aceitam ou não" valor={pode} opcoes={[['sim', 'Aceitam meu clube']]} aoMudar={mudar(setPode)} />}
+        {deTreinador && (
+          <>
         <Filtro rotulo="Mentalidade" todos="Mentalidades" valor={mentalidade} opcoes={[['1', 'Ofensivos'], ['0', mentalidades[0] + 's'], ['-1', 'Defensivos']]} aoMudar={mudar(setMentalidade)} />
         <Filtro rotulo="Formação preferida" todos="Formações" valor={formacao} opcoes={[...new Set((dados.lista ?? []).map((t) => t.formacao))].filter(Boolean).sort().map((f) => [f, f])} aoMudar={mudar(setFormacao)} />
+          </>
+        )}
         <div className="col-span-2 sm:col-span-1">
           <Filtro rotulo="Ordenar por" valor={ordem} opcoes={ORDENS} aoMudar={mudar(setOrdem)} />
         </div>
       </div>
       <p className="mb-2 text-xs text-slate-500">
-        {lista.length} {lista.length === 1 ? 'treinador' : 'treinadores'}. Com 50 o time rende o normal; acima melhora, abaixo piora e ele erra na escalação.
+        {lista.length} {lista.length === 1 ? cargo.nome.toLowerCase() : cargo.plural}. {cargo.resumo}
       </p>
       {lista.length === 0 ? (
-        <Vazio>Nenhum treinador com esses filtros.</Vazio>
+        <Vazio>Ninguém com esses filtros.</Vazio>
       ) : (
         <ul className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 2xl:grid-cols-3">
           {lista.slice(0, quantos).map((t) => {
@@ -152,6 +184,7 @@ export default function MercadoTreinadores({ meuClube, aoAtualizarBase }) {
       {escolhido && (
         <Contratacao
           t={escolhido}
+          cargo={cargo}
           atual={dados.atual}
           saldo={meuClube.saldo}
           aoFechar={fechar}

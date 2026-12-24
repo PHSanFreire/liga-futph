@@ -188,7 +188,7 @@ export default function Mercado() {
         const novo = new URLSearchParams(atual)
         novo.set('aba', nova)
         // sub-aba e filtros da Negociações não valem nas outras abas
-        for (const k of ['sub', 'q', 'quem', 'ord', 'vis', 'tipo']) novo.delete(k)
+        for (const k of ['sub', 'q', 'quem', 'ord', 'vis', 'tipo', 'cargo']) novo.delete(k)
         return novo
       },
       { replace: true },
@@ -280,7 +280,7 @@ export default function Mercado() {
           ['livres', 'Agentes livres'],
           ['elencos', 'Elencos'],
           // Só com a comissão técnica ligada no banco
-          ...(Number(dados.parametros.motor_staff) === 1 ? [['treinadores', 'Treinadores']] : []),
+          ...(Number(dados.parametros.motor_staff) === 1 ? [['treinadores', Number(dados.parametros.motor_deptos) === 1 ? 'Comissão técnica' : 'Treinadores']] : []),
         ]}
         ativa={aba}
         aoMudar={(nova) => {
@@ -300,7 +300,7 @@ export default function Mercado() {
           aoAtualizarBase={recarregar}
         />
       ) : aba === 'treinadores' ? (
-        <MercadoTreinadores meuClube={meuClube} aoAtualizarBase={recarregar} />
+        <MercadoTreinadores comDeptos={Number(dados.parametros.motor_deptos) === 1} meuClube={meuClube} aoAtualizarBase={recarregar} />
       ) : (
         <>
       <div className="mb-3 space-y-2">

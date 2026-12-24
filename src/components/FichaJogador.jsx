@@ -14,6 +14,7 @@ import FolhaInferior from './FolhaInferior.jsx'
 import NegociacaoLivre from './NegociacaoLivre.jsx'
 import SeletorTemporadas from './SeletorTemporadas.jsx'
 import PosBadge from './PosBadge.jsx'
+import ScoutJogador from './ScoutJogador.jsx'
 
 const botao = 'min-h-12 w-full rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40'
 
@@ -302,6 +303,8 @@ export default function FichaJogador({ jogador, clube, meuClube, mercadoAberto, 
           </p>
         </div>
       </div>
+
+      <ScoutJogador jogadorId={jogador.id} />
 
       <Atributos jogador={jogador} />
 
