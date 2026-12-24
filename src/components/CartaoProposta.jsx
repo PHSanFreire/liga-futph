@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
+import ConsultarScout from './ConsultarScout.jsx'
 import FormContraEmprestimo from './FormContraEmprestimo.jsx'
 import FormContraproposta from './FormContraproposta.jsx'
 import HistoricoNegociacao from './HistoricoNegociacao.jsx'
@@ -107,6 +108,7 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
       )}
 
       {pendente && !vencida && !enviada && !acertados && <VontadeJogador vontade={vontade} />}
+      {pendente && !vencida && !enviada && !acertados && jogador && <ConsultarScout jogador={jogador} valor={emprestimo ? undefined : item.valor} />}
 
       {acertados && item.pedido_jogador == null && (
         <p role="status" className="mt-3 rounded-lg border border-sky-900 bg-sky-950 p-3 text-sm text-sky-300">

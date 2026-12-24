@@ -11,6 +11,7 @@ const rotulosLancamento = {
   venda_jogador: 'Venda',
   imposto_transferencia: 'Imposto',
   taxa_emprestimo: 'Empréstimo',
+  obra_estadio: 'Obra no estádio',
   salario: 'Salários',
   saldo_inicial: 'Caixa inicial',
   ajuste_admin: 'Ajuste do admin',

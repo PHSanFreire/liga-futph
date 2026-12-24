@@ -6,6 +6,7 @@ import BaseClube from '../components/BaseClube.jsx'
 import CampoEscalacao from '../components/CampoEscalacao.jsx'
 import { Enfermaria, Situacao } from '../components/Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
+import Estadio from '../components/Estadio.jsx'
 import FolhaNegociar from '../components/FolhaNegociar.jsx'
 import FolhaRenovacao from '../components/FolhaRenovacao.jsx'
 import Treinador from '../components/Treinador.jsx'
@@ -187,6 +188,7 @@ export default function MeuClube() {
       )}
 
       <Preparacao key={`prep-${meuClube.id}`} porId={porId} />
+      <Estadio key={`est-${meuClube.id}`} porId={porId} aoMudar={recarregar} />
 
       <div className="mt-4">
       {disponibilidade ? (
