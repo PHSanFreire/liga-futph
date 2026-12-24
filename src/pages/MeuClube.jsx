@@ -97,7 +97,8 @@ export default function MeuClube() {
     const disponibilidade = await buscarDisponibilidade(elenco.map((j) => j.id)).catch(() => null)
     // Se falhar, só não mostra a etiqueta "À venda"
     const { data: aVenda } = meuClube ? await supabase.from('jogadores_a_venda').select('jogador_id, minimo').eq('clube_id', meuClube.id) : {}
-    return { data: { meuClube, porId, parametros, elenco, cedidos, disponibilidade, aVenda: new Map((aVenda ?? []).map((v) => [v.jogador_id, v.minimo])) } }
+    const { data: emprestar } = meuClube ? await supabase.from('jogadores_para_emprestar').select('jogador_id').eq('clube_id', meuClube.id) : {}
+    return { data: { meuClube, porId, parametros, elenco, cedidos, disponibilidade, emprestar: new Set((emprestar ?? []).map((v) => v.jogador_id)), aVenda: new Map((aVenda ?? []).map((v) => [v.jogador_id, v.minimo])) } }
   }, [usuario.id])
 
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
@@ -107,7 +108,7 @@ export default function MeuClube() {
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const { meuClube, porId, parametros, elenco, cedidos, disponibilidade, aVenda } = dados
+  const { meuClube, porId, parametros, elenco, cedidos, disponibilidade, aVenda, emprestar } = dados
   if (!meuClube) return <SemClube />
 
   const camisas = numeroCamisa(elenco)
@@ -224,7 +225,7 @@ export default function MeuClube() {
                   ['Multa', moeda(j.multa_rescisoria)],
                   ...(estaProtegido(j.protegido_ate, hoje) ? [['', textoProtecao(j.protegido_ate, hoje)]] : []),
                 ]}
-                etiqueta={emprestado ? `Emprestado de ${porId.get(j.clube_dono_id)?.nome ?? 'outro clube'}` : aVenda.has(j.id) ? `À venda por ${moeda(aVenda.get(j.id))}` : null}
+                etiqueta={emprestado ? `Emprestado de ${porId.get(j.clube_dono_id)?.nome ?? 'outro clube'}` : [aVenda.has(j.id) && `À venda por ${moeda(aVenda.get(j.id))}`, emprestar.has(j.id) && 'Oferecido emprestado'].filter(Boolean).join(' · ') || null}
                 rodape={
                   temOpcao || vencendo || !emprestado ? (
                     <div className="space-y-2">
@@ -247,7 +248,7 @@ export default function MeuClube() {
                           onClick={() => setNegociando(j.id)}
                           className="w-full rounded-lg border border-slate-700 px-3 py-2.5 text-sm font-semibold text-slate-300 disabled:opacity-50"
                         >
-                          Vender ou rescindir
+                          Vender ou emprestar
                         </button>
                         </div>
                       )}

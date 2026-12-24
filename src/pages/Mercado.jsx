@@ -43,7 +43,10 @@ const botaoPagina = 'rounded-lg border border-slate-700 px-4 py-2 text-sm disabl
 async function buscarPagina({ aba, filtros, meuClubeId, clubesDaLiga }) {
   const elencos = aba === 'elencos'
   // Quem os donos puseram à venda: jogador_id -> preço mínimo (se falhar, só não mostra a etiqueta)
-  const vendas = elencos ? ((await supabase.from('jogadores_a_venda').select('jogador_id, minimo')).data ?? []) : []
+  // Se falhar, só não mostra as etiquetas
+  const [vendas, emprestimos] = elencos
+    ? (await Promise.all([supabase.from('jogadores_a_venda').select('jogador_id, minimo'), supabase.from('jogadores_para_emprestar').select('jogador_id, taxa')])).map((r) => r.data ?? [])
+    : [[], []]
   let consulta = supabase.from(elencos ? 'elenco_atual' : 'agentes_livres').select('*', { count: 'exact' })
 
   if (filtros.posicao) consulta = consulta.eq('posicao', filtros.posicao)
@@ -69,7 +72,7 @@ async function buscarPagina({ aba, filtros, meuClubeId, clubesDaLiga }) {
   // PGRST103: a página pedida deixou de existir (ex.: o último jogador dela foi contratado)
   if (error?.code === 'PGRST103') return { data: { linhas: [], total: 0, alemDoFim: true } }
   if (error) return { error }
-  return { data: { aVenda: new Map(vendas.map((v) => [v.jogador_id, v.minimo])), linhas: data, total: count ?? 0, alemDoFim: data.length === 0 && filtros.pagina > 1 } }
+  return { data: { aVenda: new Map(vendas.map((v) => [v.jogador_id, v.minimo])), emprestar: new Map(emprestimos.map((v) => [v.jogador_id, v.taxa])), linhas: data, total: count ?? 0, alemDoFim: data.length === 0 && filtros.pagina > 1 } }
 }
 
 // Clube na superliga e na série escolhidas (filtro vazio vale para todas)
@@ -106,7 +109,7 @@ function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
   if (carregando || alemDoFim) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const { linhas, total, aVenda } = dados
+  const { linhas, total, aVenda, emprestar } = dados
   const paginas = Math.max(Math.ceil(total / POR_PAGINA), 1)
   // Procura pelo id para a ficha mostrar sempre os dados mais recentes
   const jogador = atualizando ? null : linhas.find((j) => j.id === selecionado)
@@ -145,7 +148,7 @@ function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
                 ...(j.clube_id ? [['Clube', porId.get(j.clube_id)?.nome ?? '—']] : []),
                 ['Valor', moeda(j.valor)],
               ]}
-              etiqueta={j.contrato_tipo === 'emprestimo' ? 'Emprestado' : aVenda.has(j.id) ? `À venda a partir de ${moeda(aVenda.get(j.id))}` : null}
+              etiqueta={j.contrato_tipo === 'emprestimo' ? 'Emprestado' : [aVenda.has(j.id) && `À venda a partir de ${moeda(aVenda.get(j.id))}`, emprestar.has(j.id) && `Empréstimo a partir de ${moeda(emprestar.get(j.id))}`].filter(Boolean).join(' · ') || null}
             />
           ))}
         </ul>

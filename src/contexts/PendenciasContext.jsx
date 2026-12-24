@@ -28,16 +28,17 @@ export function PendenciasProvider({ children }) {
           .eq(coluna, clube.id)
           .eq('status', 'pendente')
           .gt('expira_em', agora)
-      const [t, e, c, p, o] = await Promise.all([
+      const [t, e, c, p, o, ce] = await Promise.all([
         contar('transferencias', 'clube_origem_id').is('contra_valor', null).is('jogador_em', null), // já pedi mais ou já aceitei: a vez é de outro
-        contar('emprestimos_propostas', 'clube_dono_id').is('jogador_em', null),
+        contar('emprestimos_propostas', 'clube_dono_id').neq('origem_proposta', 'oferta').is('jogador_em', null).is('contra_taxa', null),
         contar('transferencias', 'clube_destino_id').not('contra_valor', 'is', null),
         contar('transferencias', 'clube_destino_id').not('pedido_jogador', 'is', null), // jogador pediu salário maior
         contar('emprestimos_propostas', 'clube_destino_id').eq('origem_proposta', 'oferta').is('jogador_em', null), // me ofereceram um empréstimo
+        contar('emprestimos_propostas', 'clube_destino_id').not('contra_taxa', 'is', null), // contraproposta ao empréstimo que pedi
       ])
-      const falha = [t, e, c, p, o].find((r) => r.error)
+      const falha = [t, e, c, p, o, ce].find((r) => r.error)
       if (falha) throw falha.error
-      setRecebidas([t, e, c, p, o].reduce((soma, r) => soma + (r.count ?? 0), 0))
+      setRecebidas([t, e, c, p, o, ce].reduce((soma, r) => soma + (r.count ?? 0), 0))
     } catch {
       // Falha na contagem só esconde o selo; mantém o último valor
     }

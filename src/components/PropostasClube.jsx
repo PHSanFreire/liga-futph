@@ -50,6 +50,13 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
 
     const ids = [...new Set(itens.map((i) => i.jogador_id))]
     const jogadores = ids.length ? exigir(await supabase.from('jogadores').select('id, nome, posicao, nota, valor').in('id', ids)) : []
+    // Salário do jogador, para somar taxa e salário na contraproposta de empréstimo
+    const abertos = itens.filter((i) => i.tipo === 'emprestimo' && i.status === 'pendente')
+    if (abertos.length > 0) {
+      const { data: contratos } = await supabase.from('contratos').select('jogador_id, salario_mensal').eq('status', 'ativo').in('jogador_id', abertos.map((i) => i.jogador_id))
+      const salarios = new Map((contratos ?? []).map((k) => [k.jogador_id, Number(k.salario_mensal)]))
+      for (const i of abertos) i.salario = salarios.get(i.jogador_id)
+    }
     const vontadePorId = new Map([
       ...(vontades.data ?? []).map((v) => [`transferencia-${v.id}`, v]),
       ...(vontadesEmprestimo.data ?? []).map((v) => [`emprestimo-${v.id}`, v]),
@@ -105,7 +112,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
         ocupado={acoes.ocupado || atualizando}
         aoResponder={(aceitar) => acoes.responder(item, aceitar, nome, parametros.taxa_transferencia_pct)}
         aoCancelar={() => acoes.cancelar(item)}
-        aoContrapropor={(valor) => acoes.contrapropor(item, valor, outraParte)}
+        aoContrapropor={(valor, pct) => (item.tipo === 'emprestimo' ? acoes.contraproporEmprestimo(item, valor, pct, outraParte) : acoes.contrapropor(item, valor, outraParte))}
         aoResponderContra={(aceitar) => acoes.responderContra(item, aceitar, nome, parametros.taxa_transferencia_pct)}
       />
     )

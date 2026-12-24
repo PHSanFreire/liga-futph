@@ -88,8 +88,9 @@ function Transferencia({ item, nome }) {
   )
 }
 
+// direita: algo no canto do título (a tela inicial põe "Ver todas").
 // "Principais": no celular, cartões que passam para o lado; no computador, coluna à direita da lista
-export default function DestaquesNoticias({ itens, nomes }) {
+export default function DestaquesNoticias({ itens, nomes, direita }) {
   const [aberta, setAberta] = useState(null)
   const { superligas } = useOrigens()
   const fechar = useCallback(() => setAberta(null), [])
@@ -97,7 +98,7 @@ export default function DestaquesNoticias({ itens, nomes }) {
 
   return (
     <aside aria-label="Notícias principais" className="shrink-0 lg:order-2 lg:w-80 lg:overflow-y-auto lg:[scrollbar-width:thin]">
-      <SectionTitle className="mb-2">Principais</SectionTitle>
+      <SectionTitle className="mb-2" direita={direita}>Principais</SectionTitle>
       <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
         {itens.map((item) => (
           <li key={`${item.item_tipo}-${item.ref_id}`} className={`shrink-0 snap-start lg:w-auto ${itens.length === 1 ? 'w-full' : 'w-[78%] sm:w-72'}`}>

@@ -49,8 +49,31 @@ export function useAcoesProposta(aoConcluir) {
     executar('contrapropor', { p_id: item.id, p_valor: valor }, (r) => respostas[r?.resultado]?.(r) ?? 'Pedido enviado.', aoConcluir)
   }
 
+  // Contraproposta de empréstimo: taxa e parte do salário
+  function contraproporEmprestimo(item, taxa, pct, outro) {
+    const respostas = {
+      aceita: () => `${outro} aceitou! Agora falta o jogador responder.`,
+      melhorou: (r) => `${outro} mudou a oferta para ${moeda(r.taxa)} de taxa.${r.ultima ? ' É a última.' : ''}`,
+      manteve: () => `${outro} não aceitou e manteve a oferta.`,
+      desistiu: () => `${outro} não gostou e desistiu.`,
+      aguardando: () => `Contraproposta enviada. Agora é com o dono do ${outro}.`,
+      expirada: () => 'O prazo da proposta já tinha acabado.',
+    }
+    executar('contrapropor_emprestimo', { p_id: item.id, p_taxa: taxa, p_pct: pct }, (r) => respostas[r?.resultado]?.(r) ?? 'Contraproposta enviada.', aoConcluir)
+  }
+
   // Comprador responde ao valor pedido pelo vendedor
   async function responderContra(item, aceitar, nome, taxaTransferenciaPct) {
+    if (item.tipo === 'emprestimo') {
+      if (aceitar && !(await confirmar(`Pegar ${nome} emprestado por ${moeda(item.contra_taxa)} de taxa e ${Number(item.contra_pct)}% do salário?`))) return
+      executar(
+        'responder_contra_emprestimo',
+        { p_id: item.id, p_aceitar: aceitar },
+        aceitar ? `Clubes acertados! Agora falta ${nome} responder.` : 'Contraproposta recusada. Seu pedido anterior continua valendo.',
+        aoConcluir,
+      )
+      return
+    }
     if (aceitar) {
       const total = Number(item.contra_valor) + imposto(item.contra_valor, taxaTransferenciaPct)
       if (!(await confirmar(`Comprar ${nome} por ${moeda(item.contra_valor)}? Total com imposto: ${moeda(total)}.`))) return
@@ -72,5 +95,5 @@ export function useAcoesProposta(aoConcluir) {
     executar('responder_pedido_jogador', { p_id: item.id, p_aceitar: aceitar }, aceitar ? `${nome} agora é seu!` : 'Você desistiu da compra.', aoConcluir)
   }
 
-  return { ocupado, responder, cancelar, contrapropor, responderContra, responderPedido }
+  return { ocupado, responder, cancelar, contrapropor, contraproporEmprestimo, responderContra, responderPedido }
 }

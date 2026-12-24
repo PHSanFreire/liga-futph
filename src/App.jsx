@@ -10,6 +10,7 @@ import Clubes from './pages/Clubes.jsx'
 import ClubesInseridos from './pages/ClubesInseridos.jsx'
 import Dicas from './pages/Dicas.jsx'
 import EscolherClube from './pages/EscolherClube.jsx'
+import Inicio from './pages/Inicio.jsx'
 import Liga from './pages/Liga.jsx'
 import Convite from './pages/Convite.jsx'
 import Login from './pages/Login.jsx'
@@ -24,7 +25,8 @@ export default function App() {
       <Route path="/convite/:token" element={<Convite />} />
       <Route element={<RotaProtegida />}>
         <Route element={<Layout />}>
-          <Route path="/" element={<Noticias />} />
+          <Route path="/" element={<Inicio />} />
+          <Route path="/noticias" element={<Noticias />} />
           <Route path="/meu-clube" element={<MeuClube />} />
           <Route path="/clubes" element={<Clubes />} />
           <Route path="/clubes/inseridos" element={<ClubesInseridos />} />

@@ -8,7 +8,8 @@ import { lerValor } from '../lib/valores.js'
 import { BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
-import SectionTitle from './ui/SectionTitle.jsx'
+import OferecerEmprestado from './OferecerEmprestado.jsx'
+import Tabs from './ui/Tabs.jsx'
 
 // O que esperar do preço, na mesma régua que o banco usa para sortear as ofertas (_ofertas_a_venda)
 function expectativa(fracao) {
@@ -21,6 +22,7 @@ function expectativa(fracao) {
 
 function Formulario({ d, sugestao, aoConcluir }) {
   const { ocupado, executar } = useAcao()
+  const [aba, setAba] = useState('vender')
   const valor = Number(d.valor)
   const arredondar = (v) => Math.max(Math.round(v / 10000) * 10000, 1000)
   const [texto, setTexto] = useState(String(Number(d.minimo ?? sugestao ?? arredondar(valor))))
@@ -42,8 +44,10 @@ function Formulario({ d, sugestao, aoConcluir }) {
 
   return (
     <>
+      <Tabs opcoes={[['vender', aVenda ? 'À venda' : 'Vender'], ['emprestar', 'Emprestar'], ['rescindir', 'Rescindir']]} ativa={aba} aoMudar={setAba} className="mb-1" />
+      {aba === 'emprestar' && <OferecerEmprestado d={d} aoConcluir={aoConcluir} />}
+      {aba === 'vender' && (
       <form onSubmit={vender} className="space-y-3">
-        <SectionTitle className="mb-1">{aVenda ? 'À venda' : 'Colocar à venda'}</SectionTitle>
         <p className="text-sm text-slate-400">
           Você marca o preço mínimo e os clubes interessados mandam ofertas. Nada é vendido sem você aceitar.
           {d.ofertas > 0 && <b className="text-amber-300"> Já há {d.ofertas} {d.ofertas === 1 ? 'proposta' : 'propostas'} por ele.</b>}
@@ -92,9 +96,10 @@ function Formulario({ d, sugestao, aoConcluir }) {
           </button>
         </div>
       </form>
+      )}
 
-      <section className="space-y-2 border-t border-slate-800 pt-4">
-        <SectionTitle className="mb-1">Rescindir contrato</SectionTitle>
+      {aba === 'rescindir' && (
+      <section className="space-y-2">
         <p className="text-sm text-slate-400">
           Ele sai na hora como agente livre, e você não recebe nada por ele. O clube paga {Number(d.pct)}% dos salários até {data(d.fim)}.
         </p>
@@ -106,11 +111,12 @@ function Formulario({ d, sugestao, aoConcluir }) {
           Rescindir contrato
         </button>
       </section>
+      )}
     </>
   )
 }
 
-// Pôr à venda ou rescindir um jogador do meu clube (RPC opcoes_do_jogador).
+// Pôr à venda, oferecer emprestado ou rescindir um jogador do meu clube (RPC opcoes_do_jogador).
 // jogador: { id, nome }; sugestao: preço mínimo aconselhado pela comissão, opcional
 export default function FolhaNegociar({ jogador, sugestao, aoFechar, aoConcluir }) {
   const buscar = useCallback(() => supabase.rpc('opcoes_do_jogador', { p_jogador: jogador.id }), [jogador.id])

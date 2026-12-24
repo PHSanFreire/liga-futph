@@ -38,9 +38,10 @@ export const DICAS = [
     itens: [
       ['Comece pelas sugestões', 'Elas consideram as posições fracas do seu time e o dinheiro em caixa. Em Quem negociar, a comissão mostra quem está sobrando.', '/mercado?aba=sugestoes', 'Ver sugestões'],
       ['O jogador também decide', 'Depois que os clubes se acertam, ele pode aceitar, pedir mais salário ou recusar. Pesam a força do clube, a divisão e se ele vai jogar.'],
-      ['Peça mais', 'Recebeu proposta? Você pode pedir um valor maior até duas vezes. Se exagerar, o comprador desiste.', '/mercado?aba=propostas', 'Minhas propostas'],
+      ['Peça mais', 'Recebeu proposta? Você pode negociar até duas vezes, em venda e em empréstimo. Se exagerar, o outro clube pode desistir.', '/mercado?aba=propostas', 'Minhas propostas'],
       ['Idade é dinheiro', 'Com a mesma nota, o jovem vale mais. A maioria chega ao auge entre 27 e 30 anos e depois cai. Vender antes da queda rende mais.'],
       ['Empréstimo', 'Boa saída para cobrir uma posição sem gastar muito. Os clubes emprestam reservas e jovens, nunca os titulares importantes, e o jogador precisa querer ir. Ele vai com mais facilidade se for jogar.'],
+      ['Empreste quem não joga', 'Reserva parado custa salário. Em Meu Clube, toque em Vender ou emprestar: o outro clube paga uma taxa e parte do salário, e ele volta no fim do prazo.', '/meu-clube', 'Ir para Meu Clube'],
       ['Rescindir custa caro', 'Você paga metade dos salários que faltam. Antes, tente colocar o jogador à venda.'],
       ['Cuidado com o contrato', 'Jogador com contrato vencido sai de graça. Renove antes, principalmente quem você quer vender.'],
     ],
