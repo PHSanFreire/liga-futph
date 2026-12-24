@@ -168,6 +168,7 @@
 /* O gramado é escuro nos dois temas: o que é escrito nele não inverte */
 :root[data-tema="claro"] .gramado {
   --color-emerald-300: #5cf0b4;
+  --color-amber-300: #fcd34d;
 }
 
 body {

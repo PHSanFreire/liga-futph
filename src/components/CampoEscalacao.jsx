@@ -9,6 +9,7 @@ import { BandeiraJogador } from './Bandeira.jsx'
 import { Erro } from './Estado.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import PosBadge from './PosBadge.jsx'
+import SectionTitle from './ui/SectionTitle.jsx'
 import Skeleton from './ui/Skeleton.jsx'
 
 const SUFIXOS = ['jr', 'jr.', 'junior', 'júnior', 'filho', 'neto', 'sobrinho']
@@ -77,16 +78,17 @@ function Esqueleto() {
   return (
     <div role="status" aria-label="Carregando escalação" className="space-y-2">
       <Skeleton className="h-4 w-24" />
-      <Skeleton className="aspect-[100/130] w-full rounded-xl" />
+      <Skeleton className="mx-auto aspect-[100/118] w-full max-w-md rounded-xl sm:aspect-[100/130]" />
     </div>
   )
 }
 
-// Campo com a escalação titular do clube + reservas.
+// Campo com a escalação titular do clube (traz o próprio título) + reservas, que abrem no toque.
 // clubeId: clube a mostrar; fora: Map/Set (com .has(jogadorId)) de indisponíveis, opcional;
 // versao: qualquer valor que, ao mudar, recarrega os dados (ex.: escalação refeita).
 export default function CampoEscalacao({ clubeId, fora, versao }) {
   const [aberto, setAberto] = useState(null)
+  const [verReservas, setVerReservas] = useState(false)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const buscar = useCallback(async () => ({ data: await buscarEscalacaoDoClube(clubeId) }), [clubeId, versao])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
@@ -119,9 +121,9 @@ export default function CampoEscalacao({ clubeId, fora, versao }) {
 
   return (
     <div>
-      <p className="mb-2 text-sm font-bold tracking-wide text-emerald-300">Formação {dados.formacao ?? '—'}</p>
+      <SectionTitle as="h3" className="mb-2" direita={<span className="text-sm font-bold text-emerald-400">{dados.formacao ?? '—'}</span>}>Escalação</SectionTitle>
       <div
-        className="gramado relative mx-auto aspect-[100/130] w-full max-w-md overflow-hidden rounded-xl border border-emerald-900/60"
+        className="gramado relative mx-auto aspect-[100/118] w-full max-w-md sm:aspect-[100/130] overflow-hidden rounded-xl border border-emerald-900/60"
         style={{ background: 'repeating-linear-gradient(to bottom, #0b3d26 0 12.5%, #0d4a2d 12.5% 25%)' }}
       >
         <LinhasDoCampo />
@@ -144,8 +146,16 @@ export default function CampoEscalacao({ clubeId, fora, versao }) {
 
       {pronto.reservas.length > 0 && (
         <>
-          <p className="mt-4 mb-2 text-sm font-bold tracking-wide text-slate-300">Reservas ({pronto.reservas.length})</p>
-          <ul className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setVerReservas((v) => !v)}
+            aria-expanded={verReservas}
+            className="mt-2 flex min-h-11 w-full items-center justify-between rounded-lg border border-slate-800 bg-slate-900 px-3 text-sm font-bold text-slate-300"
+          >
+            Reservas ({pronto.reservas.length})
+            <span aria-hidden="true" className="text-slate-500">{verReservas ? '▲' : '▼'}</span>
+          </button>
+          {verReservas && <ul className="mt-2 grid grid-cols-2 gap-2">
             {pronto.reservas.map((j) => (
               <li key={j.id}>
                 <button
@@ -160,7 +170,7 @@ export default function CampoEscalacao({ clubeId, fora, versao }) {
                 </button>
               </li>
             ))}
-          </ul>
+          </ul>}
         </>
       )}
 

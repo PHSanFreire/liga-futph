@@ -88,13 +88,15 @@ export default function Clube() {
     const naFinancas = podeVerFinancas && aba === 'financas'
     conteudo = (
       <>
+        <div className={naFinancas ? '' : 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] lg:grid-rows-[auto_1fr] lg:gap-x-6'}>
+        <div className="min-w-0">
         <Card className="p-4">
           <h2 className="text-2xl font-bold">
             <BandeiraClube id={clube.id} className="mr-2" />
             {clube.nome}
           </h2>
           {clube.nivel && <p className="text-xs text-slate-400">{textoDoClube(clube)}</p>}
-          <div className="mt-3 flex gap-6">
+          <div className="mt-2 flex gap-6 sm:mt-3">
             <Stat rotulo="Saldo" valor={moeda(clube.saldo)} destaque />
             <Stat rotulo="Rating" valor={clube.rating} />
           </div>
@@ -125,10 +127,17 @@ export default function Clube() {
           </div>
         )}
 
-        {naFinancas ? (
-          <FinancasClube key={clube.id} clubeId={clube.id} />
-        ) : (
+        {naFinancas && <FinancasClube key={clube.id} clubeId={clube.id} />}
+        </div>
+
+        {!naFinancas && (
           <>
+            {/* O time aparece logo: ao lado no computador, embaixo do cabeçalho no celular */}
+            <div className="mt-4 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+              <CampoEscalacao key={clube.id} clubeId={clube.id} fora={disponibilidade?.fora} />
+            </div>
+
+            <div className="min-w-0 lg:col-start-1">
             <CompeticoesClube
               consulta={copas}
               liga={clube.nivel ? textoDoClube(clube) : ''}
@@ -163,16 +172,19 @@ export default function Clube() {
             <ContratacoesClube clubeId={clube.id} />
 
             <HistoricoClube clubeId={clube.id} superligaId={clube.superliga_id} copas={copas.dados?.historico ?? []} />
+            </div>
+          </>
+        )}
+        </div>
 
-            <SectionTitle>Escalação</SectionTitle>
-            <CampoEscalacao key={clube.id} clubeId={clube.id} fora={disponibilidade?.fora} />
-
+        {!naFinancas && (
+          <>
             <SectionTitle>Elenco ({elenco.length})</SectionTitle>
             <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>
             {elenco.length === 0 ? (
               <Vazio>Este clube não tem jogadores.</Vazio>
             ) : (
-              <ul className="space-y-2">
+              <ul className="space-y-2 xl:grid xl:grid-cols-2 xl:gap-3 xl:space-y-0">
                 {elenco.map((jogador) => (
                   <JogadorCard
                     key={jogador.id}

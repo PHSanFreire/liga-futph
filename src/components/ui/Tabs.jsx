@@ -1,3 +1,4 @@
+import { mostrarNaBarra } from '../../lib/rolagem.js'
 // opcoes: lista de [chave, rótulo]. Pílulas que rolam para o lado quando não cabem; a ativa brilha.
 export default function Tabs({ opcoes, ativa, aoMudar, className = 'mb-3' }) {
   return (
@@ -9,7 +10,7 @@ export default function Tabs({ opcoes, ativa, aoMudar, className = 'mb-3' }) {
           onClick={() => aoMudar(chave)}
           aria-pressed={ativa === chave}
           // Traz a aba ativa para a área visível numa tela estreita
-          ref={ativa === chave ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : null}
+          ref={ativa === chave ? mostrarNaBarra : null}
           className={`font-display min-h-10 shrink-0 rounded-full border px-4 text-sm font-semibold tracking-wide whitespace-nowrap uppercase transition-[box-shadow,background-color,color] duration-200 ${
             ativa === chave
               ? 'border-emerald-400 bg-emerald-400 text-slate-950 shadow-glow'

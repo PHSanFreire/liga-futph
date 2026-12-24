@@ -1,3 +1,4 @@
+import { mostrarNaBarra } from '../lib/rolagem.js'
 import { nomeCurto } from '../lib/superligas.js'
 
 // Chips das superligas, que rolam para o lado numa tela estreita.
@@ -13,7 +14,7 @@ export default function SeletorSuperliga({ superligas, ativa, aoEscolher, comTod
           type="button"
           aria-pressed={ativa === id}
           // Traz o chip ativo para a área visível
-          ref={ativa === id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : null}
+          ref={ativa === id ? mostrarNaBarra : null}
           onClick={() => aoEscolher(id)}
           className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-medium whitespace-nowrap ${
             ativa === id ? 'border-emerald-500 bg-emerald-500 text-slate-950' : 'border-slate-700 bg-slate-900 text-slate-400'

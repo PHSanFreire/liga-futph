@@ -133,9 +133,10 @@ export default function MeuClube() {
   }
 
   return (
-    <section className="lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-6">
-      {/* No desktop o resumo fica ao lado do elenco e acompanha a rolagem */}
-      <div className="lg:sticky lg:top-[calc(var(--topo)+1rem)]">
+    <section>
+      {/* O time aparece logo: ao lado do resumo no computador, embaixo dele no celular */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] lg:grid-rows-[auto_1fr] lg:gap-x-6">
+      <div className="min-w-0">
       <Card className="p-4">
         <h2 className="text-2xl font-bold">
           <BandeiraClube id={meuClube.id} className="mr-2" />
@@ -148,6 +149,13 @@ export default function MeuClube() {
         </div>
       </Card>
 
+      </div>
+
+      <div className="mt-4 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+        <CampoEscalacao key={meuClube.id} clubeId={meuClube.id} fora={disponibilidade?.fora} />
+      </div>
+
+      <div className="min-w-0 lg:col-start-1">
       {disponibilidade ? (
         <Enfermaria jogadores={elenco} fora={disponibilidade.fora} />
       ) : (
@@ -155,19 +163,12 @@ export default function MeuClube() {
           Não foi possível carregar lesões e suspensões.
         </p>
       )}
-      </div>
-
-      <div className="min-w-0">
-
-      <SectionTitle>Escalação</SectionTitle>
-      <CampoEscalacao key={meuClube.id} clubeId={meuClube.id} fora={disponibilidade?.fora} />
-
       <SectionTitle>Elenco ({elenco.length})</SectionTitle>
       <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>
       {elenco.length === 0 ? (
         <Vazio>Seu clube não tem jogadores.</Vazio>
       ) : (
-        <ul className="space-y-2 xl:grid xl:grid-cols-2 xl:gap-3 xl:space-y-0">
+        <ul className="space-y-2 2xl:grid 2xl:grid-cols-2 2xl:gap-3 2xl:space-y-0">
           {elenco.map((j) => {
             const emprestado = j.contrato_tipo === 'emprestimo'
             const temOpcao = emprestado && j.opcao_compra != null
@@ -232,7 +233,7 @@ export default function MeuClube() {
         clubeId={meuClube.id}
         podeGerir
         aoSubir={recarregar}
-        className="space-y-2 xl:grid xl:grid-cols-2 xl:gap-3 xl:space-y-0"
+        className="space-y-2 2xl:grid 2xl:grid-cols-2 2xl:gap-3 2xl:space-y-0"
       />
 
       {cedidos.length > 0 && (
@@ -260,6 +261,7 @@ export default function MeuClube() {
         </>
       )}
 
+      </div>
       </div>
 
       {jogadorRenovando && (
