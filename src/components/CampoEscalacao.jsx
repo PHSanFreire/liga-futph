@@ -2,13 +2,13 @@ import { useCallback, useMemo, useState } from 'react'
 import { numeroCamisa } from '../lib/camisa.js'
 import { buscarEscalacaoDoClube } from '../lib/escalacao.js'
 import { posicionarTitulares } from '../lib/formacoes.js'
-import { corPosicao, nomeDaPosicao } from '../lib/posicao.js'
+import { corPosicao } from '../lib/posicao.js'
 import { useConsulta } from '../lib/useConsulta.js'
-import Atributos from './Atributos.jsx'
 import { BandeiraJogador } from './Bandeira.jsx'
 import { Erro } from './Estado.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import PosBadge from './PosBadge.jsx'
+import ResumoJogador from './ResumoJogador.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
 import Skeleton from './ui/Skeleton.jsx'
 
@@ -175,25 +175,14 @@ export default function CampoEscalacao({ clubeId, fora, versao }) {
       )}
 
       {jogadorAberto && (
-        <FolhaInferior titulo={`${pronto.numeros.get(jogadorAberto.id)} · ${jogadorAberto.nome}`} aoFechar={fechar}>
-          <p className="flex items-center gap-2 text-sm text-slate-300">
-            <BandeiraJogador id={jogadorAberto.id} />
-            <PosBadge pos={jogadorAberto.posicao} />
-            <span>Nota {jogadorAberto.nota ?? '—'}</span>
-            {jogadorAberto.idade != null && <span>· {jogadorAberto.idade} anos</span>}
-          </p>
-          <p className="text-sm text-slate-400">
-            {nomeDaPosicao(jogadorAberto.posicao)} de origem.
-            {titularAberto && titularAberto.posicao_slot !== jogadorAberto.posicao && ` Neste time joga de ${nomeDaPosicao(titularAberto.posicao_slot).toLowerCase()}`}
-            {titularAberto?.perda > 0 && (
-              <>
-                {' '}e rende <span className="font-semibold text-amber-300">{titularAberto.perda} pontos a menos</span>
-              </>
-            )}
-            {titularAberto && titularAberto.posicao_slot !== jogadorAberto.posicao && '.'}
-          </p>
-          <Atributos jogador={jogadorAberto} />
-          <p className="text-xs text-slate-500">Número gerado por convenção, não é o número oficial do FC27.</p>
+        <FolhaInferior
+          titulo={`${pronto.numeros.get(jogadorAberto.id)} · ${jogadorAberto.nome}`}
+          icone={<BandeiraJogador id={jogadorAberto.id} className="mr-2" />}
+          aoFechar={fechar}
+          centro
+          larga
+        >
+          <ResumoJogador key={jogadorAberto.id} jogador={jogadorAberto} posicaoNoTime={titularAberto?.posicao_slot} perda={titularAberto?.perda} />
         </FolhaInferior>
       )}
     </div>

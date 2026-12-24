@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 
-// Modal em formato de "bottom sheet"
-export default function FolhaInferior({ titulo, icone, aoFechar, children }) {
+// Janela sobre a tela: no celular sobe de baixo; no computador fica no centro.
+// centro: centralizada também no celular. larga: mais espaço, para conteúdo em duas colunas.
+export default function FolhaInferior({ titulo, icone, aoFechar, centro = false, larga = false, children }) {
   useEffect(() => {
     const aoTeclar = (e) => e.key === 'Escape' && aoFechar()
     document.addEventListener('keydown', aoTeclar)
@@ -13,15 +14,15 @@ export default function FolhaInferior({ titulo, icone, aoFechar, children }) {
   }, [aoFechar])
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center">
+    <div className={`fixed inset-0 z-40 flex justify-center sm:items-center sm:p-6 ${centro ? 'items-center p-3' : 'items-end'}`}>
       <button type="button" aria-label="Fechar" onClick={aoFechar} className="absolute inset-0 bg-black/70" />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={titulo}
-        className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border-t border-slate-700 bg-slate-950"
+        className={`relative max-h-[88dvh] w-full overflow-y-auto overscroll-contain border-slate-700 bg-slate-950 sm:rounded-2xl sm:border ${larga ? 'max-w-3xl' : 'max-w-lg'} ${centro ? 'rounded-2xl border' : 'rounded-t-2xl border-t'}`}
       >
-        <div className="sticky top-0 flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-950 px-4 py-3">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-950 px-4 py-3">
           <h2 className="truncate text-lg font-semibold">
             {icone}
             {titulo}
