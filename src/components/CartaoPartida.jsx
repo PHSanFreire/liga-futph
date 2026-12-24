@@ -4,13 +4,21 @@ import GolsDaPartida from './GolsDaPartida.jsx'
 import Escudo from './Escudo.jsx'
 import SiglaSuperliga from './SiglaSuperliga.jsx'
 
+const resultados = {
+  V: ['Vitória', 'bg-success-950 text-success-300'],
+  E: ['Empate', 'bg-slate-800 text-slate-300'],
+  D: ['Derrota', 'bg-red-950 text-red-300'],
+}
 const situacoes = { cancelada: 'Cancelado', wo: 'W.O.' }
 
 // Partida simulada: o toque abre e fecha os gols
-export default function CartaoPartida({ partida: p, nomes, meuClubeId }) {
+// resultadoDe: id do clube cujo resultado (vitória, empate, derrota) aparece no cartão, opcional
+export default function CartaoPartida({ partida: p, nomes, meuClubeId, resultadoDe }) {
   const [aberto, setAberto] = useState(false)
   const meu = p.mandante_id === meuClubeId || p.visitante_id === meuClubeId
   const nome = (id) => nomes.get(id)?.nome ?? '—'
+  const saldo = resultadoDe && jogada(p) ? (p.mandante_id === resultadoDe ? 1 : -1) * (p.gols_mandante - p.gols_visitante) : null
+  const [nomeDoResultado, corDoResultado] = saldo == null ? [] : resultados[saldo > 0 ? 'V' : saldo < 0 ? 'D' : 'E']
   const expansivel = p.status === 'simulada'
   const Resumo = expansivel ? 'button' : 'div'
   // Só nos jogos de copa os clubes podem ser de superligas diferentes
@@ -42,6 +50,7 @@ export default function CartaoPartida({ partida: p, nomes, meuClubeId }) {
           <span className="mt-1 block text-center text-xs font-medium break-words text-success-400">{nome(p.vencedor_penaltis_id)} venceu {p.penaltis_vencedor == null ? '' : 'por '}{textoPenaltis(p)}</span>
         )}
         <span className="mt-1 block text-center text-xs text-slate-500">
+          {nomeDoResultado && <span className={`mr-1.5 rounded px-1.5 py-0.5 font-semibold ${corDoResultado}`}>{nomeDoResultado}</span>}
           {dataHoraJogo(p.agendada_para)}
           {situacoes[p.status] && <span className="font-semibold text-amber-300"> · {situacoes[p.status]}</span>}
           {expansivel && <span aria-hidden="true"> {aberto ? '▲' : '▼'}</span>}

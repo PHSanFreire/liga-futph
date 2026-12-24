@@ -5,6 +5,7 @@ import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
 import DestaquesNoticias from '../components/DestaquesNoticias.jsx'
 import Escudo from '../components/Escudo.jsx'
 import { Carregando, Erro } from '../components/Estado.jsx'
+import JogosDoClube from '../components/JogosDoClube.jsx'
 import SemClube from '../components/SemClube.jsx'
 import UltimosResultados from '../components/UltimosResultados.jsx'
 import Card from '../components/ui/Card.jsx'
@@ -183,7 +184,7 @@ export default function Inicio() {
     )
   }
 
-  const { meuClube, porId, destaques, proximo, resultados, tabela, artilheiros } = dados
+  const { temporadaId, meuClube, porId, destaques, proximo, resultados, tabela, artilheiros } = dados
   const posicao = tabela.find((l) => l.clube_id === meuClube?.id && l.jogos > 0)?.posicao
   const colunas = destaques.length > 0 ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-6' : ''
   return (
@@ -204,9 +205,12 @@ export default function Inicio() {
           <DestaquesNoticias itens={destaques} nomes={porId} direita={<Link to="/noticias" className={verMais}>Ver todas</Link>} />
         </div>
       )}
-      <div className={`min-w-0 space-y-5 lg:col-start-1 lg:grid lg:items-start lg:gap-6 lg:space-y-0 ${destaques.length > 0 ? '' : 'lg:mt-6'} ${tabela.length > 0 && artilheiros.length > 0 ? 'lg:grid-cols-2' : ''}`}>
+      <div className={`min-w-0 space-y-5 lg:col-start-1 lg:space-y-6 ${destaques.length > 0 ? '' : 'lg:mt-6'}`}>
+      <div className={`min-w-0 space-y-5 lg:grid lg:items-start lg:gap-6 lg:space-y-0 ${tabela.length > 0 && artilheiros.length > 0 ? 'lg:grid-cols-2' : ''}`}>
         {tabela.length > 0 && <MiniTabela clube={meuClube} tabela={tabela} />}
         {artilheiros.length > 0 && <Artilheiros linhas={artilheiros} meuClubeId={meuClube?.id} />}
+      </div>
+        {meuClube && temporadaId && <JogosDoClube key={`${meuClube.id}-${temporadaId}`} clubeId={meuClube.id} temporadaId={temporadaId} nomes={porId} />}
       </div>
     </section>
   )

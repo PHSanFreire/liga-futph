@@ -9,6 +9,7 @@ import PosBadge from './PosBadge.jsx'
 import VontadeJogador from './VontadeJogador.jsx'
 import { useLiga } from '../contexts/liga.js'
 import { data, dataLocal, formatarPrazo, moeda, tempoRestante, textoAgenteLivre, textoFimContrato } from '../lib/formato.js'
+import Idade from './Idade.jsx'
 
 const rotulosStatus = {
   pendente: 'Pendente',
@@ -56,6 +57,9 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
                 <PosBadge pos={jogador.posicao} /> <b className="text-slate-200">{jogador.nota}</b>
               </span>
             )}
+          </p>
+          <p>
+            <Idade nascimento={jogador?.data_nascimento} posicao={jogador?.posicao} />
           </p>
           <p className="text-xs text-slate-400">
             {enviada ? 'Para' : 'De'}: <BandeiraClube id={outroClubeId} className="mr-1" />

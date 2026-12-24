@@ -16,6 +16,7 @@ import SeletorTemporadas from './SeletorTemporadas.jsx'
 import PosBadge from './PosBadge.jsx'
 import ScoutJogador from './ScoutJogador.jsx'
 import VontadeJogador from './VontadeJogador.jsx'
+import Idade from './Idade.jsx'
 
 const botao = 'min-h-12 w-full rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40'
 
@@ -360,7 +361,7 @@ export default function FichaJogador({ jogador, clube, meuClube, mercadoAberto, 
           <p><PosBadge pos={jogador.posicao} /></p>
           <p>
             {clube?.nome ?? 'Agente livre'}
-            {jogador.idade != null && ` · ${jogador.idade} anos`}
+            <Idade idade={jogador.idade} posicao={jogador.posicao} className="ml-2" />
           </p>
         </div>
       </div>

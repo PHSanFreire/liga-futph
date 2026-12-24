@@ -11,6 +11,7 @@ import QuemNegociar from './QuemNegociar.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
 import Tabs from './ui/Tabs.jsx'
+import Idade from './Idade.jsx'
 
 const GRUPOS = [
   ['agora', 'Reforços para agora', 'Melhoram o time já, mas custam caro.'],
@@ -42,8 +43,9 @@ function Sugestao({ s, clube, aoAbrir }) {
             <PosBadge pos={s.posicao} className="shrink-0" />
           </span>
           <span className="block truncate text-xs text-slate-400">
+            <Idade idade={s.idade} posicao={s.posicao} className="mr-1.5" />
             {s.clube_id && <BandeiraClube id={s.clube_id} className="mr-1" />}
-            {s.clube_id ? (clube?.nome ?? '—') : 'Agente livre'} · {s.idade} anos
+            {s.clube_id ? (clube?.nome ?? '—') : 'Agente livre'}
           </span>
           <span className="mt-1 block text-sm text-slate-300">
             {s.grupo === 'futuro' ? (

@@ -17,6 +17,7 @@ import OndeRende from './OndeRende.jsx'
 import ParticipacaoJogador from './ParticipacaoJogador.jsx'
 import PosBadge from './PosBadge.jsx'
 import ScoutJogador from './ScoutJogador.jsx'
+import Idade from './Idade.jsx'
 
 const MINIMO_LETRAS = 2
 const ATRASO_MS = 300
@@ -198,7 +199,7 @@ function LinhaJogador({ j, aoAbrir }) {
           </span>
           <span className="flex items-center gap-2 text-xs text-slate-400">
             <PosBadge pos={j.posicao} />
-            {j.idade != null && <span>{j.idade} anos</span>}
+            <Idade idade={j.idade} posicao={j.posicao} />
           </span>
           <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-slate-300">
             {j.superliga_id && <BandeiraClube id={j.clube_id} />}

@@ -44,6 +44,7 @@ export async function buscarInicio(usuarioId, hoje) {
     temporada ? semQuebrar(buscarArtilhariaGeral(temporada.id, 'gols'), []) : [],
   ])
   return {
+    temporadaId: temporada?.id,
     meuClube,
     porId,
     destaques,

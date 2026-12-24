@@ -8,6 +8,7 @@ import { BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import SeletorTemporadas from './SeletorTemporadas.jsx'
+import Idade from './Idade.jsx'
 
 const campo = 'mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base outline-none focus:border-emerald-400'
 
@@ -35,7 +36,7 @@ function Formulario({ jogador, piso, hoje, aoConcluir }) {
     // noValidate: o motivo é explicado na própria tela, não no balão do navegador
     <form onSubmit={enviar} noValidate className="space-y-3">
       <p className="text-sm text-slate-400">
-        {jogador.idade != null && `${jogador.idade} anos · `}
+        <Idade idade={jogador.idade} posicao={jogador.posicao} className="mr-1.5" />
         {AVISO_SALARIO}. Atual: {moeda(jogador.salario_mensal)}/mês
       </p>
       <label className="block text-sm text-slate-300">

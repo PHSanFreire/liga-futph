@@ -8,6 +8,7 @@ import FolhaNegociar from './FolhaNegociar.jsx'
 import PosBadge from './PosBadge.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
+import Idade from './Idade.jsx'
 
 const GRUPOS = [
   ['liberar', 'Pode liberar', 'Não fazem falta. Aceite até abaixo do valor de mercado.'],
@@ -34,7 +35,7 @@ function Linha({ j, aVenda, aoAbrir }) {
               {j.nome}
             </span>
             <PosBadge pos={j.posicao} className="shrink-0" />
-            <span className="shrink-0 text-xs text-slate-400">{j.idade} anos</span>
+            <Idade idade={j.idade} posicao={j.posicao} />
           </span>
           <span className="mt-0.5 block text-sm text-slate-300">{motivo(j)}</span>
           <span className="mt-1 flex flex-wrap gap-x-3 text-xs text-slate-400">

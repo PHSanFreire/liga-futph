@@ -49,7 +49,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
     ].sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em))
 
     const ids = [...new Set(itens.map((i) => i.jogador_id))]
-    const jogadores = ids.length ? exigir(await supabase.from('jogadores').select('id, nome, posicao, nota, valor').in('id', ids)) : []
+    const jogadores = ids.length ? exigir(await supabase.from('jogadores').select('id, nome, posicao, nota, valor, data_nascimento').in('id', ids)) : []
     // Salário do jogador, para somar taxa e salário na contraproposta de empréstimo
     const abertos = itens.filter((i) => i.tipo === 'emprestimo' && i.status === 'pendente')
     if (abertos.length > 0) {

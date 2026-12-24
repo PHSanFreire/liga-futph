@@ -18,12 +18,20 @@ function clima(valor) {
   return [Smile, 'text-success-400', 'Clima bom: o time rende um pouco mais.']
 }
 
-// Humor do elenco (RPC humor_elenco; nula com o motor desligado ou antes da primeira semana)
+// Humor do elenco (RPC humor_elenco; nula com o motor desligado)
 export default function Vestiario({ aoNegociar }) {
   const { ocupado, executar } = useAcao()
   const buscar = useCallback(async () => ({ data: exigir(await supabase.rpc('humor_elenco')) }), [])
   const { dados, recarregar } = useConsulta(buscar, { manter: true })
-  if (!dados?.lista?.length) return null
+  if (!dados) return null
+  if (!dados.lista?.length) {
+    return (
+      <section>
+        <SectionTitle>Vestiário</SectionTitle>
+        <p className="rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm text-slate-400">O humor do elenco aparece depois da primeira revisão, que é feita a cada 7 dias da liga.</p>
+      </section>
+    )
+  }
 
   const [Icone, cor, texto] = clima(Number(dados.clima))
   const chateados = dados.lista.filter((j) => j.pediu || j.humor < LIMITE || j.promessa_ate)
@@ -40,7 +48,7 @@ export default function Vestiario({ aoNegociar }) {
         <p className="flex items-center gap-2 p-3 text-sm">
           <Icone aria-hidden="true" className={`size-5 shrink-0 ${cor}`} />
           <span>
-            {texto} {chateados.length === 0 && 'Ninguém está reclamando.'}
+            {texto} {chateados.length === 0 && 'Ninguém está reclamando agora.'}
           </span>
         </p>
         {chateados.length > 0 && (

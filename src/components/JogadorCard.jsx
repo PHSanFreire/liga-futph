@@ -6,6 +6,7 @@ import OndeRende from './OndeRende.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import PosBadge from './PosBadge.jsx'
 import ScoutJogador from './ScoutJogador.jsx'
+import Idade from './Idade.jsx'
 
 // detalhes: lista de [rótulo, valor] abaixo do nome
 // aoAbrir: se informado, o toque abre a ficha em vez de expandir os atributos
@@ -31,10 +32,10 @@ export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, 
             <BandeiraJogador id={jogador.jogador_id ?? jogador.id} className="mr-1.5" />
             {jogador.nome}
           </span>
-          <span className="flex flex-wrap gap-x-3 text-xs text-slate-400">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-400">
             <PosBadge pos={jogador.posicao} />
             {jogador.posicoes?.length > 0 && <span className="font-semibold">também {jogador.posicoes.join(', ')}</span>}
-            {jogador.idade != null && <span>{jogador.idade} anos</span>}
+            <Idade idade={jogador.idade} posicao={jogador.posicao} />
             <Energia valor={energia} />
             {detalhes.map(([rotulo, valor]) => (
               <span key={rotulo || valor}>

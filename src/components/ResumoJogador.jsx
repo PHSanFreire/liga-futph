@@ -17,6 +17,7 @@ import ScoutJogador from './ScoutJogador.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
 import Tabs from './ui/Tabs.jsx'
+import Idade from './Idade.jsx'
 
 const TITULO = 'mb-2'
 const caixa = 'rounded-xl border border-slate-800 bg-slate-900 p-3'
@@ -239,7 +240,7 @@ function Cabecalho({ jogador, outras, energia, posicaoNoTime, perda }) {
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <PosBadge pos={jogador.posicao} />
           <span className="font-medium">{nomeDaPosicao(jogador.posicao)}</span>
-          {jogador.idade != null && <span className="text-slate-400">{jogador.idade} anos</span>}
+          <Idade idade={jogador.idade} posicao={jogador.posicao} />
         </p>
         {outras?.length > 0 && (
           <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
