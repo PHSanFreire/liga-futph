@@ -88,6 +88,10 @@ function Temporada({ participacao, carreira }) {
 
 function Carreira({ carreira }) {
   const soma = (campo) => carreira.temporadas.reduce((t, l) => t + Number(l[campo]), 0)
+  // Média da carreira: cada temporada pesa pelos minutos jogados
+  const comMedia = carreira.temporadas.filter((l) => l.media != null && l.minutos > 0)
+  const minutosComMedia = comMedia.reduce((t, l) => t + Number(l.minutos), 0)
+  const mediaGeral = minutosComMedia > 0 ? comMedia.reduce((t, l) => t + Number(l.media) * Number(l.minutos), 0) / minutosComMedia : null
   const celula = 'py-1.5 text-center tabular-nums'
   return (
     <section>
@@ -100,9 +104,11 @@ function Carreira({ carreira }) {
             <thead className="text-slate-500">
               <tr>
                 <th className="pb-1 text-left font-medium">Temporada</th>
-                <th className="w-12 pb-1 font-medium">Jogos</th>
-                <th className="w-12 pb-1 font-medium">Gols</th>
-                <th className="w-12 pb-1 font-medium">Assist.</th>
+                <th className="w-10 pb-1 font-medium">Jogos</th>
+                <th className="w-12 pb-1 font-medium">Min.</th>
+                <th className="w-9 pb-1 font-medium">Gols</th>
+                <th className="w-11 pb-1 font-medium">Assist.</th>
+                <th className="w-11 pb-1 font-medium">Média</th>
               </tr>
             </thead>
             <tbody>
@@ -113,16 +119,20 @@ function Carreira({ carreira }) {
                     {l.clubes && <span className="block truncate text-slate-500">{l.clubes}</span>}
                   </td>
                   <td className={celula}>{l.jogos}</td>
+                  <td className={celula}>{Number(l.minutos).toLocaleString('pt-BR')}</td>
                   <td className={celula}>{l.gols}</td>
                   <td className={celula}>{l.assistencias}</td>
+                  <td className={`${celula} font-semibold`}>{textoDaNota(l.media)}</td>
                 </tr>
               ))}
               {carreira.temporadas.length > 1 && (
                 <tr className="border-t border-slate-700 font-bold">
-                  <td className="py-1.5">Total</td>
+                  <td className="py-1.5">{carreira.temporadas.length} temporadas</td>
                   <td className={celula}>{soma('jogos')}</td>
+                  <td className={celula}>{soma('minutos').toLocaleString('pt-BR')}</td>
                   <td className={celula}>{soma('gols')}</td>
                   <td className={celula}>{soma('assistencias')}</td>
+                  <td className={celula}>{textoDaNota(mediaGeral)}</td>
                 </tr>
               )}
             </tbody>
