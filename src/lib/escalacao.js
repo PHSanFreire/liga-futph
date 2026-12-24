@@ -13,12 +13,14 @@ export const buscarPerdas = () =>
 // Escalação titular + elenco do clube. Só leitura das tabelas que o app já usa.
 // elenco: elenco_atual (inclui atributos para a ficha). Titular que não esteja no elenco
 // (ex.: emprestado) vem da tabela jogadores, só com nome, posição e nota.
-export async function buscarEscalacaoDoClube(clubeId) {
-  const [escalacao, titulares, elenco, perdas] = await Promise.all([
-    supabase.from('escalacoes').select('formacao, auto').eq('clube_id', clubeId).maybeSingle().then(exigir),
+// paraEditar: traz também o que o editor do dono precisa, em "edicao".
+export async function buscarEscalacaoDoClube(clubeId, paraEditar = false) {
+  const [escalacao, titulares, elenco, perdas, edicao] = await Promise.all([
+    supabase.from('escalacoes').select('formacao').eq('clube_id', clubeId).maybeSingle().then(exigir),
     supabase.from('escalacao_jogadores').select('slot, jogador_id, posicao_slot').eq('clube_id', clubeId).order('slot').then(exigir),
     supabase.from('elenco_atual').select('*').eq('clube_id', clubeId).order('nota', { ascending: false }).order('nome').then(exigir),
     buscarPerdas(),
+    paraEditar ? buscarParaEditar(clubeId) : null,
   ])
 
   const porId = new Map(elenco.map((j) => [j.id, j]))
@@ -30,7 +32,7 @@ export async function buscarEscalacaoDoClube(clubeId) {
 
   return {
     formacao: escalacao?.formacao ?? null,
-    auto: escalacao?.auto ?? true,
+    edicao,
     // perda: pontos a menos por jogar fora da posição de origem
     titulares: titulares.map((t) => {
       const jogador = porId.get(t.jogador_id) ?? null
@@ -42,14 +44,14 @@ export async function buscarEscalacaoDoClube(clubeId) {
 
 // O que o editor precisa além da escalação atual: formações possíveis, perdas e a escolha já salva do dono.
 // plano: [{ slot, jogador_id, posicao_slot }] (vazio na automática)
-export async function buscarParaEditar(clubeId) {
+async function buscarParaEditar(clubeId) {
   const [modelos, perdas, plano, escalacao] = await Promise.all([
     comCache('formacoes_modelo', async () => exigir(await supabase.from('formacoes_modelo').select('id, formacao, rotulo, slots').order('id'))),
     buscarPerdas(),
     supabase.from('escalacao_manual').select('slot, jogador_id, posicao_slot').eq('clube_id', clubeId).order('slot').then(exigir),
-    supabase.from('escalacoes').select('auto, poupar').eq('clube_id', clubeId).maybeSingle().then(exigir),
+    supabase.from('escalacoes').select('auto, poupar, anterior').eq('clube_id', clubeId).maybeSingle().then(exigir),
   ])
-  return { modelos, perdas, plano, auto: escalacao?.auto ?? true, poupar: escalacao?.poupar ?? false }
+  return { modelos, perdas, plano, auto: escalacao?.auto ?? true, poupar: escalacao?.poupar ?? false, temAnterior: Boolean(escalacao?.anterior) }
 }
 
 // Distribui jogadores nos lugares da formação procurando a maior soma. valor(jogador, lugar) -> número.

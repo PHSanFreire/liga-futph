@@ -57,7 +57,8 @@ function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia
 
 // Campo com os 11 já posicionados (posicionarTitulares).
 // selecionado: slot marcado; energias: Map jogador_id -> { energia }, mostra ⚡ só em quem está cansado.
-export default function Gramado({ noCampo, numeros, fora, energias, selecionado = null, aoTocar }) {
+// children: o que fica por cima do campo (MenuDoJogador).
+export default function Gramado({ noCampo, numeros, fora, energias, selecionado = null, aoTocar, children }) {
   return (
     <div
       className="gramado relative mx-auto aspect-[100/118] w-full max-w-md overflow-hidden rounded-xl border border-emerald-900/60 sm:aspect-[100/130]"
@@ -76,6 +77,7 @@ export default function Gramado({ noCampo, numeros, fora, energias, selecionado 
           aoTocar={aoTocar}
         />
       ))}
+      {children}
     </div>
   )
 }

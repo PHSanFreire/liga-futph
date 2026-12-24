@@ -1,3 +1,4 @@
+import { FileText, Gauge, History, User } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { numeroCamisa } from '../lib/camisa.js'
 import { buscarEscalacaoDoClube } from '../lib/escalacao.js'
@@ -9,6 +10,7 @@ import EditorEscalacao from './EditorEscalacao.jsx'
 import { Erro } from './Estado.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import Gramado from './Gramado.jsx'
+import MenuDoJogador from './MenuDoJogador.jsx'
 import PosBadge from './PosBadge.jsx'
 import ResumoJogador from './ResumoJogador.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
@@ -23,90 +25,48 @@ function Esqueleto() {
   )
 }
 
-// Campo com a escalação titular do clube (traz o próprio título) + reservas, que abrem no toque.
-// clubeId: clube a mostrar; fora: Map/Set (com .has(jogadorId)) de indisponíveis, opcional;
-// podeEditar: o dono vê "Mudar escalação" (EditorEscalacao); energias: Map de useEnergiaElenco, opcional;
-// versao: qualquer valor que, ao mudar, recarrega os dados (ex.: escalação refeita).
-export default function CampoEscalacao({ clubeId, fora, versao, energias, podeEditar = false }) {
-  const [editando, setEditando] = useState(false)
-  const [aberto, setAberto] = useState(null)
+// Campo de um clube que não é do usuário: só consulta
+function Consulta({ dados, numeros, todos, fora, energias }) {
+  const [menu, setMenu] = useState(null) // titular com o menu aberto
+  const [ficha, setFicha] = useState(null) // { id, aba }
   const [verReservas, setVerReservas] = useState(false)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const buscar = useCallback(async () => ({ data: await buscarEscalacaoDoClube(clubeId) }), [clubeId, versao])
-  const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
-  const fechar = useCallback(() => setAberto(null), [])
+  const fecharFicha = useCallback(() => setFicha(null), [])
+  const fecharMenu = useCallback(() => setMenu(null), [])
 
-  const pronto = useMemo(() => {
-    if (!dados) return null
-    const titulares = dados.titulares.filter((t) => t.jogador)
-    // Elenco para numerar = elenco ativo + qualquer titular que não esteja nele
-    const ids = new Set(dados.elenco.map((j) => j.id))
-    const todos = [...dados.elenco, ...titulares.map((t) => t.jogador).filter((j) => !ids.has(j.id))]
-    const numeros = numeroCamisa(todos)
-    const completo = dados.titulares.length === 11 && titulares.length === 11
-    const noCampo = completo ? posicionarTitulares(dados.formacao, titulares) : []
-    const idsTitulares = new Set(titulares.map((t) => t.jogador_id))
-    const reservas = dados.elenco.filter((j) => !idsTitulares.has(j.id))
-    return { completo, noCampo, numeros, reservas, todos }
-  }, [dados])
-
-  if (carregando && !dados) return <Esqueleto />
-  if (erro && !dados) return <Erro erro={erro} aoTentar={recarregar} />
-  if (!pronto) return null
-
-  if (!pronto.completo) {
-    return <p className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-center text-sm text-slate-400">Escalação não definida</p>
+  const noCampo = posicionarTitulares(dados.formacao, dados.titulares)
+  const idsTitulares = new Set(dados.titulares.map((t) => t.jogador_id))
+  const reservas = dados.elenco.filter((j) => !idsTitulares.has(j.id))
+  const jogador = ficha ? todos.find((j) => j.id === ficha.id) : null
+  const titular = ficha ? dados.titulares.find((t) => t.jogador_id === ficha.id) : null
+  const abrir = (aba) => () => {
+    setFicha({ id: menu.jogador_id, aba })
+    setMenu(null)
   }
-
-  if (editando) {
-    return (
-      <EditorEscalacao
-        clubeId={clubeId}
-        elenco={dados.elenco}
-        titulares={dados.titulares}
-        numeros={pronto.numeros}
-        fora={fora}
-        energias={energias}
-        aoFechar={(mudou) => {
-          setEditando(false)
-          if (mudou) recarregar()
-        }}
-      />
-    )
-  }
-
-  const titularAberto = aberto ? pronto.noCampo.find((t) => t.jogador_id === aberto) : null
-  const jogadorAberto = aberto ? pronto.todos.find((j) => j.id === aberto) : null
 
   return (
     <div>
       <SectionTitle as="h3" className="mb-2" direita={<span className="text-sm font-bold text-emerald-400">{dados.formacao ?? '—'}</span>}>Escalação</SectionTitle>
-      <Gramado noCampo={pronto.noCampo} numeros={pronto.numeros} fora={fora} energias={energias} aoTocar={(t) => setAberto(t.jogador_id)} />
-
-      {podeEditar && (
-        <>
-          <button
-            type="button"
-            onClick={() => setEditando(true)}
-            className="mt-3 min-h-11 w-full rounded-lg bg-emerald-500 px-3 text-sm font-semibold text-slate-950"
-          >
-            Mudar escalação
-          </button>
-          <p className="mt-2 text-center text-xs text-slate-500">
-            {dados.auto
-              ? 'Automática: o sistema escolhe a formação e os 11 antes de cada jogo.'
-              : 'Escalação sua. Se alguém se machucar ou for suspenso, entra um reserva até ele voltar.'}
-          </p>
-        </>
-      )}
-
-      {pronto.noCampo.some((t) => t.perda > 0) && (
+      <Gramado noCampo={noCampo} numeros={numeros} fora={fora} energias={energias} aoTocar={setMenu}>
+        {menu && (
+          <MenuDoJogador
+            titular={menu}
+            aoFechar={fecharMenu}
+            opcoes={[
+              { chave: 'geral', rotulo: 'Geral', Icone: User, aoEscolher: abrir('geral') },
+              { chave: 'caracteristicas', rotulo: 'Qualidades', Icone: Gauge, aoEscolher: abrir('caracteristicas') },
+              { chave: 'contrato', rotulo: 'Contrato', Icone: FileText, aoEscolher: abrir('contrato') },
+              { chave: 'historico', rotulo: 'Histórico', Icone: History, aoEscolher: abrir('historico') },
+            ]}
+          />
+        )}
+      </Gramado>
+      {noCampo.some((t) => t.perda > 0) && (
         <p className="mt-2 text-center text-xs text-slate-500">
-          <span className="font-semibold text-amber-300">▼</span> fora da posição de origem: a nota já aparece com o desconto. Toque no jogador para ver.
+          <span className="font-semibold text-amber-300">▼</span> fora da posição de origem: a nota já aparece com o desconto.
         </p>
       )}
 
-      {pronto.reservas.length > 0 && (
+      {reservas.length > 0 && (
         <>
           <button
             type="button"
@@ -114,39 +74,81 @@ export default function CampoEscalacao({ clubeId, fora, versao, energias, podeEd
             aria-expanded={verReservas}
             className="mt-2 flex min-h-11 w-full items-center justify-between rounded-lg border border-slate-800 bg-slate-900 px-3 text-sm font-bold text-slate-300"
           >
-            Reservas ({pronto.reservas.length})
+            Reservas ({reservas.length})
             <span aria-hidden="true" className="text-slate-500">{verReservas ? '▲' : '▼'}</span>
           </button>
-          {verReservas && <ul className="mt-2 grid grid-cols-2 gap-2">
-            {pronto.reservas.map((j) => (
-              <li key={j.id}>
-                <button
-                  type="button"
-                  onClick={() => setAberto(j.id)}
-                  className="flex w-full items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-2 py-1.5 text-left"
-                >
-                  <span className="w-6 shrink-0 text-center text-sm font-bold text-slate-300 tabular-nums">{pronto.numeros.get(j.id)}</span>
-                  <PosBadge pos={j.posicao} />
-                  <BandeiraJogador id={j.id} />
-                  <span className="min-w-0 flex-1 truncate text-xs">{nomeCurto(j.nome)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>}
+          {verReservas && (
+            <ul className="mt-2 grid grid-cols-2 gap-2">
+              {reservas.map((j) => (
+                <li key={j.id}>
+                  <button
+                    type="button"
+                    onClick={() => setFicha({ id: j.id, aba: 'geral' })}
+                    className="flex w-full items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-2 py-1.5 text-left"
+                  >
+                    <span className="w-6 shrink-0 text-center text-sm font-bold text-slate-300 tabular-nums">{numeros.get(j.id)}</span>
+                    <PosBadge pos={j.posicao} />
+                    <BandeiraJogador id={j.id} />
+                    <span className="min-w-0 flex-1 truncate text-xs">{nomeCurto(j.nome)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       )}
 
-      {jogadorAberto && (
-        <FolhaInferior
-          titulo={`${pronto.numeros.get(jogadorAberto.id)} · ${jogadorAberto.nome}`}
-          icone={<BandeiraJogador id={jogadorAberto.id} className="mr-2" />}
-          aoFechar={fechar}
-          centro
-          larga
-        >
-          <ResumoJogador key={jogadorAberto.id} jogador={jogadorAberto} posicaoNoTime={titularAberto?.posicao_slot} perda={titularAberto?.perda} />
+      {jogador && (
+        <FolhaInferior titulo={`${numeros.get(jogador.id)} · ${jogador.nome}`} icone={<BandeiraJogador id={jogador.id} className="mr-2" />} aoFechar={fecharFicha} centro larga>
+          <ResumoJogador key={jogador.id} jogador={jogador} abaInicial={ficha.aba} posicaoNoTime={titular?.posicao_slot} perda={titular?.perda} />
         </FolhaInferior>
       )}
     </div>
   )
+}
+
+// Campo com a escalação titular do clube (traz o próprio título) + reservas.
+// clubeId: clube a mostrar; fora: Map (jogador_id) de indisponíveis, opcional; energias: Map de useEnergiaElenco, opcional;
+// podeEditar: o dono muda formação e jogadores direto no campo (EditorEscalacao); aoRenovar(jogador_id): abre a renovação;
+// versao: qualquer valor que, ao mudar, recarrega os dados (ex.: escalação refeita).
+export default function CampoEscalacao({ clubeId, fora, versao, energias, podeEditar = false, aoRenovar }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const buscar = useCallback(async () => ({ data: await buscarEscalacaoDoClube(clubeId, podeEditar) }), [clubeId, versao, podeEditar])
+  const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
+
+  const pronto = useMemo(() => {
+    if (!dados) return null
+    const ids = new Set(dados.elenco.map((j) => j.id))
+    // Elenco para numerar = elenco ativo + qualquer titular que não esteja nele
+    const todos = [...dados.elenco, ...dados.titulares.map((t) => t.jogador).filter((j) => j && !ids.has(j.id))]
+    return { completo: dados.titulares.length === 11 && dados.titulares.every((t) => t.jogador), todos, numeros: numeroCamisa(todos) }
+  }, [dados])
+
+  if (carregando && !dados) return <Esqueleto />
+  if (erro && !dados) return <Erro erro={erro} aoTentar={recarregar} />
+  if (!pronto) return null
+  if (!pronto.completo) {
+    return <p className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-center text-sm text-slate-400">Escalação não definida</p>
+  }
+
+  if (podeEditar && dados.edicao) {
+    const { edicao, titulares } = dados
+    // Muda quando a escalação gravada muda: o editor recomeça a partir dela
+    const gravada = JSON.stringify([edicao.auto, edicao.poupar, edicao.plano, titulares.map((t) => [t.jogador_id, t.posicao_slot])])
+    return (
+      <EditorEscalacao
+        key={gravada}
+        clubeId={clubeId}
+        base={edicao}
+        elenco={dados.elenco}
+        titulares={titulares}
+        numeros={pronto.numeros}
+        fora={fora}
+        energias={energias}
+        aoGravar={recarregar}
+        aoRenovar={aoRenovar}
+      />
+    )
+  }
+  return <Consulta dados={dados} numeros={pronto.numeros} todos={pronto.todos} fora={fora} energias={energias} />
 }

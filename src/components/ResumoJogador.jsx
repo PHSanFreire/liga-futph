@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { data, moeda } from '../lib/formato.js'
 import { nomeDaPosicao } from '../lib/posicao.js'
@@ -12,6 +12,7 @@ import { Carregando, Erro } from './Estado.jsx'
 import PosBadge from './PosBadge.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
+import Tabs from './ui/Tabs.jsx'
 
 const TITULO = 'mb-2'
 const caixa = 'rounded-xl border border-slate-800 bg-slate-900 p-3'
@@ -184,9 +185,42 @@ function Transferencias({ movimentos }) {
   )
 }
 
-// Resumo geral do jogador, para abrir numa janela (hoje, ao tocar nele no campo).
+const ABAS = [
+  ['geral', 'Geral'],
+  ['caracteristicas', 'Características'],
+  ['contrato', 'Contrato'],
+  ['historico', 'Histórico'],
+]
+
+function Cabecalho({ jogador, energia, posicaoNoTime, perda }) {
+  const adaptado = posicaoNoTime && posicaoNoTime !== jogador.posicao
+  return (
+    <div className="flex items-center gap-3">
+      <NotaBadge nota={jogador.nota} className="size-14 text-2xl" />
+      <div className="min-w-0 text-sm">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <PosBadge pos={jogador.posicao} />
+          <span className="font-medium">{nomeDaPosicao(jogador.posicao)}</span>
+          {jogador.idade != null && <span className="text-slate-400">{jogador.idade} anos</span>}
+        </p>
+        <Energia valor={energia} className="mt-1 text-xs text-slate-400" />
+        {adaptado && (
+          <p className="mt-1 text-xs text-slate-400">
+            Neste time joga de {nomeDaPosicao(posicaoNoTime).toLowerCase()}
+            {perda > 0 && <span className="font-semibold text-amber-300"> e rende {perda} pontos a menos</span>}.
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// Resumo do jogador, para abrir numa janela (ao tocar nele no campo ou na reserva).
 // jogador: linha do elenco, com atributos. posicaoNoTime e perda: quando está escalado.
-export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0 }) {
+// abaInicial: 'geral' | 'caracteristicas' | 'contrato' | 'historico'. acoes: botões extras no topo (dono do clube).
+// aoRenovar: se informado, mostra "Renovar contrato" na aba Contrato.
+export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaInicial = 'geral', acoes, aoRenovar }) {
+  const [aba, setAba] = useState(abaInicial)
   const buscar = useCallback(async () => {
     const [ficha, participacao, carreira] = await Promise.all([
       supabase.rpc('historico_jogador', { p_jogador: jogador.id }).then(exigir),
@@ -196,54 +230,67 @@ export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0 }) {
     return { data: { ficha, participacao, carreira } }
   }, [jogador.id])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar)
-  const adaptado = posicaoNoTime && posicaoNoTime !== jogador.posicao
+
+  const qualidades = (
+    <section>
+      <SectionTitle className={TITULO}>Qualidades</SectionTitle>
+      <div className={caixa}>
+        <Atributos jogador={jogador} />
+      </div>
+    </section>
+  )
+  const espera = carregando ? <Carregando /> : erro ? <Erro erro={erro} aoTentar={recarregar} /> : null
+  const temporada = dados && <Temporada participacao={dados.participacao} carreira={dados.carreira} />
+  const contrato = dados && (
+    <>
+      <Contrato ficha={dados.ficha} />
+      {aoRenovar && dados.ficha.atual && dados.ficha.atual.tipo !== 'emprestimo' && (
+        <button type="button" onClick={aoRenovar} className="min-h-11 w-full rounded-lg bg-emerald-500 px-3 text-sm font-semibold text-slate-950">
+          Renovar contrato
+        </button>
+      )}
+    </>
+  )
+  const historico = dados && (
+    <>
+      <Carreira carreira={dados.carreira} />
+      <Titulos titulos={dados.carreira.titulos} />
+      <Transferencias movimentos={dados.ficha.movimentos ?? []} />
+    </>
+  )
 
   return (
-    <div className="grid gap-5 sm:grid-cols-2">
-      <div className="min-w-0 space-y-5">
-        <div className="flex items-center gap-3">
-          <NotaBadge nota={jogador.nota} className="size-14 text-2xl" />
-          <div className="min-w-0 text-sm">
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <PosBadge pos={jogador.posicao} />
-              <span className="font-medium">{nomeDaPosicao(jogador.posicao)}</span>
-              {jogador.idade != null && <span className="text-slate-400">{jogador.idade} anos</span>}
-            </p>
-            {dados && <Energia valor={dados.participacao.energia} className="mt-1 text-xs text-slate-400" />}
-            {adaptado && (
-              <p className="mt-1 text-xs text-slate-400">
-                Neste time joga de {nomeDaPosicao(posicaoNoTime).toLowerCase()}
-                {perda > 0 && <span className="font-semibold text-amber-300"> e rende {perda} pontos a menos</span>}.
-              </p>
-            )}
+    <div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Cabecalho jogador={jogador} energia={dados?.participacao.energia} posicaoNoTime={posicaoNoTime} perda={perda} />
+        {acoes}
+      </div>
+      <Tabs opcoes={ABAS} ativa={aba} aoMudar={setAba} className="mb-4" />
+      {aba === 'geral' && (
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="min-w-0 space-y-5">
+            {qualidades}
+            {contrato}
+          </div>
+          <div className="min-w-0 space-y-5">
+            {espera}
+            {temporada}
+            {historico}
           </div>
         </div>
-        <section>
-          <SectionTitle className={TITULO}>Qualidades</SectionTitle>
-          <div className={caixa}>
-            <Atributos jogador={jogador} />
-          </div>
-        </section>
-        {dados && <Contrato ficha={dados.ficha} />}
-      </div>
-
-      <div className="min-w-0 space-y-5">
-        {carregando ? (
-          <Carregando />
-        ) : erro ? (
-          <Erro erro={erro} aoTentar={recarregar} />
-        ) : (
-          <>
-            <Temporada participacao={dados.participacao} carreira={dados.carreira} />
-            <Carreira carreira={dados.carreira} />
-            <Titulos titulos={dados.carreira.titulos} />
-            <Transferencias movimentos={dados.ficha.movimentos ?? []} />
-            <Link to={`/jogadores?jogador=${jogador.id}`} className="flex min-h-11 items-center justify-center rounded-lg border border-slate-700 text-sm font-medium text-emerald-400">
-              Ver ficha completa →
-            </Link>
-          </>
-        )}
-      </div>
+      )}
+      {aba === 'caracteristicas' && (
+        <div className="space-y-5">
+          {qualidades}
+          {espera}
+          {temporada}
+        </div>
+      )}
+      {aba === 'contrato' && <div className="space-y-4">{espera ?? contrato}</div>}
+      {aba === 'historico' && <div className="space-y-5">{espera ?? historico}</div>}
+      <Link to={`/jogadores?jogador=${jogador.id}`} className="mt-5 flex min-h-11 items-center justify-center rounded-lg border border-slate-700 text-sm font-medium text-emerald-400">
+        Ver ficha completa →
+      </Link>
     </div>
   )
 }
