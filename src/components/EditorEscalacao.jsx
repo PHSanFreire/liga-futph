@@ -1,5 +1,5 @@
-import { ArrowLeftRight, Check, ChevronDown, FileText, Gauge, History, Move, RotateCcw, Sparkles, Wand2 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeftRight, ChevronDown, FileText, Gauge, History, Move, RotateCcw, Sparkles, Wand2 } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
 import { useToast } from '../contexts/toast.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { distribuir, modeloDe, perdaNoLugar } from '../lib/escalacao.js'
@@ -7,6 +7,7 @@ import { posicionarTitulares } from '../lib/formacoes.js'
 import { nomeCurto } from '../lib/nomes.js'
 import { nomeDaPosicao } from '../lib/posicao.js'
 import { BandeiraJogador } from './Bandeira.jsx'
+import EscolherFormacao from './EscolherFormacao.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import Gramado from './Gramado.jsx'
 import MenuDoJogador from './MenuDoJogador.jsx'
@@ -17,68 +18,39 @@ import SectionTitle from './ui/SectionTitle.jsx'
 const FORA = 100 // indisponível só entra se não houver mais ninguém
 const MOTIVOS = { suspensao: 'suspenso', lesao: 'machucado' }
 
-// Menu da formação, no canto de cima do campo
-function MenuFormacao({ modelos, modeloId, rotulo, poupar, temAnterior, auto, ocupado, aoEscolher, aoMelhores, aoAutomatica, aoAnterior, aoPoupar }) {
-  const [aberto, setAberto] = useState(false)
-  const caixa = useRef(null)
-
-  useEffect(() => {
-    if (!aberto) return undefined
-    const fora = (e) => !caixa.current?.contains(e.target) && setAberto(false)
-    const tecla = (e) => e.key === 'Escape' && setAberto(false)
-    document.addEventListener('pointerdown', fora)
-    document.addEventListener('keydown', tecla)
-    return () => {
-      document.removeEventListener('pointerdown', fora)
-      document.removeEventListener('keydown', tecla)
-    }
-  }, [aberto])
-
-  const item = 'flex min-h-11 w-full items-center gap-2.5 px-3 text-left text-sm disabled:opacity-40 hover:bg-slate-800'
-  const escolher = (acao) => () => {
-    setAberto(false)
-    acao()
-  }
-
+// Ações sobre o time inteiro, logo abaixo do campo
+function AcoesDoTime({ poupar, temAnterior, auto, ocupado, aoMelhores, aoAutomatica, aoAnterior, aoPoupar }) {
+  const botao = 'flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border px-1 text-xs font-semibold disabled:cursor-default'
+  const comum = 'border-slate-800 bg-slate-900 text-slate-200 hover:border-emerald-400/50 disabled:opacity-40'
   return (
-    <span ref={caixa} className="relative font-sans tracking-normal normal-case">
-      <button
-        type="button"
-        onClick={() => setAberto((a) => !a)}
-        aria-expanded={aberto}
-        aria-haspopup="menu"
-        aria-label={`Formação ${rotulo}. Mudar`}
-        className="flex min-h-10 items-center gap-1 rounded-lg border border-emerald-400/50 bg-slate-900 px-3 text-sm font-bold text-emerald-400"
-      >
-        {rotulo}
-        <ChevronDown aria-hidden="true" className={`size-4 transition-transform ${aberto ? 'rotate-180' : ''}`} />
-      </button>
-      {aberto && (
-        <span role="menu" className="absolute top-full right-0 z-30 mt-1 block max-h-[min(60dvh,28rem)] w-72 overflow-y-auto overscroll-contain rounded-xl border border-slate-700 bg-slate-950 py-1 font-medium text-slate-100 shadow-2xl">
-          <button type="button" role="menuitem" onClick={escolher(aoMelhores)} className={item}>
-            <Sparkles aria-hidden="true" className="size-4 shrink-0 text-emerald-400" /> Pôr os melhores nesta formação
-          </button>
-          <button type="button" role="menuitem" disabled={auto || ocupado} onClick={escolher(aoAutomatica)} className={item}>
-            <Wand2 aria-hidden="true" className="size-4 shrink-0 text-emerald-400" />
-            {auto ? 'Automática (ligada)' : 'Deixar no automático'}
-          </button>
-          <button type="button" role="menuitem" disabled={!temAnterior || ocupado} onClick={escolher(aoAnterior)} className={item}>
-            <RotateCcw aria-hidden="true" className="size-4 shrink-0 text-emerald-400" /> Voltar à escalação anterior
-          </button>
-          <label className={`${item} cursor-pointer`}>
-            <input type="checkbox" checked={poupar || auto} disabled={auto} onChange={(e) => aoPoupar(e.target.checked)} className="size-4 shrink-0 accent-emerald-500" />
-            Poupar quem estiver cansado
-          </label>
-          <span className="mt-1 block border-t border-slate-800 px-3 pt-2 pb-1 text-xs text-slate-500">Formação</span>
-          {modelos.map((m) => (
-            <button key={m.id} type="button" role="menuitemradio" aria-checked={m.id === modeloId} onClick={escolher(() => aoEscolher(m.id))} className={item}>
-              <Check aria-hidden="true" className={`size-4 shrink-0 text-emerald-400 ${m.id === modeloId ? '' : 'invisible'}`} />
-              {m.rotulo ?? m.formacao}
-            </button>
-          ))}
-        </span>
-      )}
-    </span>
+    <div className="mt-3 space-y-2">
+      <div className="grid grid-cols-3 gap-2">
+        <button type="button" onClick={aoMelhores} title="Pôr os melhores nesta formação" className={`${botao} ${comum}`}>
+          <Sparkles aria-hidden="true" className="size-4 text-emerald-400" /> Os melhores
+        </button>
+        <button
+          type="button"
+          disabled={auto || ocupado}
+          aria-pressed={auto}
+          onClick={aoAutomatica}
+          title={auto ? 'O sistema já escolhe o time antes de cada jogo' : 'Deixar o sistema escolher antes de cada jogo'}
+          className={`${botao} ${auto ? 'border-emerald-400 bg-emerald-950 text-emerald-400' : comum}`}
+        >
+          <Wand2 aria-hidden="true" className="size-4 text-emerald-400" /> {auto ? 'Automático ligado' : 'Automático'}
+        </button>
+        <button type="button" disabled={!temAnterior || ocupado} onClick={aoAnterior} title="Voltar à escalação anterior" className={`${botao} ${comum}`}>
+          <RotateCcw aria-hidden="true" className="size-4 text-emerald-400" /> Time anterior
+        </button>
+      </div>
+      <label className={`flex min-h-11 items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-900 px-3 text-sm ${auto ? 'opacity-60' : 'cursor-pointer'}`}>
+        Poupar quem estiver cansado
+        <input type="checkbox" role="switch" checked={poupar || auto} disabled={auto} onChange={(e) => aoPoupar(e.target.checked)} className="peer sr-only" />
+        <span
+          aria-hidden="true"
+          className="relative h-6 w-11 shrink-0 rounded-full bg-slate-600 transition-colors peer-checked:bg-emerald-500 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-400 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"
+        />
+      </label>
+    </div>
   )
 }
 
@@ -106,7 +78,7 @@ function Reserva({ j, nota, desconto, fora, energia, aoTocar }) {
   )
 }
 
-// Campo do dono: a formação muda no menu de cima; tocar num jogador abre as opções em volta dele.
+// Campo do dono: a formação muda no botão de cima (EscolherFormacao); tocar num jogador abre as opções em volta dele.
 // Nada vale até "Salvar" (salvar_escalacao); "Desfazer" volta ao que está gravado.
 // base: { modelos, perdas, plano, auto, poupar, temAnterior }; aoGravar: recarrega depois de salvar.
 export default function EditorEscalacao({ clubeId, base, elenco, titulares, numeros, fora, energias, aoGravar, aoRenovar }) {
@@ -144,6 +116,8 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
   const [trocando, setTrocando] = useState(null) // índice do lugar com a lista de reservas aberta
   const [ficha, setFicha] = useState(null) // { id, aba }
   const [verReservas, setVerReservas] = useState(false)
+  const [verFormacoes, setVerFormacoes] = useState(false)
+  const fecharFormacoes = useCallback(() => setVerFormacoes(false), [])
   const fecharFicha = useCallback(() => setFicha(null), [])
   const fecharTroca = useCallback(() => setTrocando(null), [])
   const fecharMenu = useCallback(() => setMenu(null), [])
@@ -215,23 +189,16 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
         as="h3"
         className="mb-2"
         direita={
-          <MenuFormacao
-            modelos={modelos}
-            modeloId={modeloId}
-            rotulo={modelo.formacao}
-            poupar={poupar}
-            temAnterior={base.temAnterior}
-            auto={base.auto && !mudou}
-            ocupado={ocupado}
-            aoEscolher={mudarFormacao}
-            aoMelhores={() => {
-              setTime(distribuir(elenco, modelo.slots, valorEm))
-              setEscolha(null)
-            }}
-            aoAutomatica={() => (base.auto ? desfazer() : executar('escalacao_automatica', { p_clube: clubeId }, 'Escalação automática ligada.', aoGravar))}
-            aoAnterior={() => executar('escalacao_anterior', { p_clube: clubeId }, 'Voltou à escalação anterior.', aoGravar)}
-            aoPoupar={setPoupar}
-          />
+          <button
+            type="button"
+            onClick={() => setVerFormacoes(true)}
+            aria-haspopup="dialog"
+            aria-label={`Formação ${modelo.formacao}. Mudar`}
+            className="flex min-h-11 items-center gap-1 rounded-lg border border-emerald-400/50 bg-slate-900 px-3 font-sans text-sm font-bold tracking-normal text-emerald-400"
+          >
+            {modelo.formacao}
+            <ChevronDown aria-hidden="true" className="size-4" />
+          </button>
         }
       >
         Escalação
@@ -285,6 +252,20 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
         </p>
       )}
 
+      <AcoesDoTime
+        poupar={poupar}
+        temAnterior={base.temAnterior}
+        auto={base.auto && !mudou}
+        ocupado={ocupado}
+        aoMelhores={() => {
+          setTime(distribuir(elenco, modelo.slots, valorEm))
+          setEscolha(null)
+        }}
+        aoAutomatica={() => (base.auto ? desfazer() : executar('escalacao_automatica', { p_clube: clubeId }, 'Escalação automática ligada.', aoGravar))}
+        aoAnterior={() => executar('escalacao_anterior', { p_clube: clubeId }, 'Voltou à escalação anterior.', aoGravar)}
+        aoPoupar={setPoupar}
+      />
+
       {cobertos.map((p) => {
         const entra = titulares.find((t) => t.slot === p.slot)?.jogador
         return (
@@ -312,6 +293,18 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
             </li>
           ))}
         </ul>
+      )}
+
+      {verFormacoes && (
+        <EscolherFormacao
+          modelos={modelos}
+          modeloId={modeloId}
+          aoFechar={fecharFormacoes}
+          aoEscolher={(id) => {
+            fecharFormacoes()
+            if (id !== modeloId) mudarFormacao(id)
+          }}
+        />
       )}
 
       {trocando != null && (

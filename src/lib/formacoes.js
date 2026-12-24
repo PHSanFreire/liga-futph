@@ -107,3 +107,26 @@ export function posicionarTitulares(formacao, titulares) {
   })
   return resultado
 }
+
+// Três no meio da linha: o que joga mais recuado ou mais adiantado que os outros dois fica no centro
+function centralizarDiferente(trio) {
+  const [a, b, c] = [...trio].sort((p, q) => profundidade(p.posicao_slot) - profundidade(q.posicao_slot))
+  const [pa, pb, pc] = [a, b, c].map((t) => profundidade(t.posicao_slot))
+  if (pa < pb && pb === pc) return [b, a, c]
+  if (pa === pb && pb < pc) return [a, c, b]
+  return [a, b, c]
+}
+
+// Miniatura da formação: parte do mesmo desenho do campo, mas recua volante e adianta meia ofensivo,
+// senão as variações de uma formação ficariam iguais. modelo: { formacao, slots }
+export function desenhoDaFormacao(modelo) {
+  const pontos = posicionarTitulares(modelo.formacao, modelo.slots.map((posicao_slot, i) => ({ slot: i + 1, posicao_slot })))
+  return [...new Set(pontos.map((p) => p.y))].flatMap((y) => {
+    const linha = pontos.filter((p) => p.y === y)
+    const xs = linha.map((p) => p.x)
+    const meio = linha.filter((p) => lado(p.posicao_slot) === 1)
+    const ordem = meio.length === 3 ? [...linha.filter((p) => lado(p.posicao_slot) === 0), ...centralizarDiferente(meio), ...linha.filter((p) => lado(p.posicao_slot) === 2)] : linha
+    const media = linha.reduce((s, p) => s + profundidade(p.posicao_slot), 0) / linha.length
+    return ordem.map((p, i) => ({ ...p, x: xs[i], y: y - (profundidade(p.posicao_slot) - media) * 7 }))
+  })
+}
