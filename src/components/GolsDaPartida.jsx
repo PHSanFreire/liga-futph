@@ -1,5 +1,7 @@
+import { Users } from 'lucide-react'
 import { useCallback } from 'react'
 import { buscarGols } from '../lib/gols.js'
+import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import AtuacoesDaPartida from './AtuacoesDaPartida.jsx'
 import { BandeiraJogador } from './Bandeira.jsx'
@@ -43,11 +45,35 @@ function Lista({ partida }) {
   )
 }
 
-// Gols da partida e, embaixo, as escalações com as trocas
+// Público presente e quanto do estádio encheu. Jogo de antes dos estádios (ou falha na leitura): não mostra nada
+function Publico({ partida }) {
+  const buscar = useCallback(async () => {
+    const [jogo, estadio] = await Promise.all([
+      supabase.from('partidas').select('publico').eq('id', partida.id).maybeSingle(),
+      supabase.from('estadios').select('capacidade').eq('clube_id', partida.mandante_id).maybeSingle(),
+    ])
+    return { data: { publico: jogo.data?.publico, capacidade: estadio.data?.capacidade } }
+  }, [partida.id, partida.mandante_id])
+  const { dados } = useConsulta(buscar)
+  if (dados?.publico == null) return null
+  const ocupacao = dados.capacidade ? Math.min(Math.round((dados.publico / dados.capacidade) * 100), 100) : null
+  return (
+    <p className="mb-3 flex items-center justify-center gap-1.5 text-xs text-slate-400">
+      <Users aria-hidden="true" className="size-4 shrink-0" />
+      <span>
+        Público: <b className="text-slate-200 tabular-nums">{Number(dados.publico).toLocaleString('pt-BR')}</b>
+        {ocupacao != null && ` (${ocupacao === 100 ? 'estádio lotado' : `${ocupacao}% do estádio`})`}
+      </span>
+    </p>
+  )
+}
+
+// Público, gols da partida e, embaixo, as escalações com as trocas
 export default function GolsDaPartida({ partida }) {
   const semGols = partida.gols_mandante === 0 && partida.gols_visitante === 0
   return (
     <>
+      <Publico partida={partida} />
       {semGols ? <p className={aviso}>Sem gols</p> : <Lista partida={partida} />}
       <AtuacoesDaPartida partida={partida} />
     </>

@@ -52,6 +52,7 @@ export default function CartaoPartida({ partida: p, nomes, meuClubeId, resultado
         <span className="mt-1 block text-center text-xs text-slate-500">
           {nomeDoResultado && <span className={`mr-1.5 rounded px-1.5 py-0.5 font-semibold ${corDoResultado}`}>{nomeDoResultado}</span>}
           {dataHoraJogo(p.agendada_para)}
+          {p.publico != null && <span className="whitespace-nowrap"> · {Number(p.publico).toLocaleString('pt-BR')} pessoas</span>}
           {situacoes[p.status] && <span className="font-semibold text-amber-300"> · {situacoes[p.status]}</span>}
           {expansivel && <span aria-hidden="true"> {aberto ? '▲' : '▼'}</span>}
         </span>
