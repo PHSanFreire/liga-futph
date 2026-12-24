@@ -1,0 +1,160 @@
+import { useCallback, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useAcao } from '../hooks/useAcao.js'
+import { TEMPORADAS_PADRAO, moeda } from '../lib/formato.js'
+import { momentos } from '../lib/staff.js'
+import { supabase } from '../lib/supabase.js'
+import { useConsulta } from '../lib/useConsulta.js'
+import Bandeira, { BandeiraClube } from './Bandeira.jsx'
+import { Carregando, Erro, Vazio } from './Estado.jsx'
+import FolhaInferior from './FolhaInferior.jsx'
+import SeletorTemporadas from './SeletorTemporadas.jsx'
+import Filtro from './ui/Filtro.jsx'
+import NotaBadge from './ui/NotaBadge.jsx'
+
+const POR_VEZ = 40
+const ORDENS = [['qualidade', 'Melhores'], ['salario', 'Menor salário'], ['novos', 'Mais novos']]
+const ordenar = {
+  qualidade: (a, b) => b.qualidade - a.qualidade,
+  salario: (a, b) => a.salario - b.salario || b.qualidade - a.qualidade,
+  novos: (a, b) => a.idade - b.idade || b.qualidade - a.qualidade,
+}
+
+function Linha({ rotulo, children }) {
+  return (
+    <div className="flex justify-between gap-3 text-sm">
+      <span className="text-slate-400">{rotulo}</span>
+      <span className="text-right font-medium">{children}</span>
+    </div>
+  )
+}
+
+function Contratacao({ t, atual, saldo, aoFechar, aoConcluir }) {
+  const { ocupado, executar } = useAcao()
+  const [temporadas, setTemporadas] = useState(TEMPORADAS_PADRAO)
+  const hoje = Number(t.multa) + Number(atual?.rescisao ?? 0)
+  const falta = hoje > Number(saldo)
+  return (
+    <FolhaInferior titulo={t.nome} icone={<Bandeira codigo={t.cod} className="mr-2" />} aoFechar={aoFechar}>
+      <div className="space-y-1.5 rounded-xl border border-slate-800 bg-slate-900 p-3">
+        <Linha rotulo="Qualidade">{t.qualidade}{atual && <span className="text-slate-500"> (o seu tem {atual.qualidade})</span>}</Linha>
+        <Linha rotulo="Salário">{moeda(t.salario)}/mês</Linha>
+        {Number(t.multa) > 0 && <Linha rotulo={`Multa ao ${t.clube}`}>{moeda(t.multa)}</Linha>}
+        {atual && <Linha rotulo={`Rescisão de ${atual.nome}`}>{moeda(atual.rescisao)}</Linha>}
+        <Linha rotulo="Total a pagar hoje">{moeda(hoje)}</Linha>
+      </div>
+      <SeletorTemporadas valor={temporadas} aoMudar={setTemporadas} />
+      {falta && <p className="text-sm text-red-400">Saldo insuficiente.</p>}
+      <p className="text-xs text-slate-500">Depois de trocar, só dá para trocar de novo em 28 dias da liga.</p>
+      <button
+        type="button"
+        disabled={ocupado || falta}
+        onClick={() => executar('contratar_staff', { p_staff: t.id, p_temporadas: Number(temporadas) }, `${t.nome} é o novo treinador!`, aoConcluir)}
+        className="min-h-12 w-full rounded-lg bg-emerald-500 font-semibold text-slate-950 disabled:opacity-40"
+      >
+        {ocupado ? 'Aguarde…' : 'Contratar'}
+      </button>
+    </FolhaInferior>
+  )
+}
+
+// Mercado de treinadores (RPC staff_mercado): livres e os que trabalham em clubes-máquina.
+export default function MercadoTreinadores({ meuClube, aoAtualizarBase }) {
+  const [onde, setOnde] = useState('')
+  const [pode, setPode] = useState('')
+  const [ordem, setOrdem] = useState('qualidade')
+  const [quantos, setQuantos] = useState(POR_VEZ)
+  const [aberto, setAberto] = useState(null)
+  const fechar = useCallback(() => setAberto(null), [])
+  const buscar = useCallback(() => supabase.rpc('staff_mercado'), [])
+  const { dados, erro, carregando, recarregar } = useConsulta(buscar)
+  if (carregando) return <Carregando />
+  if (erro) return <Erro erro={erro} aoTentar={recarregar} />
+  if (!dados?.ativo) return <Vazio>A comissão técnica ainda não está ligada.</Vazio>
+
+  const lista = (dados.lista ?? [])
+    .filter((t) => (onde === 'livres' ? !t.clube_id : onde === 'clubes' ? t.clube_id : true) && (!pode || !t.impede))
+    .sort(ordenar[ordem])
+  const mudar = (fn) => (v) => {
+    fn(v)
+    setQuantos(POR_VEZ)
+  }
+  const escolhido = lista.find((t) => t.id === aberto)
+
+  return (
+    <>
+      <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <Filtro rotulo="Situação" todos="Todos" valor={onde} opcoes={[['livres', 'Livres'], ['clubes', 'Em clubes']]} aoMudar={mudar(setOnde)} />
+        {meuClube && <Filtro rotulo="Quem aceita" todos="Aceitam ou não" valor={pode} opcoes={[['sim', 'Aceitam meu clube']]} aoMudar={mudar(setPode)} />}
+        <div className="col-span-2 sm:col-span-1">
+          <Filtro rotulo="Ordenar por" valor={ordem} opcoes={ORDENS} aoMudar={mudar(setOrdem)} />
+        </div>
+      </div>
+      <p className="mb-2 text-xs text-slate-500">
+        {lista.length} {lista.length === 1 ? 'treinador' : 'treinadores'}. Com 50 o time rende o normal; acima melhora, abaixo piora e ele erra na escalação.
+      </p>
+      {lista.length === 0 ? (
+        <Vazio>Nenhum treinador com esses filtros.</Vazio>
+      ) : (
+        <ul className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 2xl:grid-cols-3">
+          {lista.slice(0, quantos).map((t) => {
+            const [momento, cor] = momentos[t.momento] ?? momentos.normal
+            return (
+              <li key={t.id} className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-3">
+                <NotaBadge nota={t.qualidade} />
+                <div className="min-w-0 flex-1 text-xs text-slate-400">
+                  <p className="flex items-center gap-1.5 text-base font-medium text-slate-100">
+                    <Bandeira codigo={t.cod} />
+                    <span className="min-w-0 truncate">{t.nome}</span>
+                  </p>
+                  <p className="flex flex-wrap gap-x-3">
+                    <span>{t.idade} anos</span>
+                    <span className={`font-semibold ${cor}`}>{momento}</span>
+                    {t.ex_jogador_id && <span>Ex-jogador</span>}
+                  </p>
+                  <p className="flex min-w-0 items-center gap-1.5">
+                    {t.clube_id ? (
+                      <>
+                        <BandeiraClube id={t.clube_id} />
+                        <Link to={`/clubes/${t.clube_id}`} className="min-w-0 truncate hover:underline">{t.clube}</Link>
+                      </>
+                    ) : (
+                      'Livre'
+                    )}
+                  </p>
+                  <p>
+                    {moeda(t.salario)}/mês{Number(t.multa) > 0 && ` · multa ${moeda(t.multa)}`}
+                  </p>
+                  {meuClube && t.impede && <p className="text-amber-300">{t.impede}</p>}
+                </div>
+                {meuClube && !t.impede && (
+                  <button type="button" onClick={() => setAberto(t.id)} className="min-h-11 shrink-0 rounded-lg border border-emerald-400/50 px-3 text-sm font-semibold text-emerald-400">
+                    Contratar
+                  </button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {lista.length > quantos && (
+        <button type="button" onClick={() => setQuantos((n) => n + POR_VEZ)} className="mt-3 min-h-11 w-full rounded-lg border border-slate-700 text-sm font-medium">
+          Mostrar mais
+        </button>
+      )}
+      {escolhido && (
+        <Contratacao
+          t={escolhido}
+          atual={dados.atual}
+          saldo={meuClube.saldo}
+          aoFechar={fechar}
+          aoConcluir={() => {
+            fechar()
+            recarregar()
+            aoAtualizarBase()
+          }}
+        />
+      )}
+    </>
+  )
+}

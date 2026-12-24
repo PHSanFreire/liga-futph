@@ -12,6 +12,7 @@ import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import FinancasClube from '../components/FinancasClube.jsx'
 import HistoricoClube from '../components/HistoricoClube.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
+import Treinador from '../components/Treinador.jsx'
 import ProximosJogos from '../components/ProximosJogos.jsx'
 import UltimosResultados from '../components/UltimosResultados.jsx'
 import { useAuth } from '../contexts/auth.js'
@@ -138,6 +139,7 @@ export default function Clube() {
             </div>
 
             <div className="min-w-0 lg:col-start-1">
+            <Treinador key={`tec-${clube.id}`} clubeId={clube.id} />
             <CompeticoesClube
               consulta={copas}
               liga={clube.nivel ? textoDoClube(clube) : ''}

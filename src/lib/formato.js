@@ -21,6 +21,8 @@ const rotulosLancamento = {
   premio_final: 'Prêmio final da temporada',
   taxa_inscricao: 'Inscrição',
   manutencao: 'Manutenção',
+  staff: 'Comissão técnica',
+  staff_multa: 'Multa e rescisão de treinador',
   leilao_clube: 'Leilão de clube',
   rake_entrada: 'Entrada de rake',
   rake_correcao: 'Correção de rake',

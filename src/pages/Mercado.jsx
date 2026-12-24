@@ -5,6 +5,7 @@ import { BandeiraClube } from '../components/Bandeira.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import FichaJogador from '../components/FichaJogador.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
+import MercadoTreinadores from '../components/MercadoTreinadores.jsx'
 import Negociacoes from '../components/Negociacoes.jsx'
 import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
@@ -177,10 +178,10 @@ function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
 
 export default function Mercado() {
   const { usuario } = useAuth()
-  // Aba na URL (?aba=negociacoes|livres|elencos); sem ela, Negociações
+  // Aba na URL (?aba=negociacoes|livres|elencos|treinadores); sem ela, Negociações
   const [params, setParams] = useSearchParams()
   const abaPedida = params.get('aba')
-  const aba = ['livres', 'elencos'].includes(abaPedida) ? abaPedida : 'negociacoes'
+  const aba = ['livres', 'elencos', 'treinadores'].includes(abaPedida) ? abaPedida : 'negociacoes'
   const setAba = (nova) =>
     setParams(
       (atual) => {
@@ -278,6 +279,8 @@ export default function Mercado() {
           ['negociacoes', 'Negociações'],
           ['livres', 'Agentes livres'],
           ['elencos', 'Elencos'],
+          // Só com a comissão técnica ligada no banco
+          ...(Number(dados.parametros.motor_staff) === 1 ? [['treinadores', 'Treinadores']] : []),
         ]}
         ativa={aba}
         aoMudar={(nova) => {
@@ -296,6 +299,8 @@ export default function Mercado() {
           emprestados={dados.emprestados}
           aoAtualizarBase={recarregar}
         />
+      ) : aba === 'treinadores' ? (
+        <MercadoTreinadores meuClube={meuClube} aoAtualizarBase={recarregar} />
       ) : (
         <>
       <div className="mb-3 space-y-2">

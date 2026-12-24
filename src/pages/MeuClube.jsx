@@ -5,6 +5,7 @@ import CampoEscalacao from '../components/CampoEscalacao.jsx'
 import { Enfermaria, Situacao } from '../components/Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import FolhaRenovacao from '../components/FolhaRenovacao.jsx'
+import Treinador from '../components/Treinador.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
 import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
@@ -156,6 +157,7 @@ export default function MeuClube() {
       </div>
 
       <div className="min-w-0 lg:col-start-1">
+      <Treinador key={`tec-${meuClube.id}`} clubeId={meuClube.id} podeGerir aoMudar={recarregar} />
       {disponibilidade ? (
         <Enfermaria jogadores={elenco} fora={disponibilidade.fora} />
       ) : (
