@@ -58,7 +58,7 @@ NUNCA mexer no projeto sumare-market.
 
 ## Contrato por temporada
 - `contratar_agente_livre`, `fazer_proposta`, `pagar_multa` e `renovar_contrato` recebem `p_temporadas` (1 a 5; 1 = até o fim da temporada atual), não mais `p_dias`. Fim do contrato = 31/12 do ano (ano da data da liga + n − 1). `propor_emprestimo` continua em `p_dias`.
-- Front: `components/SeletorTemporadas.jsx` (rótulos "Temporada 2028 (até 31/12/2028)", padrão 2 = `TEMPORADAS_PADRAO`; na renovação, opções com fim <= `contrato_fim` ficam desabilitadas). Cálculo só para exibir em `lib/formato.js` (`opcoesTemporada`, `temporadaInicial`, `textoContrato` = "termina em 31/12/2028 (Temporada 2028)"). Sem validação de dias.
+- Front: `components/SeletorTemporadas.jsx` (rótulos "3 temporadas, contando esta (até 31/12/2029)", padrão 3 = `TEMPORADAS_PADRAO`; na renovação, opções com fim <= `contrato_fim` ficam desabilitadas). Cálculo só para exibir em `lib/formato.js` (`opcoesTemporada`, `temporadaInicial`, `textoContrato` = "termina em 31/12/2028 (Temporada 2028)"). Sem validação de dias.
 - `fim_contrato` (date) vem em `transferencias`, `negociacoes_liga` e `contratacoes_liga`; é exibido por `textoFimContrato` (`lib/formato.js`: "contrato até 31/12/2028 (Temporada 2028)", nada se nulo) em `CartaoProposta`, `Negociacoes` e `Contratacoes`. `duracao_dias` não é mais exibido.
 
 ## Convites (jogadores humanos)

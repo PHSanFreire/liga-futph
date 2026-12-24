@@ -128,7 +128,7 @@ export function textoFimContrato(fim) {
 // Opções de contrato por temporada: 1 = até o fim da temporada atual (31/12 do ano da liga).
 // n de 1 a 5; hoje = data da liga "aaaa-mm-dd".
 export const MAX_TEMPORADAS = 5
-export const TEMPORADAS_PADRAO = '2' // até o fim da temporada seguinte
+export const TEMPORADAS_PADRAO = '3' // esta temporada e mais duas
 
 // Primeira opção liberada (fim depois de "apos"); a padrão se estiver liberada
 export function temporadaInicial(hoje, apos) {
@@ -141,7 +141,7 @@ export function opcoesTemporada(hoje) {
   return Array.from({ length: MAX_TEMPORADAS }, (_, i) => {
     const ano = ano0 + i
     const fim = `${ano}-12-31`
-    return { n: i + 1, ano, fim, rotulo: `Temporada ${ano} (até ${data(fim)})` }
+    return { n: i + 1, ano, fim, rotulo: `${i === 0 ? 'Só esta temporada' : `${i + 1} temporadas, contando esta`} (até ${data(fim)})` }
   })
 }
 
