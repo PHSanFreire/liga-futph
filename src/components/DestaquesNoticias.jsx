@@ -7,6 +7,7 @@ import { nomeDaCompeticao } from '../lib/superligas.js'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import GolsDaPartida from './GolsDaPartida.jsx'
+import PosBadge from './PosBadge.jsx'
 import Card from './ui/Card.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
 
@@ -72,6 +73,7 @@ function Transferencia({ item, nome }) {
           <span className="font-display flex items-center gap-1.5 text-lg leading-tight font-bold">
             <BandeiraJogador id={item.jogador_id} />
             <span className="min-w-0 truncate">{item.jogador_nome}</span>
+            <PosBadge pos={item.jogador_posicao} />
           </span>
           <span className="truncate text-sm text-slate-300">
             {nome(item.clube_b_id)} <span aria-label="para">→</span> {nome(item.clube_a_id)}

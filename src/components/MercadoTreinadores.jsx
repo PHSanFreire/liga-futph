@@ -2,11 +2,12 @@ import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAcao } from '../hooks/useAcao.js'
 import { TEMPORADAS_PADRAO, moeda } from '../lib/formato.js'
-import { momentos } from '../lib/staff.js'
+import { mentalidades, momentos } from '../lib/staff.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Bandeira, { BandeiraClube } from './Bandeira.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
+import EstiloTreinador from './EstiloTreinador.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import SeletorTemporadas from './SeletorTemporadas.jsx'
 import Filtro from './ui/Filtro.jsx'
@@ -17,7 +18,7 @@ const ORDENS = [['qualidade', 'Melhores'], ['salario', 'Menor salário'], ['novo
 const ordenar = {
   qualidade: (a, b) => b.qualidade - a.qualidade,
   salario: (a, b) => a.salario - b.salario || b.qualidade - a.qualidade,
-  novos: (a, b) => a.idade - b.idade || b.qualidade - a.qualidade,
+  novos: (a, b) => (a.idade ?? 99) - (b.idade ?? 99) || b.qualidade - a.qualidade,
 }
 
 function Linha({ rotulo, children }) {
@@ -43,6 +44,7 @@ function Contratacao({ t, atual, saldo, aoFechar, aoConcluir }) {
         {atual && <Linha rotulo={`Rescisão de ${atual.nome}`}>{moeda(atual.rescisao)}</Linha>}
         <Linha rotulo="Total a pagar hoje">{moeda(hoje)}</Linha>
       </div>
+      <EstiloTreinador t={t} />
       <SeletorTemporadas valor={temporadas} aoMudar={setTemporadas} />
       {falta && <p className="text-sm text-red-400">Saldo insuficiente.</p>}
       <p className="text-xs text-slate-500">Depois de trocar, só dá para trocar de novo em 28 dias da liga.</p>
@@ -62,6 +64,8 @@ function Contratacao({ t, atual, saldo, aoFechar, aoConcluir }) {
 export default function MercadoTreinadores({ meuClube, aoAtualizarBase }) {
   const [onde, setOnde] = useState('')
   const [pode, setPode] = useState('')
+  const [mentalidade, setMentalidade] = useState('')
+  const [formacao, setFormacao] = useState('')
   const [ordem, setOrdem] = useState('qualidade')
   const [quantos, setQuantos] = useState(POR_VEZ)
   const [aberto, setAberto] = useState(null)
@@ -73,7 +77,7 @@ export default function MercadoTreinadores({ meuClube, aoAtualizarBase }) {
   if (!dados?.ativo) return <Vazio>A comissão técnica ainda não está ligada.</Vazio>
 
   const lista = (dados.lista ?? [])
-    .filter((t) => (onde === 'livres' ? !t.clube_id : onde === 'clubes' ? t.clube_id : true) && (!pode || !t.impede))
+    .filter((t) => (onde === 'livres' ? !t.clube_id : onde === 'clubes' ? t.clube_id : true) && (!pode || !t.impede) && (!mentalidade || Math.sign(t.mentalidade) === Number(mentalidade)) && (!formacao || t.formacao === formacao))
     .sort(ordenar[ordem])
   const mudar = (fn) => (v) => {
     fn(v)
@@ -86,6 +90,8 @@ export default function MercadoTreinadores({ meuClube, aoAtualizarBase }) {
       <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Filtro rotulo="Situação" todos="Todos" valor={onde} opcoes={[['livres', 'Livres'], ['clubes', 'Em clubes']]} aoMudar={mudar(setOnde)} />
         {meuClube && <Filtro rotulo="Quem aceita" todos="Aceitam ou não" valor={pode} opcoes={[['sim', 'Aceitam meu clube']]} aoMudar={mudar(setPode)} />}
+        <Filtro rotulo="Mentalidade" todos="Mentalidades" valor={mentalidade} opcoes={[['1', 'Ofensivos'], ['0', mentalidades[0] + 's'], ['-1', 'Defensivos']]} aoMudar={mudar(setMentalidade)} />
+        <Filtro rotulo="Formação preferida" todos="Formações" valor={formacao} opcoes={[...new Set((dados.lista ?? []).map((t) => t.formacao))].filter(Boolean).sort().map((f) => [f, f])} aoMudar={mudar(setFormacao)} />
         <div className="col-span-2 sm:col-span-1">
           <Filtro rotulo="Ordenar por" valor={ordem} opcoes={ORDENS} aoMudar={mudar(setOrdem)} />
         </div>
@@ -108,7 +114,7 @@ export default function MercadoTreinadores({ meuClube, aoAtualizarBase }) {
                     <span className="min-w-0 truncate">{t.nome}</span>
                   </p>
                   <p className="flex flex-wrap gap-x-3">
-                    <span>{t.idade} anos</span>
+                    {t.idade != null && <span>{t.idade} anos</span>}
                     <span className={`font-semibold ${cor}`}>{momento}</span>
                     {t.ex_jogador_id && <span>Ex-jogador</span>}
                   </p>
@@ -125,6 +131,7 @@ export default function MercadoTreinadores({ meuClube, aoAtualizarBase }) {
                   <p>
                     {moeda(t.salario)}/mês{Number(t.multa) > 0 && ` · multa ${moeda(t.multa)}`}
                   </p>
+                  <EstiloTreinador t={t} className="my-1" />
                   {meuClube && t.impede && <p className="text-amber-300">{t.impede}</p>}
                 </div>
                 {meuClube && !t.impede && (

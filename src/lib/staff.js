@@ -23,3 +23,16 @@ export function textoDoErro(erro) {
   if (n < 3) return 'Às vezes deixa gente melhor no banco'
   return 'Erra bastante na escalação'
 }
+
+export const mentalidades = { '-2': 'Muito defensivo', '-1': 'Defensivo', 0: 'Equilibrado', 1: 'Ofensivo', 2: 'Muito ofensivo' }
+
+// Tipo de jogador que ele escolhe entre dois parecidos
+export const preferencias = {
+  marcacao: 'Prefere quem marca',
+  tecnica: 'Prefere os técnicos',
+  velocidade: 'Prefere os velozes',
+  fisico: 'Prefere os fortes',
+  meio: 'Prefere meio-campo cheio',
+  jovens: 'Aposta nos jovens',
+  experiencia: 'Confia nos experientes',
+}

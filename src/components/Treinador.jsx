@@ -8,6 +8,7 @@ import { momentos, textoDoBonus, textoDoErro } from '../lib/staff.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Bandeira from './Bandeira.jsx'
+import EstiloTreinador from './EstiloTreinador.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import SeletorTemporadas from './SeletorTemporadas.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
@@ -74,7 +75,7 @@ export default function Treinador({ clubeId, podeGerir = false, aoMudar }) {
                 <span className="min-w-0 truncate">{t.nome}</span>
               </p>
               <p className="flex flex-wrap gap-x-3 text-xs text-slate-400">
-                <span>{t.idade} anos</span>
+                {t.idade != null && <span>{t.idade} anos</span>}
                 <span className={`font-semibold ${cor}`}>{momento}</span>
                 {t.ex_jogador_id && <Link to={`/jogadores?jogador=${t.ex_jogador_id}`} className="text-emerald-400">Ex-jogador</Link>}
               </p>
@@ -88,9 +89,16 @@ export default function Treinador({ clubeId, podeGerir = false, aoMudar }) {
         ) : (
           <p className="text-sm text-amber-300">Sem treinador. Um interino fraco comanda o time até você contratar outro.</p>
         )}
+        {t && <EstiloTreinador t={t} className="mt-3" />}
         <ul className="mt-3 space-y-1 border-t border-slate-800 pt-3 text-sm">
           <li className={Number(dados.bonus) < -0.05 ? 'text-red-400' : Number(dados.bonus) > 0.05 ? 'text-success-400' : 'text-slate-300'}>{textoDoBonus(dados.bonus)}</li>
           <li className={Number(dados.erro) >= 1.5 ? 'text-red-400' : 'text-slate-300'}>{textoDoErro(dados.erro)}</li>
+          {t?.formacao &&
+            (dados.entrosado ? (
+              <li className="text-success-400">O time joga na formação dele: +0,25 ponto por jogador</li>
+            ) : (
+              <li className="text-slate-300">Se o time jogar no {t.formacao}, rende +0,25 ponto por jogador</li>
+            ))}
         </ul>
         {podeGerir && (
           <>

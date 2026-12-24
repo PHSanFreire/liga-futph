@@ -5,6 +5,7 @@ import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
 import DestaquesNoticias from '../components/DestaquesNoticias.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import GolsDaPartida from '../components/GolsDaPartida.jsx'
+import PosBadge from '../components/PosBadge.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 import Tabs from '../components/ui/Tabs.jsx'
 import { useAuth } from '../contexts/auth.js'
@@ -76,6 +77,7 @@ function Jogador({ item }) {
     <span className="flex min-w-0 items-center gap-1.5 font-medium text-slate-100">
       <BandeiraJogador id={item.jogador_id} />
       <Link to={`/jogadores?jogador=${item.jogador_id}`} className="min-w-0 hover:underline">{item.jogador_nome ?? '—'}</Link>
+      <PosBadge pos={item.jogador_posicao} />
     </span>
   ) : (
     <span className="font-medium text-slate-100">{item.jogador_nome ?? '—'}</span>

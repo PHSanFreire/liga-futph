@@ -97,7 +97,7 @@ A origem do clube é o PAÍS (Espanha, Inglaterra, Alemanha...), nunca o nome da
 - Barras de abas (`Tabs`, `SeletorSuperliga`) usam `mostrarNaBarra` (`lib/rolagem.js`) para trazer a aba ativa; não usar `scrollIntoView` ali, que rola a página inteira.
 
 ## Comissão técnica
-- Só aparece com `parametros.motor_staff`=1 (as RPCs devolvem `ativo`). `Treinador` (Meu Clube e página do clube; `podeGerir` mostra trocar, renovar e demitir) e `MercadoTreinadores` (Mercado, `?aba=treinadores`). Textos em `lib/staff.js`. RPCs: `staff_clube(p_clube)`, `staff_mercado()`, `contratar_staff(p_staff,p_temporadas)`, `renovar_staff(p_staff,p_temporadas)`, `demitir_staff(p_staff)`.
+- Só aparece com `parametros.motor_staff`=1 (as RPCs devolvem `ativo`). `Treinador` (Meu Clube e página do clube; `podeGerir` mostra trocar, renovar e demitir) e `MercadoTreinadores` (Mercado, `?aba=treinadores`). `EstiloTreinador` mostra ataque, defesa, mentalidade, formação e preferência. Textos em `lib/staff.js`. RPCs: `staff_clube(p_clube)`, `staff_mercado()`, `contratar_staff(p_staff,p_temporadas)`, `renovar_staff(p_staff,p_temporadas)`, `demitir_staff(p_staff)`.
 
 ## Posição do jogador
 - Sempre use `components/PosBadge.jsx` (`<PosBadge pos={...} />`), nunca a sigla em texto puro. Cores por setor em `lib/posicao.js` (`corPosicao`): GK dourado, defesa (CB LB RB LWB RWB SW) azul, meio (CDM CM CAM LM RM DM AM) verde, ataque (ST CF SS LW RW) vermelho; código desconhecido = cinza. Caixa com min-w 34px, 11px negrito.
