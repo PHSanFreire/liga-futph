@@ -17,6 +17,7 @@ import UltimosResultados from '../components/UltimosResultados.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useLiga } from '../contexts/liga.js'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
+import { textoDeJogos, useEnergiaElenco } from '../hooks/useEnergiaElenco.js'
 import { useSuperligas } from '../hooks/useSuperligas.js'
 import { numeroCamisa } from '../lib/camisa.js'
 import { buscarCopasDoClube, comRotuloDeCopa } from '../lib/copas.js'
@@ -64,6 +65,7 @@ export default function Clube() {
   const buscarNumeros = useCallback(async () => ({ data: await buscarArtilhariaDoClube(Number(id) || -1) }), [id])
   const artilharia = useConsulta(buscarNumeros)
   const { textoDoClube } = useSuperligas()
+  const energias = useEnergiaElenco(Number(id) || null)
   const buscarCopas = useCallback(async () => ({ data: await buscarCopasDoClube(Number(id) || -1) }), [id])
   const copas = useConsulta(buscarCopas)
   const porJogador = new Map((artilharia.dados ?? []).map((l) => [l.jogador_id, l]))
@@ -176,6 +178,7 @@ export default function Clube() {
                     key={jogador.id}
                     jogador={jogador}
                     numero={camisas.get(jogador.id)}
+                    energia={energias.get(jogador.id)?.energia}
                     fora={disponibilidade?.fora.has(jogador.id)}
                     situacao={
                       disponibilidade && (
@@ -183,6 +186,7 @@ export default function Clube() {
                       )
                     }
                     detalhes={[
+                      ...textoDeJogos(energias.get(jogador.id)),
                       ...numeros(jogador.id),
                       jogador.contrato_tipo === 'emprestimo'
                         ? ['Empréstimo', `retorna ${textoRetorno(jogador.contrato_fim, hoje)}`]

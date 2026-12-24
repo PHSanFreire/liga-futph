@@ -74,6 +74,7 @@ A origem do clube é o PAÍS (Espanha, Inglaterra, Alemanha...), nunca o nome da
 - Bandeiras SVG com `flag-icons` (classe `fi fi-{cod}`, CSS importado em `main.jsx`). Nunca emoji de bandeira (Windows não renderiza).
 - `contexts/OrigensContext.jsx` (provider dentro do `Layout`, depois do login) carrega UMA vez as RPCs `mapa_origem_clubes()` (clube_id, codigo, pais) e `mapa_nacionalidades()` (jogador_id, codigo, pais), em blocos (`buscarEmBlocos`, pois passam de 1000 linhas), e guarda em memória. Hook `useOrigens` em `contexts/origens.js`.
 - Todo nome de jogador exibido leva `<BandeiraJogador id />` ao lado (inclui gols da partida, escalação, trocas e campeões).
+- Banco e desgaste: `AtuacoesDaPartida` (RPC `partida_atuacoes(p_partida)`, dentro de `GolsDaPartida`, só carrega ao abrir), `ParticipacaoJogador` (ficha, RPC `jogador_participacao(p_jogador)`), `hooks/useEnergiaElenco.js` (RPC `energia_elenco(p_clube)`: energia, jogos, titular, minutos) e `Energia` (barrinha; `JogadorCard` aceita `energia`). Jogos anteriores a abril de 2027 da liga não têm escalação registrada.
 - Tela Jogadores (`/jogadores`, `BuscaJogador.jsx`): abre nos de maior nota, filtros na URL, RPC `listar_jogadores` (filtra e ordena no banco, `total` em cada linha, até 600). Sem nome digitado mostra só quem está em clube da liga; com nome acha também base e fora do jogo. Listas de filtro: `components/ui/Filtro.jsx`.
 - Tela Base (`/base`, `pages/Base.jsx`): todos os jogadores da base da liga (RPC `base_liga()`, sem parâmetros, lida em blocos), filtros no front e guardados na URL. Só leitura; subir e dispensar ficam em Meu Clube.
 - Categoria de base: `components/BaseClube.jsx` (em Clube, só leitura; em Meu Clube com `podeGerir`). RPCs `base_clube(p_clube)`, `subir_da_base(p_jogador)` e `descartar_da_base(p_jogador)` (só o dono). Busca devolve `situacao = 'base'` e `historico_jogador` a chave `base`.
@@ -123,6 +124,7 @@ A origem do clube é o PAÍS (Espanha, Inglaterra, Alemanha...), nunca o nome da
 - Todo `create or replace function` reafirma `security definer set search_path=public`, e depois `revoke ... from public, anon; grant ... to authenticated` (o replace zera isso).
 - Não há função de reset: resets são SQL avulso (restaurar contratos iniciais, relógio em 2026-08-08, parâmetros, saldos).
 - Valor do jogador: `valor_jogador` = `valor_nota(nota)` × fator da idade (tabela `curva_idade`); `piso_salarial` segue a mesma referência.
+- Simulação: com `motor_banco`=1, `simular_partida` chama `_simular_com_banco` (0–60 e 60–90 min, 3 a 5 trocas) e `montar_escalacao` chama `_montar_escalacao_v2` (formação pelo elenco e rodízio, só escalação automática). Com 0, volta ao motor antigo.
 - ATENÇÃO: `admin_avancar_dias` (botão do Admin) e `_avancar_interno` são duas cópias do ciclo diário. Qualquer passo novo do dia tem que entrar nas DUAS (hoje elas chamam resolver_agentes_livres e resolver_ofertas_maquina).
 - Teste destrutivo sempre dentro de `do $$ ... raise exception ... $$` (rollback).
 

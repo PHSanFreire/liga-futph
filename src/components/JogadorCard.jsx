@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Atributos from './Atributos.jsx'
 import { BandeiraJogador } from './Bandeira.jsx'
+import Energia from './Energia.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import PosBadge from './PosBadge.jsx'
 
@@ -8,8 +9,9 @@ import PosBadge from './PosBadge.jsx'
 // aoAbrir: se informado, o toque abre a ficha em vez de expandir os atributos
 // etiqueta: texto de destaque; rodape: conteúdo sempre visível no fim do cartão
 // numero: camisa (gerada por convenção), mostrada antes do nome
+// energia: 0 a 100, mostrada como barrinha ao lado da idade
 // situacao: linha extra sob os detalhes; fora: destaca o cartão de quem não pode jogar
-export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, aoAbrir, situacao, fora = false, numero }) {
+export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, aoAbrir, situacao, fora = false, numero, energia }) {
   const [aberto, setAberto] = useState(false)
 
   return (
@@ -30,6 +32,7 @@ export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, 
           <span className="flex flex-wrap gap-x-3 text-xs text-slate-400">
             <PosBadge pos={jogador.posicao} />
             {jogador.idade != null && <span>{jogador.idade} anos</span>}
+            <Energia valor={energia} />
             {detalhes.map(([rotulo, valor]) => (
               <span key={rotulo || valor}>
                 {rotulo ? `${rotulo}: ${valor}` : valor}

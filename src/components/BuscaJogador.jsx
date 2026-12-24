@@ -13,6 +13,7 @@ import { Carregando, Erro, Vazio } from './Estado.jsx'
 import Filtro from './ui/Filtro.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
+import ParticipacaoJogador from './ParticipacaoJogador.jsx'
 import PosBadge from './PosBadge.jsx'
 
 const MINIMO_LETRAS = 2
@@ -125,6 +126,8 @@ function Historico({ jogadorId, aoVoltar }) {
           <Atributos jogador={jogador} />
         </div>
       </div>
+
+      <ParticipacaoJogador jogadorId={jogadorId} />
 
       <SectionTitle>Movimentações</SectionTitle>
       {movimentos.length === 0 ? (

@@ -10,6 +10,7 @@ import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
+import { textoDeJogos, useEnergiaElenco } from '../hooks/useEnergiaElenco.js'
 import { useSuperligas } from '../hooks/useSuperligas.js'
 import { numeroCamisa } from '../lib/camisa.js'
 import { confirmar } from '../lib/confirmar.js'
@@ -90,6 +91,8 @@ export default function MeuClube() {
   }, [usuario.id])
 
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
+
+  const energias = useEnergiaElenco(dados?.meuClube?.id)
 
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
@@ -174,11 +177,13 @@ export default function MeuClube() {
                 key={j.id}
                 jogador={j}
                 numero={camisas.get(j.id)}
+                energia={energias.get(j.id)?.energia}
                 fora={disponibilidade?.fora.has(j.id)}
                 situacao={
                   disponibilidade && <Situacao indisponivel={disponibilidade.fora.get(j.id)} cartoes={disponibilidade.cartoes.get(j.id)} />
                 }
                 detalhes={[
+                  ...textoDeJogos(energias.get(j.id)),
                   emprestado
                     ? ['Empréstimo', `retorna ${textoRetorno(j.contrato_fim, hoje)}`]
                     : ['Contrato', textoContrato(j.contrato_fim, hoje)],

@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { buscarGols } from '../lib/gols.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import AtuacoesDaPartida from './AtuacoesDaPartida.jsx'
 import { BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 
@@ -42,7 +43,13 @@ function Lista({ partida }) {
   )
 }
 
+// Gols da partida e, embaixo, as escalações com as trocas
 export default function GolsDaPartida({ partida }) {
-  if (partida.gols_mandante === 0 && partida.gols_visitante === 0) return <p className={aviso}>Sem gols</p>
-  return <Lista partida={partida} />
+  const semGols = partida.gols_mandante === 0 && partida.gols_visitante === 0
+  return (
+    <>
+      {semGols ? <p className={aviso}>Sem gols</p> : <Lista partida={partida} />}
+      <AtuacoesDaPartida partida={partida} />
+    </>
+  )
 }
