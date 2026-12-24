@@ -1,10 +1,10 @@
-// Tema claro ou escuro, guardado só neste aparelho. Sem escolha, vale o escuro.
+// Tema claro ou escuro, guardado só neste aparelho. Sem escolha, vale o claro.
 // O index.html aplica o tema salvo antes de a tela aparecer (sem piscar); se mudar a chave
 // ou as cores do fundo aqui, mude lá também.
 const CHAVE = 'futph-tema'
 const FUNDO = { claro: '#ffffff', escuro: '#05060f' }
 
-export const temaAtual = () => (document.documentElement.dataset.tema === 'claro' ? 'claro' : 'escuro')
+export const temaAtual = () => (document.documentElement.dataset.tema === 'escuro' ? 'escuro' : 'claro')
 
 export function definirTema(tema) {
   document.documentElement.dataset.tema = tema
