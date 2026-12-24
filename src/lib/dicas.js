@@ -1,0 +1,56 @@
+// Tela Dicas. Só entra aqui o que já funciona no jogo; mudou a regra em REGRAS.md, muda aqui também.
+// para/ir: atalho opcional para a tela onde se faz aquilo
+export const DICAS = [
+  {
+    titulo: 'Comece por aqui',
+    itens: [
+      ['A liga não para', 'Os dias passam sozinhos e os jogos são simulados. O que você decide vale a partir do próximo jogo, então deixe o time pronto antes.'],
+      ['Primeiros passos', 'Confira a escalação, veja se falta alguém na comissão técnica e olhe as sugestões de quem contratar. Depois, passe em Minhas propostas todo dia.', '/meu-clube', 'Ir para Meu Clube'],
+      ['Sem tempo?', 'Ligue a escalação automática. O treinador escolhe o time antes de cada jogo, troca machucados e poupa cansados.'],
+    ],
+  },
+  {
+    titulo: 'Comissão técnica',
+    itens: [
+      ['Como funciona a qualidade', 'Vai de 0 a 100, e 50 é o normal: acima ajuda, abaixo atrapalha. Cargo vago rende como alguém de 30. O salário dobra a cada 10 pontos, então nem sempre o melhor cabe no bolso.', '/mercado?aba=treinadores', 'Ver profissionais'],
+      ['Treinador', 'É quem mais pesa. Um bom melhora o time inteiro e escala direito; um fraco deixa gente boa no banco. Jogar na formação preferida dele dá um ganho extra.'],
+      ['Scout', 'Diz até onde um jogador pode chegar e sugere quem contratar. O bom erra pouco; o fraco pode fazer você pagar caro por quem não vai evoluir.'],
+      ['Fisiologista e médico', 'O fisiologista faz o time cansar menos e se machucar menos. O médico encurta as lesões. Valem mais para quem joga copa e liga na mesma semana.'],
+      ['Diretor', 'Consegue compras e salários um pouco mais baratos. Compensa quando você negocia muito.'],
+      ['Olheiro', 'Aumenta a chance de os melhores jovens aparecerem na sua base. É investimento para as próximas temporadas.'],
+      ['Analista de desempenho', 'Ajuda nos jogos contra times do seu nível. Contra time muito mais forte ou mais fraco, quase não faz diferença.'],
+      ['Psicólogo', 'Ajuda em mata-mata e quando o time vem de derrotas seguidas.'],
+      ['Gerente comercial', 'Aumenta patrocínio e bilheteria.'],
+    ],
+  },
+  {
+    titulo: 'Escalação, cansaço e treino',
+    itens: [
+      ['Cada um no seu lugar', 'O jogador tem uma nota para cada posição. Fora da posição dele, a nota cai. Olhe a nota no campo, não só a nota geral.', '/meu-clube', 'Mexer no time'],
+      ['Cansado joga pior', 'Jogar gasta energia e descansar recupera. Quem está cansado rende menos e se machuca mais. Tenha reservas de verdade, não só 11 bons.'],
+      ['Poupe em jogo fácil', 'Com o rodízio ligado, o sistema troca parte dos titulares contra time fraco ou quando vem jogo grande. Escolha qual competição mais importa para você.'],
+      ['Treino forte ou leve', 'O forte rende mais, mas cansa e machuca mais: use quando há uma semana ou mais entre os jogos. Em semana cheia, normal ou leve.'],
+      ['Foco do treino', 'Melhora um setor e piora os outros dois. Ataque combina com quem é favorito; defesa, com quem é mais fraco.'],
+    ],
+  },
+  {
+    titulo: 'Mercado',
+    itens: [
+      ['Comece pelas sugestões', 'Elas consideram as posições fracas do seu time e o dinheiro em caixa. Em Quem negociar, a comissão mostra quem está sobrando.', '/mercado?aba=sugestoes', 'Ver sugestões'],
+      ['O jogador também decide', 'Depois que os clubes se acertam, ele pode aceitar, pedir mais salário ou recusar. Pesam a força do clube, a divisão e se ele vai jogar.'],
+      ['Peça mais', 'Recebeu proposta? Você pode pedir um valor maior até duas vezes. Se exagerar, o comprador desiste.', '/mercado?aba=propostas', 'Minhas propostas'],
+      ['Idade é dinheiro', 'Com a mesma nota, o jovem vale mais. A maioria chega ao auge entre 27 e 30 anos e depois cai. Vender antes da queda rende mais.'],
+      ['Empréstimo', 'Boa saída para cobrir uma posição sem gastar muito. Os clubes emprestam reservas e jovens, nunca os titulares importantes, e o jogador precisa querer ir. Ele vai com mais facilidade se for jogar.'],
+      ['Rescindir custa caro', 'Você paga metade dos salários que faltam. Antes, tente colocar o jogador à venda.'],
+      ['Cuidado com o contrato', 'Jogador com contrato vencido sai de graça. Renove antes, principalmente quem você quer vender.'],
+    ],
+  },
+  {
+    titulo: 'Base e dinheiro',
+    itens: [
+      ['Paciência com a base', 'Os jovens chegam com nota baixa e crescem até o auge. Alguns viram craques, outros não vingam. Dá para subir ao profissional entre 16 e 18 anos.', '/base', 'Ver a base'],
+      ['Olhe a folha', 'Os salários saem todo mês. Um craque pode caber na compra e não caber na folha. Deixe sempre alguns meses de salário em caixa.'],
+      ['Não fique no vermelho', 'Clube com empréstimo de emergência em aberto não pode comprar ninguém.'],
+    ],
+  },
+]

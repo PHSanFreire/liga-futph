@@ -1,4 +1,4 @@
-import { Briefcase, Coins, Newspaper, Search, Shield, ShieldCheck, Sprout, Star, Trophy } from 'lucide-react'
+import { Briefcase, Coins, Lightbulb, Newspaper, Search, Shield, ShieldCheck, Sprout, Star, Trophy } from 'lucide-react'
 
 // Única fonte de verdade da navegação: a sidebar (desktop) e a barra inferior (celular) leem esta lista.
 // principal: aparece direto na barra do celular; os demais vão para o "Mais". soAdmin: só para admin.
@@ -12,6 +12,7 @@ export const itensDeNavegacao = [
   { para: '/jogadores', rotulo: 'Jogadores', Icone: Search },
   { para: '/base', rotulo: 'Base', Icone: Sprout },
   { para: '/carteira', rotulo: 'Carteira', Icone: Coins },
+  { para: '/dicas', rotulo: 'Dicas', Icone: Lightbulb },
   { para: '/admin', rotulo: 'Admin', Icone: ShieldCheck, soAdmin: true },
 ]
 

@@ -29,11 +29,13 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
   const acertados = pendente && Boolean(item.jogador_em)
   const vencida = !acertados && !disputa && pendente && new Date(item.expira_em).getTime() < agora
   const emprestimo = item.tipo === 'emprestimo'
+  // Um clube da máquina ofereceu o jogador dele por empréstimo
+  const oferta = emprestimo && item.origem_proposta === 'oferta'
   // Enviada: o outro é o vendedor; recebida: o outro é o comprador
   const mercado = Number(jogador?.valor ?? 0)
   const diferenca = !emprestimo && mercado > 0 && !livre ? Math.round((Number(item.valor) / mercado - 1) * 100) : null
   const podeContrapropor = pendente && !vencida && !enviada && !emprestimo && !acertados && (item.contra_n ?? 0) < 2 && item.contra_valor == null
-  const outroClubeId = enviada ? (item.vendedorId ?? item.clube_origem_id ?? item.clube_dono_id) : item.clube_destino_id
+  const outroClubeId = enviada || oferta ? (item.vendedorId ?? item.clube_origem_id ?? item.clube_dono_id) : item.clube_destino_id
 
   return (
     <li className={`rounded-xl border border-slate-800 p-3 ${pendente || item.motivo ? 'bg-slate-900' : 'opacity-60'}`}>
@@ -63,6 +65,7 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
         </div>
       </div>
 
+      {oferta && <p className="mt-2 text-sm font-medium">Oferecem o jogador emprestado para você.</p>}
       {!emprestimo && (
         <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
           <b className="font-display text-xl text-slate-100 tabular-nums">{moeda(item.valor)}</b>
@@ -75,7 +78,7 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
       )}
       <p className="mt-1 text-sm text-slate-300">
         {emprestimo
-          ? `Taxa ${moeda(item.taxa)} · ${formatarPrazo(item.dias)} · destino paga ${Number(item.pct_salario_destino)}% do salário · opção de compra: ${item.opcao_compra == null ? 'não' : moeda(item.opcao_compra)}`
+          ? `Taxa ${moeda(item.taxa)} · ${formatarPrazo(item.dias)} · ${enviada || oferta ? 'você paga' : 'eles pagam'} ${Number(item.pct_salario_destino)}% do salário · opção de compra: ${item.opcao_compra == null ? 'não' : moeda(item.opcao_compra)}`
           : `Salário ${moeda(item.salario_mensal)}/mês${item.fim_contrato ? ` · ${textoFimContrato(item.fim_contrato)}` : ''}`}
       </p>
       <p className="mt-1 text-xs text-slate-500">

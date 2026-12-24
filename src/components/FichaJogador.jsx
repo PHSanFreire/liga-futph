@@ -196,13 +196,23 @@ function FormEmprestimo({ jogador, fator, meuClube, pct, maxEmprestimos, emprest
   const { hoje } = useLiga()
   const [meses, setMeses] = useState('6')
   const dias = Number(meses) * DIAS_POR_MES // o banco trabalha em dias
+  // O que o clube exige para emprestar e se o jogador quer vir; se falhar, o banco ainda confere no envio
+  const buscarCondicoes = useCallback(
+    async () => (dias >= DIAS_POR_MES ? supabase.rpc('condicoes_emprestimo', { p_jogador: jogador.id, p_dias: dias }) : { data: null }),
+    [jogador.id, dias],
+  )
+  const { dados: condicoes } = useConsulta(buscarCondicoes, { manter: true })
+  const maquina = Boolean(condicoes?.maquina)
   // null = o usuário não mexeu, então a taxa acompanha a duração
   const [taxaDigitada, setTaxaDigitada] = useState(null)
-  const taxa = taxaDigitada ?? String(taxaSugerida(Number(jogador.valor ?? 0) * fator, dias))
-  const [pctSalario, setPctSalario] = useState('100')
+  const taxa = taxaDigitada ?? String(maquina ? Number(condicoes.taxa) : taxaSugerida(Number(jogador.valor ?? 0) * fator, dias))
+  const [pctDigitado, setPctDigitado] = useState(null)
+  const pctSalario = pctDigitado ?? String(maquina ? Number(condicoes.pct) : 100)
   const [comOpcao, setComOpcao] = useState(false)
   const [opcao, setOpcao] = useState(jogador.valor == null ? '' : String(Math.round(Number(jogador.valor) * 1.2 * fator)))
   const noLimite = emprestados >= maxEmprestimos
+  const impede = condicoes?.aberto === false ? 'O mercado está fechado agora.' : condicoes?.empresta === false ? condicoes.motivo : null
+  const abaixo = maquina && (Number(taxa) < Number(condicoes.taxa) || Number(pctSalario) < Number(condicoes.pct))
 
   function enviar(e) {
     e.preventDefault()
@@ -228,8 +238,18 @@ function FormEmprestimo({ jogador, fator, meuClube, pct, maxEmprestimos, emprest
       </p>
       <ValorDeMercado jogador={jogador} />
       <AvisoRival fator={fator} />
+      {impede && <p className="rounded-lg border border-amber-800 bg-amber-950/50 px-3 py-2 text-sm text-amber-300">{impede}</p>}
+      {condicoes?.vontade && (
+        <div className="rounded-lg bg-slate-900 px-3 pt-1 pb-3">
+          <VontadeJogador vontade={condicoes.vontade} />
+        </div>
+      )}
       <Campo rotulo="Taxa do empréstimo" dica={moeda(taxa)} value={taxa} onChange={(e) => setTaxaDigitada(e.target.value)} min={0} step="any" />
-      <p className="text-xs text-slate-400">Clubes máquina pedem cerca de 5% do valor de mercado por ano de empréstimo</p>
+      {maquina && !impede && (
+        <p className={`text-xs ${abaixo ? 'text-amber-300' : 'text-slate-400'}`}>
+          O clube exige pelo menos {moeda(condicoes.taxa)} de taxa e {Number(condicoes.pct)}% do salário. Abaixo disso, recusa.
+        </p>
+      )}
       <Campo
         rotulo="Duração (meses)"
         dica={`= ${formatarPrazo(dias)} · de 1 a 12 meses`}
@@ -243,7 +263,7 @@ function FormEmprestimo({ jogador, fator, meuClube, pct, maxEmprestimos, emprest
       <p className="text-xs text-slate-500">
         Não pode passar do contrato atual do jogador, que {textoContrato(jogador.contrato_fim, hoje)}.
       </p>
-      <Campo rotulo="% do salário que meu clube paga" value={pctSalario} onChange={(e) => setPctSalario(e.target.value)} min={0} max={100} step="any" />
+      <Campo rotulo="% do salário que meu clube paga" value={pctSalario} onChange={(e) => setPctDigitado(e.target.value)} min={0} max={100} step="any" />
       <label className="flex items-center gap-2 text-sm text-slate-300">
         <input type="checkbox" checked={comOpcao} onChange={(e) => setComOpcao(e.target.checked)} className="size-5 accent-emerald-500" />
         Incluir opção de compra
@@ -252,7 +272,7 @@ function FormEmprestimo({ jogador, fator, meuClube, pct, maxEmprestimos, emprest
         <Campo rotulo="Valor da opção de compra" dica={moeda(opcao)} value={opcao} onChange={(e) => setOpcao(e.target.value)} min={0} step="any" />
       )}
       <Custo rotulo="Taxa" valor={taxa} pct={pct} saldo={meuClube.saldo} />
-      <button type="submit" disabled={acao.ocupado || noLimite || !cobre(taxa, pct, meuClube.saldo)} className={botao}>
+      <button type="submit" disabled={acao.ocupado || noLimite || Boolean(impede) || condicoes?.vontade?.decisao === 'recusa' || !cobre(taxa, pct, meuClube.saldo)} className={botao}>
         {acao.ocupado ? 'Aguarde…' : 'Pedir empréstimo'}
       </button>
     </form>

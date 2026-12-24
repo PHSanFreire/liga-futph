@@ -37,10 +37,11 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
 
   const clubeId = meuClube.id
   const buscar = useCallback(async () => {
-    const [transferencias, emprestimos, vontades] = await Promise.all([
+    const [transferencias, emprestimos, vontades, vontadesEmprestimo] = await Promise.all([
       buscarNegocios('transferencias', 'clube_origem_id', clubeId),
       buscarNegocios('emprestimos_propostas', 'clube_dono_id', clubeId),
       supabase.rpc('vontade_propostas'), // se falhar, só não mostra o que o jogador acha
+      supabase.rpc('vontade_emprestimos'),
     ])
     const itens = [
       ...transferencias.map((t) => ({ ...t, tipo: 'transferencia', vendedorId: t.clube_origem_id })),
@@ -49,7 +50,10 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
 
     const ids = [...new Set(itens.map((i) => i.jogador_id))]
     const jogadores = ids.length ? exigir(await supabase.from('jogadores').select('id, nome, posicao, nota, valor').in('id', ids)) : []
-    const vontadePorId = new Map((vontades.data ?? []).map((v) => [v.id, v]))
+    const vontadePorId = new Map([
+      ...(vontades.data ?? []).map((v) => [`transferencia-${v.id}`, v]),
+      ...(vontadesEmprestimo.data ?? []).map((v) => [`emprestimo-${v.id}`, v]),
+    ])
     return { data: { itens, vontadePorId, jogadores: new Map(jogadores.map((j) => [j.id, j])) } }
   }, [clubeId])
 
@@ -67,7 +71,9 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
   const { itens, jogadores, vontadePorId } = dados
-  const ehEnviada = (i) => i.clube_destino_id === clubeId
+  // Oferta de empréstimo: o jogador viria para mim, mas quem responde sou eu
+  const ehOferta = (i) => i.tipo === 'emprestimo' && i.origem_proposta === 'oferta'
+  const ehEnviada = (i) => i.clube_destino_id === clubeId && !ehOferta(i)
   const pendentes = itens.filter((i) => i.status === 'pendente')
   const recebidas = pendentes.filter((i) => !ehEnviada(i))
   const enviadas = pendentes.filter(ehEnviada)
@@ -78,7 +84,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
 
   function cartao(item) {
     const enviada = ehEnviada(item)
-    const outroId = enviada ? item.vendedorId : item.clube_destino_id
+    const outroId = enviada || ehOferta(item) ? item.vendedorId : item.clube_destino_id
     const outro = porId.get(outroId)
     const jogador = jogadores.get(item.jogador_id)
     const nome = jogador?.nome ?? `Jogador #${item.jogador_id}`
@@ -88,7 +94,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
         // Oferta nova: o cartão recomeça com o formulário fechado
         key={`${item.tipo}-${item.id}-${item.contra_n ?? 0}`}
         item={item}
-        vontade={item.tipo === 'transferencia' ? vontadePorId.get(item.id) : null}
+        vontade={vontadePorId.get(`${item.tipo}-${item.id}`)}
         aoResponderPedido={(aceitar) => acoes.responderPedido(item, aceitar, nome)}
         jogador={jogador}
         nome={nome}
@@ -116,7 +122,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
       )}
 
       <SectionTitle className="mb-2">Recebidas ({recebidas.length})</SectionTitle>
-      {recebidas.length === 0 ? <Vazio>Nenhuma proposta pelos seus jogadores agora.</Vazio> : <ul className={grade}>{recebidas.map(cartao)}</ul>}
+      {recebidas.length === 0 ? <Vazio>Nenhuma proposta esperando sua resposta.</Vazio> : <ul className={grade}>{recebidas.map(cartao)}</ul>}
 
       <SectionTitle className="mt-6 mb-2">Enviadas ({enviadas.length})</SectionTitle>
       {enviadas.length === 0 ? <Vazio>Você não tem proposta em aberto. Procure jogadores em Elencos ou Agentes livres.</Vazio> : <ul className={grade}>{enviadas.map(cartao)}</ul>}

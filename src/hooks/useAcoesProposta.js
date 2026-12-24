@@ -10,16 +10,19 @@ export function useAcoesProposta(aoConcluir) {
 
   async function responder(item, aceitar, nome, taxaTransferenciaPct) {
     const emprestimo = item.tipo === 'emprestimo'
+    const oferta = emprestimo && item.origem_proposta === 'oferta'
     if (aceitar) {
-      const pergunta = emprestimo
+      const pergunta = oferta
+        ? `Pegar ${nome} emprestado por ${formatarPrazo(item.dias)}? Você paga ${moeda(Number(item.taxa) + imposto(item.taxa, taxaTransferenciaPct))} (taxa e imposto) e ${Number(item.pct_salario_destino)}% do salário.`
+        : emprestimo
         ? `Emprestar ${nome} por ${formatarPrazo(item.dias)}, recebendo ${moeda(item.taxa)} de taxa?`
         : `Vender ${nome} por ${moeda(item.valor)}? O comprador paga ainda ${moeda(imposto(item.valor, taxaTransferenciaPct))} de imposto.`
-      if (!(await confirmar(emprestimo ? pergunta : `${pergunta} Depois o jogador ainda precisa aceitar.`))) return
+      if (!(await confirmar(`${pergunta} Depois o jogador ainda precisa aceitar.`))) return
     }
     executar(
       emprestimo ? 'responder_emprestimo' : 'responder_proposta',
       { p_id: item.id, p_aceitar: aceitar },
-      aceitar ? (emprestimo ? 'Proposta aceita!' : `Você aceitou! Agora falta ${nome} responder.`) : 'Proposta recusada.',
+      aceitar ? `Você aceitou! Agora falta ${nome} responder.` : 'Proposta recusada.',
       aoConcluir,
     )
   }

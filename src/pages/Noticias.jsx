@@ -143,7 +143,7 @@ function CartaoProposta({ item, nomes, meuClubeId }) {
       {/* Cada pedaço da frase é centralizado na linha: o escudo não empurra o texto */}
       <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm break-words text-slate-300">
         <Clube id={item.clube_a_id} nomes={nomes} />
-        <span>{emprestimo ? 'pediu emprestado' : 'fez proposta por'}</span>
+        <span>{!emprestimo ? 'fez proposta por' : item.status === 'aceita' ? 'pegou emprestado' : 'pediu emprestado'}</span>
         <Jogador item={item} />
         {item.clube_b_id ? (
           <span className="flex min-w-0 items-center">

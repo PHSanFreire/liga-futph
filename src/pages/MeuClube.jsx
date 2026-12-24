@@ -1,5 +1,5 @@
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
-import { UserMinus, UserPlus } from 'lucide-react'
+import { Lightbulb, UserMinus, UserPlus } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import BaseClube from '../components/BaseClube.jsx'
@@ -9,6 +9,7 @@ import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import FolhaNegociar from '../components/FolhaNegociar.jsx'
 import FolhaRenovacao from '../components/FolhaRenovacao.jsx'
 import Treinador from '../components/Treinador.jsx'
+import Preparacao from '../components/Preparacao.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
 import SemClube from '../components/SemClube.jsx'
 import { useAuth } from '../contexts/auth.js'
@@ -160,6 +161,10 @@ export default function MeuClube() {
           <span>
             Rating <b className="font-semibold text-slate-200">{meuClube.rating}</b>
           </span>
+          <Link to="/dicas" className="-my-3 inline-flex min-h-11 items-center gap-1 font-semibold text-emerald-400">
+            <Lightbulb aria-hidden="true" className="size-4" />
+            Dicas
+          </Link>
         </p>
       </header>
 
@@ -179,6 +184,8 @@ export default function MeuClube() {
           </Link>
         </nav>
       )}
+
+      <Preparacao key={`prep-${meuClube.id}`} porId={porId} />
 
       <div className="mt-4">
       {disponibilidade ? (
