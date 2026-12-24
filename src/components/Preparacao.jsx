@@ -8,9 +8,9 @@ import { BandeiraClube } from './Bandeira.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
 
 const TREINOS = [
-  ['leve', 'Leve', 'O time cansa menos e se machuca menos, mas rende um pouco menos.'],
-  ['normal', 'Normal', 'Sem ganho e sem risco extra.'],
-  ['forte', 'Forte', 'O time rende mais, mas cansa mais e se machuca mais. Compensa quando há uma semana ou mais entre os jogos.'],
+  ['leve', 'Leve', 'O time se recupera melhor e se machuca menos, mas perde forma aos poucos. Bom em semana cheia.'],
+  ['normal', 'Normal', 'Mantém o time equilibrado, sem ganho e com pouco risco.'],
+  ['forte', 'Forte', 'O time ganha forma a cada dia, mas cansa mais nos jogos e pode se machucar até no treino. Bom em pausas; alivie uma semana antes de voltar.'],
 ]
 const FOCOS = [
   ['geral', 'Geral', 'Todos os setores por igual.'],
@@ -57,7 +57,25 @@ function previsao({ auto, rodizio, proximo }) {
   return 'Deve ir com força máxima.'
 }
 
-// Treino e rodízio do meu clube. As escolhas valem a partir do próximo jogo
+// Quanto o treino já acumulou (0 a 100)
+function Barra({ rotulo, valor, cor, texto }) {
+  return (
+    <div>
+      <p className="flex justify-between gap-2 text-xs text-slate-400">
+        <span>{rotulo}</span>
+        <b className="text-slate-200">{texto}</b>
+      </p>
+      <div aria-hidden="true" className="mt-1 h-2 overflow-hidden rounded-full bg-slate-800">
+        <div className={`h-full rounded-full ${cor}`} style={{ width: `${valor}%` }} />
+      </div>
+    </div>
+  )
+}
+
+const textoDaForma = (f) => (f >= 70 ? 'Muito boa' : f >= 40 ? 'Boa' : f >= 20 ? 'Normal' : 'Baixa')
+const textoDoDesgaste = (d) => (d >= 30 ? 'Alto' : d >= 10 ? 'Médio' : d > -10 ? 'Normal' : 'Baixo')
+
+// Treino e rodízio do meu clube. O treino conta todo dia da liga e acumula
 export default function Preparacao({ porId }) {
   const { ocupado, executar } = useAcao()
   const buscar = useCallback(async () => ({ data: exigir(await supabase.rpc('preparacao_clube')) }), [])
@@ -66,7 +84,7 @@ export default function Preparacao({ porId }) {
   if (erro) return <p className="mt-4 rounded-xl border border-amber-800 bg-amber-950/50 p-3 text-xs text-amber-300">Não foi possível carregar treino e rodízio.</p>
   if (!dados) return null
 
-  const mudar = (parametros) => executar('definir_preparacao', parametros, 'Salvo! Vale a partir do próximo jogo.', recarregar)
+  const mudar = (parametros) => executar('definir_preparacao', parametros, 'Salvo!', recarregar)
   const { proximo } = dados
 
   return (
@@ -101,6 +119,13 @@ export default function Preparacao({ porId }) {
             {dados.auto ? 'Sempre ligado na escalação automática.' : 'O sistema troca parte do seu time só naquele jogo e depois volta à sua escalação.'}
           </p>
         </div>
+        {dados.forma != null && (
+          <div className="grid grid-cols-2 gap-4 lg:col-span-2">
+            <Barra rotulo="Forma física" valor={Number(dados.forma)} cor="bg-emerald-500" texto={textoDaForma(Number(dados.forma))} />
+            <Barra rotulo="Desgaste do treino" valor={Math.max(Math.min((Number(dados.desgaste) + 30) / 0.95, 100), 4)} cor={Number(dados.desgaste) >= 30 ? 'bg-red-400' : Number(dados.desgaste) >= 10 ? 'bg-amber-400' : 'bg-emerald-500'} texto={textoDoDesgaste(Number(dados.desgaste))} />
+            <p className="col-span-2 text-xs text-slate-400">O treino conta todo dia. A forma sobe e desce devagar; o desgaste muda em poucos dias.</p>
+          </div>
+        )}
         <div className="border-t border-slate-800 pt-3 text-xs text-slate-400 lg:col-span-2">
           {proximo && (
             <p>
