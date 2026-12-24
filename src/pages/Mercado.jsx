@@ -283,9 +283,9 @@ export default function Mercado() {
       <Abas
         opcoes={[
           ...(meuClube ? [['propostas', `Minhas propostas${recebidas ? ` · ${recebidas}` : ''}`]] : []),
+          ['liga', 'Negociações'],
           ['elencos', 'Elencos'],
           ['livres', 'Agentes livres'],
-          ['liga', 'Liga'],
           // Só com a comissão técnica ligada no banco
           ...(Number(dados.parametros.motor_staff) === 1 ? [['treinadores', Number(dados.parametros.motor_deptos) === 1 ? 'Comissão técnica' : 'Treinadores']] : []),
         ]}
