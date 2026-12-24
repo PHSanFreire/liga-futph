@@ -1,9 +1,12 @@
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
+import { UserMinus, UserPlus } from 'lucide-react'
 import { useCallback, useState } from 'react'
+import { Link } from 'react-router-dom'
 import BaseClube from '../components/BaseClube.jsx'
 import CampoEscalacao from '../components/CampoEscalacao.jsx'
 import { Enfermaria, Situacao } from '../components/Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
+import FolhaNegociar from '../components/FolhaNegociar.jsx'
 import FolhaRenovacao from '../components/FolhaRenovacao.jsx'
 import Treinador from '../components/Treinador.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
@@ -54,6 +57,9 @@ async function buscarCedidos(clubeId) {
     .sort((a, b) => b.nota - a.nota || a.nome.localeCompare(b.nome))
 }
 
+const atalho =
+  'flex min-h-12 items-center justify-center gap-2 rounded-xl border border-emerald-400/50 bg-slate-900 px-3 text-sm font-semibold text-emerald-400 hover:border-emerald-400'
+
 // Alerta quando faltam 2 meses (56 dias) ou menos
 const AVISO_VENCIMENTO = 56
 
@@ -75,6 +81,8 @@ export default function MeuClube() {
   const { ocupado, executar } = useAcao()
   const [renovando, setRenovando] = useState(null)
   const fecharRenovacao = useCallback(() => setRenovando(null), [])
+  const [negociando, setNegociando] = useState(null)
+  const fecharNegociacao = useCallback(() => setNegociando(null), [])
   const { hoje } = useLiga()
   const { textoDoClube } = useSuperligas()
 
@@ -86,7 +94,9 @@ export default function MeuClube() {
     const cedidos = meuClube ? await buscarCedidos(meuClube.id) : []
     // Se a leitura de lesões falhar, o resto da tela continua funcionando
     const disponibilidade = await buscarDisponibilidade(elenco.map((j) => j.id)).catch(() => null)
-    return { data: { meuClube, porId, parametros, elenco, cedidos, disponibilidade } }
+    // Se falhar, só não mostra a etiqueta "À venda"
+    const { data: aVenda } = meuClube ? await supabase.from('jogadores_a_venda').select('jogador_id, minimo').eq('clube_id', meuClube.id) : {}
+    return { data: { meuClube, porId, parametros, elenco, cedidos, disponibilidade, aVenda: new Map((aVenda ?? []).map((v) => [v.jogador_id, v.minimo])) } }
   }, [usuario.id])
 
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
@@ -96,10 +106,11 @@ export default function MeuClube() {
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const { meuClube, porId, parametros, elenco, cedidos, disponibilidade } = dados
+  const { meuClube, porId, parametros, elenco, cedidos, disponibilidade, aVenda } = dados
   if (!meuClube) return <SemClube />
 
   const camisas = numeroCamisa(elenco)
+  const jogadorNegociando = elenco.find((j) => j.id === negociando)
   const jogadorRenovando = elenco.find((j) => j.id === renovando)
 
   function concluirRenovacao() {
@@ -156,6 +167,19 @@ export default function MeuClube() {
         <CampoEscalacao key={meuClube.id} clubeId={meuClube.id} fora={disponibilidade?.fora} energias={energias} podeEditar aoRenovar={setRenovando} />
       </div>
 
+      {Number(parametros.motor_deptos) === 1 && (
+        <nav aria-label="Conselhos da comissão técnica" className="mt-4 grid grid-cols-2 gap-2">
+          <Link to="/mercado?aba=sugestoes" className={atalho}>
+            <UserPlus aria-hidden="true" className="size-5 shrink-0" />
+            Quem contratar
+          </Link>
+          <Link to="/mercado?aba=sugestoes&ver=negociar" className={atalho}>
+            <UserMinus aria-hidden="true" className="size-5 shrink-0" />
+            Quem negociar
+          </Link>
+        </nav>
+      )}
+
       <div className="mt-4">
       {disponibilidade ? (
         <Enfermaria jogadores={elenco} fora={disponibilidade.fora} />
@@ -193,12 +217,13 @@ export default function MeuClube() {
                   ['Multa', moeda(j.multa_rescisoria)],
                   ...(estaProtegido(j.protegido_ate, hoje) ? [['', textoProtecao(j.protegido_ate, hoje)]] : []),
                 ]}
-                etiqueta={emprestado ? `Emprestado de ${porId.get(j.clube_dono_id)?.nome ?? 'outro clube'}` : null}
+                etiqueta={emprestado ? `Emprestado de ${porId.get(j.clube_dono_id)?.nome ?? 'outro clube'}` : aVenda.has(j.id) ? `À venda por ${moeda(aVenda.get(j.id))}` : null}
                 rodape={
                   temOpcao || vencendo || !emprestado ? (
                     <div className="space-y-2">
                       {vencendo && <AlertaContrato fim={j.contrato_fim} hoje={hoje} emprestimo={emprestado} />}
                       {!emprestado && (
+                        <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           disabled={atualizando}
@@ -207,8 +232,17 @@ export default function MeuClube() {
                             vencendo ? 'bg-amber-400 text-slate-950' : 'border border-slate-700 text-slate-300'
                           }`}
                         >
-                          Renovar contrato
+                          Renovar
                         </button>
+                        <button
+                          type="button"
+                          disabled={atualizando}
+                          onClick={() => setNegociando(j.id)}
+                          className="w-full rounded-lg border border-slate-700 px-3 py-2.5 text-sm font-semibold text-slate-300 disabled:opacity-50"
+                        >
+                          Vender ou rescindir
+                        </button>
+                        </div>
                       )}
                       {temOpcao && (
                         <button
@@ -265,6 +299,17 @@ export default function MeuClube() {
       <Treinador key={`tec-${meuClube.id}`} clubeId={meuClube.id} podeGerir aoMudar={recarregar} />
       </div>
 
+      {jogadorNegociando && (
+        <FolhaNegociar
+          key={`neg-${jogadorNegociando.id}`}
+          jogador={jogadorNegociando}
+          aoFechar={fecharNegociacao}
+          aoConcluir={() => {
+            fecharNegociacao()
+            recarregar()
+          }}
+        />
+      )}
       {jogadorRenovando && (
         <FolhaRenovacao key={jogadorRenovando.id} jogador={jogadorRenovando} aoFechar={fecharRenovacao} aoConcluir={concluirRenovacao} />
       )}

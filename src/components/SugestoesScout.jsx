@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
@@ -6,8 +7,10 @@ import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import FichaDaDisputa from './FichaDaDisputa.jsx'
 import PosBadge from './PosBadge.jsx'
+import QuemNegociar from './QuemNegociar.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
+import Tabs from './ui/Tabs.jsx'
 
 const GRUPOS = [
   ['agora', 'Reforços para agora', 'Melhoram o time já, mas custam caro.'],
@@ -67,9 +70,45 @@ function Sugestao({ s, clube, aoAbrir }) {
 
 const buscar = () => supabase.rpc('scout_sugestoes')
 
-// Mercado > Sugestões: o scout compara o mercado com os titulares do meu clube (RPC scout_sugestoes).
+// Mercado > Sugestões (?ver=negociar abre a segunda parte): quem contratar e quem negociar.
 // aoContratarScout: abre a aba da comissão técnica
-export default function SugestoesScout({ meuClube, porId, parametros, mercadoAberto, emprestados, aoAtualizarBase, aoContratarScout }) {
+export default function SugestoesScout({ aoContratarScout, ...props }) {
+  const [params, setParams] = useSearchParams()
+  const ver = params.get('ver') === 'negociar' ? 'negociar' : 'contratar'
+  const semScout = (
+    <Vazio>
+      Seu clube está sem scout, e é ele quem avalia os jogadores.
+      <button type="button" onClick={aoContratarScout} className="mx-auto mt-3 block min-h-11 rounded-lg border border-emerald-400/60 px-4 text-sm font-semibold text-emerald-400">
+        Contratar um scout
+      </button>
+    </Vazio>
+  )
+  return (
+    <>
+      <Tabs
+        opcoes={[
+          ['contratar', 'Quem contratar'],
+          ['negociar', 'Quem negociar'],
+        ]}
+        ativa={ver}
+        aoMudar={(novo) =>
+          setParams(
+            (atual) => {
+              const p = new URLSearchParams(atual)
+              p.set('ver', novo)
+              return p
+            },
+            { replace: true },
+          )
+        }
+      />
+      {ver === 'negociar' ? <QuemNegociar semScout={semScout} aoAtualizarBase={props.aoAtualizarBase} /> : <QuemContratar semScout={semScout} {...props} />}
+    </>
+  )
+}
+
+// O scout compara o mercado com os titulares do meu clube (RPC scout_sugestoes)
+function QuemContratar({ meuClube, porId, parametros, mercadoAberto, emprestados, aoAtualizarBase, semScout }) {
   const [aberta, setAberta] = useState(null)
   const { dados, erro, carregando, recarregar } = useConsulta(buscar)
   const fechar = useCallback(() => setAberta(null), [])
@@ -77,16 +116,7 @@ export default function SugestoesScout({ meuClube, porId, parametros, mercadoAbe
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
   if (!dados?.ativo) return <Vazio>As sugestões não estão disponíveis agora.</Vazio>
-  if (dados.sem) {
-    return (
-      <Vazio>
-        Seu clube está sem scout, e é ele quem recomenda jogadores.
-        <button type="button" onClick={aoContratarScout} className="mx-auto mt-3 block min-h-11 rounded-lg border border-emerald-400/60 px-4 text-sm font-semibold text-emerald-400">
-          Contratar um scout
-        </button>
-      </Vazio>
-    )
-  }
+  if (dados.sem) return semScout
 
   return (
     <>

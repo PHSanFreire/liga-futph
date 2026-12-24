@@ -34,7 +34,7 @@ const ordenacoes = {
 
 // Campos de texto: só valem depois de 300ms sem digitar
 const textoVazio = { nome: '', notaMin: '', notaMax: '' }
-const filtrosVazios = { ...textoVazio, posicao: '', superliga: '', divisao: '', clube: '', ordem: 'nota', pagina: 1 }
+const filtrosVazios = { ...textoVazio, posicao: '', superliga: '', divisao: '', clube: '', aVenda: false, ordem: 'nota', pagina: 1 }
 
 const campo = 'rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base outline-none focus:border-emerald-400'
 const botaoPagina = 'rounded-lg border border-slate-700 px-4 py-2 text-sm disabled:opacity-30'
@@ -42,6 +42,8 @@ const botaoPagina = 'rounded-lg border border-slate-700 px-4 py-2 text-sm disabl
 // Uma página de jogadores, com filtros e ordenação aplicados no banco
 async function buscarPagina({ aba, filtros, meuClubeId, clubesDaLiga }) {
   const elencos = aba === 'elencos'
+  // Quem os donos puseram à venda: jogador_id -> preço mínimo (se falhar, só não mostra a etiqueta)
+  const vendas = elencos ? ((await supabase.from('jogadores_a_venda').select('jogador_id, minimo')).data ?? []) : []
   let consulta = supabase.from(elencos ? 'elenco_atual' : 'agentes_livres').select('*', { count: 'exact' })
 
   if (filtros.posicao) consulta = consulta.eq('posicao', filtros.posicao)
@@ -53,6 +55,7 @@ async function buscarPagina({ aba, filtros, meuClubeId, clubesDaLiga }) {
     if (meuClubeId) consulta = consulta.neq('clube_id', meuClubeId) // todos os clubes, menos o meu
     if (filtros.clube) consulta = consulta.eq('clube_id', Number(filtros.clube))
     else if (clubesDaLiga) consulta = consulta.in('clube_id', clubesDaLiga)
+    if (filtros.aVenda) consulta = consulta.in('id', vendas.map((v) => v.jogador_id))
   }
 
   const [, coluna, crescente] = ordenacoes[filtros.ordem]
@@ -66,7 +69,7 @@ async function buscarPagina({ aba, filtros, meuClubeId, clubesDaLiga }) {
   // PGRST103: a página pedida deixou de existir (ex.: o último jogador dela foi contratado)
   if (error?.code === 'PGRST103') return { data: { linhas: [], total: 0, alemDoFim: true } }
   if (error) return { error }
-  return { data: { linhas: data, total: count ?? 0, alemDoFim: data.length === 0 && filtros.pagina > 1 } }
+  return { data: { aVenda: new Map(vendas.map((v) => [v.jogador_id, v.minimo])), linhas: data, total: count ?? 0, alemDoFim: data.length === 0 && filtros.pagina > 1 } }
 }
 
 // Clube na superliga e na série escolhidas (filtro vazio vale para todas)
@@ -103,12 +106,12 @@ function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
   if (carregando || alemDoFim) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const { linhas, total } = dados
+  const { linhas, total, aVenda } = dados
   const paginas = Math.max(Math.ceil(total / POR_PAGINA), 1)
   // Procura pelo id para a ficha mostrar sempre os dados mais recentes
   const jogador = atualizando ? null : linhas.find((j) => j.id === selecionado)
   const filtrado = Boolean(
-    filtros.nome.trim() || filtros.posicao || filtros.notaMin || filtros.notaMax || (aba === 'elencos' && (porLiga || filtros.clube)),
+    filtros.nome.trim() || filtros.posicao || filtros.notaMin || filtros.notaMax || (aba === 'elencos' && (porLiga || filtros.clube || filtros.aVenda)),
   )
 
   function concluir() {
@@ -142,7 +145,7 @@ function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
                 ...(j.clube_id ? [['Clube', porId.get(j.clube_id)?.nome ?? '—']] : []),
                 ['Valor', moeda(j.valor)],
               ]}
-              etiqueta={j.contrato_tipo === 'emprestimo' ? 'Emprestado' : null}
+              etiqueta={j.contrato_tipo === 'emprestimo' ? 'Emprestado' : aVenda.has(j.id) ? `À venda a partir de ${moeda(aVenda.get(j.id))}` : null}
             />
           ))}
         </ul>
@@ -194,7 +197,7 @@ export default function Mercado() {
         const novo = new URLSearchParams(atual)
         novo.set('aba', nova)
         // situação e filtros da Liga não valem nas outras abas
-        for (const k of ['sub', 'q', 'quem', 'ord', 'vis', 'tipo', 'cargo']) novo.delete(k)
+        for (const k of ['sub', 'q', 'quem', 'ord', 'vis', 'tipo', 'cargo', 'ver']) novo.delete(k)
         return novo
       },
       { replace: true },
@@ -372,6 +375,10 @@ export default function Mercado() {
                 </option>
               ))}
             </select>
+            <label className="flex min-h-11 items-center gap-2 text-sm text-slate-300">
+              <input type="checkbox" checked={filtros.aVenda} onChange={(e) => filtrar({ aVenda: e.target.checked })} className="size-5 accent-emerald-500" />
+              Só quem os donos puseram à venda
+            </label>
             {clubeEscolhido && (
               <p className="text-sm">
                 <span className="font-medium">

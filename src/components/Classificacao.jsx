@@ -58,7 +58,7 @@ export default function Classificacao({ encerrada, divisao, inscritos, linhas, n
                     )}
                     {i + 1}
                   </td>
-                  <td className="w-full max-w-0 px-1 py-2.5">
+                  <td className="w-full max-w-0 px-1 py-2.5 sm:w-[30%]">
                     <span className="flex items-center gap-1">
                       {encerrada && l.pos === 1 && (
                         <span role="img" aria-label="Campeão" className="shrink-0">👑</span>

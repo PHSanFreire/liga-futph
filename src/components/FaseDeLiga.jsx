@@ -4,6 +4,7 @@ import { buscarJogosFaseDeLiga, buscarRankingContinental } from '../lib/copas.js
 import { buscarPausas } from '../lib/partidas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { BandeiraClube } from './Bandeira.jsx'
+import ComUltimaRodada from './ComUltimaRodada.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import PartidasPorDia from './PartidasPorDia.jsx'
 import SiglaSuperliga from './SiglaSuperliga.jsx'
@@ -65,7 +66,7 @@ function Ranking({ linhas, nomes, meuClubeId }) {
                     )}
                     {comecou ? l.pos : '–'}
                   </td>
-                  <td className="w-full max-w-0 px-1 py-2.5">
+                  <td className="w-full max-w-0 px-1 py-2.5 sm:w-[30%]">
                     <span className="flex items-center gap-1">
                       <BandeiraClube id={l.clube_id} />
                       <Link to={`/clubes/${l.clube_id}`} className="truncate">{nomes.get(l.clube_id)?.nome ?? '—'}</Link>
@@ -170,5 +171,9 @@ export default function FaseDeLiga({ parte, copa, temporadaId, nomes, meuClubeId
   if (!dados) return <Erro erro={erro} aoTentar={recarregar} />
 
   if (parte === 'jogos') return <Jogos partidas={dados.partidas} pausas={dados.pausas} nomes={nomes} meuClubeId={meuClubeId} hoje={hoje} />
-  return <Ranking linhas={dados.ranking} nomes={nomes} meuClubeId={meuClubeId} />
+  return (
+    <ComUltimaRodada partidas={dados.partidas} nomes={nomes} meuClubeId={meuClubeId}>
+      <Ranking linhas={dados.ranking} nomes={nomes} meuClubeId={meuClubeId} />
+    </ComUltimaRodada>
+  )
 }

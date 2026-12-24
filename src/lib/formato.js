@@ -23,6 +23,7 @@ const rotulosLancamento = {
   manutencao: 'Manutenção',
   staff: 'Comissão técnica',
   staff_multa: 'Multa e rescisão da comissão',
+  rescisao_jogador: 'Rescisão de jogador',
   leilao_clube: 'Leilão de clube',
   rake_entrada: 'Entrada de rake',
   rake_correcao: 'Correção de rake',

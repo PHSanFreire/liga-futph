@@ -17,6 +17,7 @@ import Regulamento from '../components/Regulamento.jsx'
 import SeletorCompeticao from '../components/SeletorCompeticao.jsx'
 import SeletorTemporada from '../components/SeletorTemporada.jsx'
 import SemClube from '../components/SemClube.jsx'
+import ComUltimaRodada from '../components/ComUltimaRodada.jsx'
 import Premios from '../components/Premios.jsx'
 import TrocasAutomaticas from '../components/TrocasAutomaticas.jsx'
 import { useAuth } from '../contexts/auth.js'
@@ -300,10 +301,10 @@ export default function Liga() {
     const comum = { nomes: porId, meuClubeId: meuClube?.id }
     if (abaDaSerie === 'tabela') {
       return (
-        <>
+        <ComUltimaRodada partidas={jogos.dados.partidas.filter((p) => p.fase === 'grupos')} {...comum}>
           <Classificacao encerrada={encerrada} divisao={competicao.divisao} {...jogos.dados} {...comum} />
           <ConfrontoDoPlayoff className="mt-4" partidas={jogos.dados.partidas} {...comum} />
-        </>
+        </ComUltimaRodada>
       )
     }
     if (abaDaSerie === 'playoffs') return <Playoffs encerrada={encerrada} divisao={competicao.divisao} {...jogos.dados} {...comum} />
