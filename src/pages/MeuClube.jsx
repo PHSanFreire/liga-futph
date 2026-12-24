@@ -152,7 +152,7 @@ export default function MeuClube() {
       </div>
 
       <div className="mt-4 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
-        <CampoEscalacao key={meuClube.id} clubeId={meuClube.id} fora={disponibilidade?.fora} />
+        <CampoEscalacao key={meuClube.id} clubeId={meuClube.id} fora={disponibilidade?.fora} energias={energias} podeEditar />
       </div>
 
       <div className="min-w-0 lg:col-start-1">

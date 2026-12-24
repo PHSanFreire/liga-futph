@@ -6,7 +6,7 @@ import { useConsulta } from '../lib/useConsulta.js'
 import { BandeiraJogador } from './Bandeira.jsx'
 
 const MAXIMO = 5
-const motivos = { lesao: 'lesão', suspensao: 'suspensão', contrato: 'contrato encerrado' }
+const motivos = { lesao: 'lesão', suspensao: 'suspensão', contrato: 'contrato encerrado', cansaco: 'poupado' }
 
 const chaveVista = (clubeId) => `trocas-vistas-${clubeId}`
 

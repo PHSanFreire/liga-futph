@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Navigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
 import AbaCopas from '../components/AbaCopas.jsx'
 import Artilharia from '../components/Artilharia.jsx'
@@ -45,7 +45,7 @@ const buscarListaDeSuperligas = async () => ({ data: await buscarSuperligas() })
 
 async function buscarEscalacao(clubeId) {
   const [escalacao, titulares] = await Promise.all([
-    supabase.from('escalacoes').select('formacao').eq('clube_id', clubeId).maybeSingle().then(exigir),
+    supabase.from('escalacoes').select('formacao, auto').eq('clube_id', clubeId).maybeSingle().then(exigir),
     supabase.from('escalacao_jogadores').select('slot, jogador_id, posicao_slot').eq('clube_id', clubeId).order('slot').then(exigir),
   ])
   const jogadores = titulares.length
@@ -59,6 +59,7 @@ async function buscarEscalacao(clubeId) {
 
   return {
     formacao: escalacao?.formacao,
+    auto: escalacao?.auto ?? true,
     titulares: titulares
       .map((t) => ({ ...t, jogador: porId.get(t.jogador_id) }))
       .sort((a, b) => posicaoNaOrdem(a.posicao_slot) - posicaoNaOrdem(b.posicao_slot) || a.slot - b.slot),
@@ -87,7 +88,10 @@ function MeuTime({ clubeId, escalacao }) {
         </p>
       )}
       <p className="mb-3 rounded-xl border border-slate-800 bg-slate-900 p-3 text-xs text-slate-400">
-        Escalação automática: os 11 melhores por posição são escolhidos antes de cada jogo.
+        {escalacao.auto
+          ? 'Escalação automática: a formação e os 11 são escolhidos antes de cada jogo.'
+          : 'Escalação sua: só quem não pode jogar é trocado, até voltar.'}{' '}
+        <Link to="/meu-clube" className="font-medium text-emerald-400">Mudar em Meu Clube</Link>
       </p>
       {escalacao.titulares.length === 0 ? (
         <Vazio>A escalação ainda não foi gerada. Ela aparece antes do primeiro jogo.</Vazio>
