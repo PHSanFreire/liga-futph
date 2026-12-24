@@ -20,6 +20,7 @@ import SemClube from '../components/SemClube.jsx'
 import TrocasAutomaticas from '../components/TrocasAutomaticas.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useCompeticao } from '../hooks/useCompeticao.js'
+import { useEnergiaElenco } from '../hooks/useEnergiaElenco.js'
 import { useTemporada } from '../hooks/useTemporada.js'
 import { limparCache } from '../lib/cache.js'
 import { irmasDaSuperliga, tituloDaSerie } from '../lib/competicoes.js'
@@ -72,6 +73,7 @@ function MeuTime({ clubeId, escalacao }) {
     [escalacao],
   )
   const disponibilidade = useConsulta(buscar, { manter: true })
+  const energias = useEnergiaElenco(clubeId)
   const fora = disponibilidade.dados?.fora ?? new Map()
 
   return (
@@ -97,7 +99,7 @@ function MeuTime({ clubeId, escalacao }) {
         <Vazio>A escalação ainda não foi gerada. Ela aparece antes do primeiro jogo.</Vazio>
       ) : (
         <>
-          <CampoEscalacao key={clubeId} clubeId={clubeId} fora={fora} versao={escalacao} />
+          <CampoEscalacao key={clubeId} clubeId={clubeId} fora={fora} energias={energias} versao={escalacao} />
         </>
       )}
     </>

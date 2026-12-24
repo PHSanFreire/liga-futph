@@ -135,7 +135,7 @@ export default function Clube() {
           <>
             {/* O time aparece logo: ao lado no computador, embaixo do cabeçalho no celular */}
             <div className="mt-4 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
-              <CampoEscalacao key={clube.id} clubeId={clube.id} fora={disponibilidade?.fora} />
+              <CampoEscalacao key={clube.id} clubeId={clube.id} fora={disponibilidade?.fora} energias={energias} />
             </div>
 
             <div className="min-w-0 lg:col-start-1">

@@ -8,6 +8,7 @@ import { posicionarTitulares } from '../lib/formacoes.js'
 import { nomeCurto } from '../lib/nomes.js'
 import { nomeDaPosicao } from '../lib/posicao.js'
 import { BandeiraJogador } from './Bandeira.jsx'
+import { BarraEnergia } from './Energia.jsx'
 import EscolherFormacao from './EscolherFormacao.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import Gramado from './Gramado.jsx'
@@ -65,11 +66,9 @@ function Reserva({ j, nota, desconto, fora, energia, aoTocar }) {
           <BandeiraJogador id={j.id} />
           <span className="min-w-0 truncate">{nomeCurto(j.nome)}</span>
         </span>
-        {fora ? (
-          <span className="block text-[10px] font-semibold text-red-300">{MOTIVOS[fora.motivo] ?? 'indisponível'}</span>
-        ) : (
-          energia != null && energia < 85 && <span className="block text-[10px] text-amber-300">energia {energia}%</span>
-        )}
+        {fora && <span className="block text-[10px] font-semibold text-red-300">{MOTIVOS[fora.motivo] ?? 'indisponível'}</span>}
+        {energia != null && <span className="sr-only">Energia {energia} de 100</span>}
+        <BarraEnergia valor={energia} className="mt-1 h-1 w-full max-w-20" />
       </span>
       <span className={`shrink-0 text-sm font-bold tabular-nums ${desconto > 0 ? 'text-amber-300' : 'text-slate-200'}`}>
         {nota}

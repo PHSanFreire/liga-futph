@@ -7,6 +7,7 @@ import { posicionarTitulares } from '../lib/formacoes.js'
 import { nomeCurto } from '../lib/nomes.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { BandeiraJogador } from './Bandeira.jsx'
+import { BarraEnergia } from './Energia.jsx'
 import EditorEscalacao from './EditorEscalacao.jsx'
 import { Erro } from './Estado.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
@@ -21,7 +22,7 @@ function Esqueleto() {
   return (
     <div role="status" aria-label="Carregando escalação" className="space-y-2">
       <Skeleton className="h-4 w-24" />
-      <Skeleton className="mx-auto aspect-[100/118] w-full max-w-md rounded-xl sm:aspect-[100/130]" />
+      <Skeleton className="mx-auto aspect-[100/124] w-full max-w-md rounded-xl sm:aspect-[100/130]" />
     </div>
   )
 }
@@ -90,7 +91,10 @@ function Consulta({ dados, numeros, todos, fora, energias }) {
                     <span className="w-6 shrink-0 text-center text-sm font-bold text-slate-300 tabular-nums">{numeros.get(j.id)}</span>
                     <PosBadge pos={j.posicao} />
                     <BandeiraJogador id={j.id} />
-                    <span className="min-w-0 flex-1 truncate text-xs">{nomeCurto(j.nome)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs">{nomeCurto(j.nome)}</span>
+                      <BarraEnergia valor={energias?.get(j.id)?.energia} className="mt-1 h-1 w-full max-w-20" />
+                    </span>
                   </button>
                 </li>
               ))}

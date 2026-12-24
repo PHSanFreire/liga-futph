@@ -3,6 +3,7 @@ import { funcaoNoCampo, LIMITES, posicaoNoLugar } from '../lib/campoLivre.js'
 import { nomeCurto } from '../lib/nomes.js'
 import { corPosicao, nomeDaPosicao } from '../lib/posicao.js'
 import { BandeiraJogador } from './Bandeira.jsx'
+import { BarraEnergia } from './Energia.jsx'
 
 // Linhas brancas discretas; o contêiner mantém a proporção 100x130, então o desenho não distorce
 function LinhasDoCampo() {
@@ -31,7 +32,7 @@ function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia
       onClick={() => aoTocar(titular)}
       {...arrastar}
       aria-pressed={selecionado}
-      aria-label={`${jogador?.nome ?? 'Jogador'}, ${nomeDaPosicao(funcao)}, camisa ${numero ?? '—'}, nota ${jogador?.nota ?? '—'}`}
+      aria-label={`${jogador?.nome ?? 'Jogador'}, ${nomeDaPosicao(funcao)}, camisa ${numero ?? '—'}, nota ${jogador?.nota ?? '—'}${energia != null ? `, energia ${energia} de 100` : ''}`}
       className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center transition-opacity select-none ${apagado ? 'opacity-60' : ''} ${arrastar ? 'cursor-grab' : ''} ${arrastar && comDedo ? 'touch-none' : ''} ${arrastando ? 'z-10 cursor-grabbing' : ''}`}
       style={{ left: `${titular.x}%`, top: `${titular.y}%` }}
     >
@@ -43,7 +44,7 @@ function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia
       </span>
       {/* Função dele neste lugar, presa ao círculo */}
       <span
-        className={`relative -mt-1.5 min-w-7 rounded px-1 text-[9px] leading-3 font-extrabold tracking-wide shadow ${grande ? 'xl:-mt-2 xl:min-w-9 xl:text-[11px] xl:leading-4' : ''}`}
+        className={`relative -mt-2 min-w-7 rounded px-1 text-[9px] leading-3 font-extrabold tracking-wide shadow ${grande ? 'xl:-mt-2 xl:min-w-9 xl:text-[11px] xl:leading-4' : ''}`}
         style={{ backgroundColor: cor.texto, color: cor.fundo }}
       >
         {funcao}
@@ -51,7 +52,7 @@ function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia
       {arrastando && (
         <span className="absolute bottom-full mb-1 rounded-md bg-white px-2 py-1 text-xs font-bold whitespace-nowrap text-[#064e36] shadow-lg">{nomeDaPosicao(funcao)}</span>
       )}
-      <span className={`w-full truncate text-[11px] leading-tight font-semibold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.9)] ${grande ? 'xl:mt-0.5 xl:text-sm xl:leading-tight' : ''}`}>
+      <span className={`w-full truncate text-[11px] leading-[13px] font-semibold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.9)] ${grande ? 'xl:mt-0.5 xl:text-sm xl:leading-tight' : ''}`}>
         {nomeCurto(jogador?.nome)}
       </span>
       <span className={`flex items-center gap-1 text-[10px] leading-none font-bold text-emerald-300 [text-shadow:0_1px_2px_rgba(0,0,0,0.9)] ${grande ? 'xl:text-xs xl:leading-none' : ''}`}>
@@ -63,14 +64,14 @@ function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia
         ) : (
           (jogador?.nota ?? '—')
         )}
-        {energia != null && energia < 85 && <span className={energia < 70 ? 'text-red-300' : 'text-amber-300'}>⚡{energia}</span>}
       </span>
+      <BarraEnergia valor={energia} className={`mt-0.5 h-[3px] w-8 ${grande ? 'xl:mt-1 xl:h-[5px] xl:w-12' : ''}`} />
     </button>
   )
 }
 
 // Campo com os 11 já posicionados (posicionarTitulares).
-// selecionado: slot marcado; energias: Map jogador_id -> { energia }, mostra ⚡ só em quem está cansado.
+// selecionado: slot marcado; energias: Map jogador_id -> { energia }, barrinha de cansaço embaixo de cada um.
 // children: o que fica por cima do campo (MenuDoJogador).
 // aoSoltar(slot, x, y): liga o arrastar (menos no goleiro); perdaEm(titular, posicao): nota ao vivo enquanto arrasta.
 // comDedo: libera arrastar por toque; desligado, o dedo só rola a página (o mouse arrasta sempre).
@@ -143,7 +144,7 @@ export default function Gramado({ noCampo, numeros, fora, energias, selecionado 
   return (
     <div
       ref={campo}
-      className={`gramado relative mx-auto aspect-[100/118] w-full max-w-md overflow-hidden rounded-xl border border-emerald-900/60 ${grande ? 'sm:max-w-lg lg:aspect-[100/105] lg:max-w-[clamp(34rem,calc((100dvh-15rem)*0.95),48rem)]' : 'sm:aspect-[100/130]'}`}
+      className={`gramado relative mx-auto aspect-[100/124] w-full max-w-md overflow-hidden rounded-xl border border-emerald-900/60 ${grande ? 'sm:max-w-lg lg:aspect-[100/105] lg:max-w-[clamp(34rem,calc((100dvh-15rem)*0.95),48rem)]' : 'sm:aspect-[100/130]'}`}
       style={{ background: 'repeating-linear-gradient(to bottom, #0b3d26 0 12.5%, #0d4a2d 12.5% 25%)' }}
     >
       <LinhasDoCampo />
