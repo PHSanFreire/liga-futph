@@ -62,7 +62,7 @@ function Consulta({ dados, numeros, todos, fora, energias }) {
       </Gramado>
       {noCampo.some((t) => t.perda > 0) && (
         <p className="mt-2 text-center text-xs text-slate-500">
-          <span className="font-semibold text-amber-300">▼</span> fora da posição de origem: a nota já aparece com o desconto.
+          <span className="font-semibold text-amber-300">▼</span> rende menos nesse lugar do que na posição dele: a nota já aparece com o desconto.
         </p>
       )}
 

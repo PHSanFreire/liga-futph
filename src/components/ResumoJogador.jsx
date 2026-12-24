@@ -35,6 +35,36 @@ function Numero({ rotulo, children }) {
   )
 }
 
+// Nota do jogador em cada lugar do campo (carreira_jogador.rende, já em ordem). Destaca as posições em que ele é natural.
+function OndeRende({ jogador, carreira }) {
+  if (jogador.posicao === 'GK' || !carreira.rende) return null
+  const naturais = [jogador.posicao, ...(carreira.posicoes ?? [])]
+  return (
+    <section>
+      <SectionTitle className={TITULO}>Quanto rende em cada posição</SectionTitle>
+      <div className={caixa}>
+        <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+          {carreira.rende
+            .filter((r) => r.posicao !== 'GK')
+            .map((r) => {
+              const natural = naturais.includes(r.posicao)
+              return (
+                <li key={r.posicao} className={`flex items-center justify-between gap-1.5 rounded-lg border px-2 py-1.5 ${natural ? 'border-emerald-500' : 'border-slate-800'}`}>
+                  <PosBadge pos={r.posicao} />
+                  <span className={`text-sm font-bold tabular-nums ${natural ? 'text-emerald-400' : 'text-slate-400'}`}>
+                    {r.nota}
+                    {natural && <span className="sr-only"> (posição natural)</span>}
+                  </span>
+                </li>
+              )
+            })}
+        </ul>
+        <p className="mt-2 text-xs text-slate-500">Em verde, as posições em que ele joga naturalmente.</p>
+      </div>
+    </section>
+  )
+}
+
 function Contrato({ ficha }) {
   const { jogador, atual, base } = ficha
   const emprestado = atual?.tipo === 'emprestimo'
@@ -192,7 +222,7 @@ const ABAS = [
   ['historico', 'Histórico'],
 ]
 
-function Cabecalho({ jogador, energia, posicaoNoTime, perda }) {
+function Cabecalho({ jogador, outras, energia, posicaoNoTime, perda }) {
   const adaptado = posicaoNoTime && posicaoNoTime !== jogador.posicao
   return (
     <div className="flex items-center gap-3">
@@ -203,11 +233,27 @@ function Cabecalho({ jogador, energia, posicaoNoTime, perda }) {
           <span className="font-medium">{nomeDaPosicao(jogador.posicao)}</span>
           {jogador.idade != null && <span className="text-slate-400">{jogador.idade} anos</span>}
         </p>
+        {outras?.length > 0 && (
+          <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
+            Também joga de
+            {outras.map((p) => (
+              <PosBadge key={p} pos={p} />
+            ))}
+          </p>
+        )}
         <Energia valor={energia} className="mt-1 text-xs text-slate-400" />
         {adaptado && (
           <p className="mt-1 text-xs text-slate-400">
             Neste time joga de {nomeDaPosicao(posicaoNoTime).toLowerCase()}
-            {perda > 0 && <span className="font-semibold text-amber-300"> e rende {perda} pontos a menos</span>}.
+            {perda > 0 ? (
+              <span className="font-semibold text-amber-300">
+                {' '}
+                e rende {perda} {perda === 1 ? 'ponto' : 'pontos'} a menos
+              </span>
+            ) : (
+              ' com a nota cheia'
+            )}
+            .
           </p>
         )}
       </div>
@@ -240,6 +286,7 @@ export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaIn
     </section>
   )
   const espera = carregando ? <Carregando /> : erro ? <Erro erro={erro} aoTentar={recarregar} /> : null
+  const rende = dados && <OndeRende jogador={jogador} carreira={dados.carreira} />
   const temporada = dados && <Temporada participacao={dados.participacao} carreira={dados.carreira} />
   const contrato = dados && (
     <>
@@ -262,7 +309,7 @@ export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaIn
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Cabecalho jogador={jogador} energia={dados?.participacao.energia} posicaoNoTime={posicaoNoTime} perda={perda} />
+        <Cabecalho jogador={jogador} outras={dados?.carreira.posicoes} energia={dados?.participacao.energia} posicaoNoTime={posicaoNoTime} perda={perda} />
         {acoes}
       </div>
       <Tabs opcoes={ABAS} ativa={aba} aoMudar={setAba} className="mb-4" />
@@ -270,6 +317,7 @@ export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaIn
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="min-w-0 space-y-5">
             {qualidades}
+            {rende}
             {contrato}
           </div>
           <div className="min-w-0 space-y-5">
@@ -283,6 +331,7 @@ export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaIn
         <div className="space-y-5">
           {qualidades}
           {espera}
+          {rende}
           {temporada}
         </div>
       )}

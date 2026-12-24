@@ -2,13 +2,19 @@ import { comCache } from './cache.js'
 import { exigir } from './dados.js'
 import { supabase } from './supabase.js'
 
-// Quantos pontos cada posição perde em cada lugar do campo: Map "LM|LW" (lugar|posição de origem) -> pontos.
-// É a mesma tabela que o simulador usa. Se falhar, a tela só não mostra a perda.
+// Ordem dos lugares em jogadores.perdas (a mesma de pen_tabela.slot_i no banco)
+const LUGARES = ['GK', 'LB', 'CB', 'RB', 'CDM', 'CM', 'LM', 'RM', 'CAM', 'LW', 'RW', 'ST']
+
+// Média de pontos que cada posição perde em cada lugar: Map "LM|LW" (lugar|posição de origem) -> pontos.
+// Só vale para quem não tem a tabela própria (jogador.perdas). Se falhar, a tela só não mostra a perda.
 export const buscarPerdas = () =>
   comCache('pen_tabela', async () => {
     const linhas = exigir(await supabase.from('pen_tabela').select('slot, pos, p'))
     return new Map(linhas.map((l) => [`${l.slot}|${l.pos}`, Number(l.p)]))
   }).catch(() => new Map())
+
+// Pontos a menos do jogador naquele lugar, a mesma conta do simulador: a tabela dele (FC 27) ou, sem ela, a média da posição
+export const perdaNoLugar = (medias, jogador, lugar) => jogador?.perdas?.[LUGARES.indexOf(lugar)] ?? medias.get(`${lugar}|${jogador?.posicao}`) ?? 0
 
 // Escalação titular + elenco do clube. Só leitura das tabelas que o app já usa.
 // elenco: elenco_atual (inclui atributos para a ficha). Titular que não esteja no elenco
@@ -26,17 +32,17 @@ export async function buscarEscalacaoDoClube(clubeId, paraEditar = false) {
   const porId = new Map(elenco.map((j) => [j.id, j]))
   const faltando = titulares.map((t) => t.jogador_id).filter((id) => !porId.has(id))
   if (faltando.length) {
-    const extras = exigir(await supabase.from('jogadores').select('id, nome, posicao, nota').in('id', faltando))
+    const extras = exigir(await supabase.from('jogadores').select('id, nome, posicao, nota, posicoes, perdas').in('id', faltando))
     extras.forEach((j) => porId.set(j.id, j))
   }
 
   return {
     formacao: escalacao?.formacao ?? null,
     edicao,
-    // perda: pontos a menos por jogar fora da posição de origem
+    // perda: pontos a menos por jogar naquele lugar
     titulares: titulares.map((t) => {
       const jogador = porId.get(t.jogador_id) ?? null
-      return { ...t, jogador, perda: perdas.get(`${t.posicao_slot}|${jogador?.posicao}`) ?? 0 }
+      return { ...t, jogador, perda: perdaNoLugar(perdas, jogador, t.posicao_slot) }
     }),
     elenco,
   }

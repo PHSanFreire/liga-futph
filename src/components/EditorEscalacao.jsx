@@ -2,7 +2,7 @@ import { ArrowLeftRight, Check, ChevronDown, FileText, Gauge, History, Move, Rot
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useToast } from '../contexts/toast.js'
 import { useAcao } from '../hooks/useAcao.js'
-import { distribuir, modeloDe } from '../lib/escalacao.js'
+import { distribuir, modeloDe, perdaNoLugar } from '../lib/escalacao.js'
 import { posicionarTitulares } from '../lib/formacoes.js'
 import { nomeCurto } from '../lib/nomes.js'
 import { nomeDaPosicao } from '../lib/posicao.js'
@@ -115,7 +115,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
   const { ocupado, executar } = useAcao()
   const porId = useMemo(() => new Map([...titulares.map((t) => [t.jogador_id, t.jogador]), ...elenco.map((j) => [j.id, j])]), [elenco, titulares])
 
-  const perda = (j, lugar) => perdas.get(`${lugar}|${j.posicao}`) ?? 0
+  const perda = (j, lugar) => perdaNoLugar(perdas, j, lugar)
   const notaEm = (j, lugar) => j.nota - perda(j, lugar)
   // Para escolher sozinho, conta também o cansaço (mesma conta do simulador) e quem está fora
   const valorEm = (j, lugar) => {

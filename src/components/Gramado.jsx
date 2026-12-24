@@ -44,7 +44,7 @@ function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia
         <BandeiraJogador id={titular.jogador_id} />
         {titular.perda > 0 ? (
           <span className="text-amber-300">
-            {jogador.nota - titular.perda} <span aria-label="fora de posição">▼</span>
+            {jogador.nota - titular.perda} <span aria-label="rende menos nesse lugar">▼</span>
           </span>
         ) : (
           (jogador?.nota ?? '—')
