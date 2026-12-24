@@ -32,6 +32,29 @@ const SETOR_DA_POSICAO = {
   RW: 'ataque',
 }
 
+const NOMES = {
+  GK: 'Goleiro',
+  CB: 'Zagueiro',
+  LB: 'Lateral esquerdo',
+  RB: 'Lateral direito',
+  LWB: 'Ala esquerdo',
+  RWB: 'Ala direito',
+  SW: 'Líbero',
+  CDM: 'Volante',
+  CM: 'Meio-campo',
+  CAM: 'Meia ofensivo',
+  LM: 'Meia esquerda',
+  RM: 'Meia direita',
+  LW: 'Ponta esquerda',
+  RW: 'Ponta direita',
+  ST: 'Centroavante',
+  CF: 'Atacante',
+  SS: 'Segundo atacante',
+}
+
+// "LW" -> "Ponta esquerda" (código desconhecido volta como veio)
+export const nomeDaPosicao = (pos) => NOMES[String(pos ?? '').trim().toUpperCase()] ?? String(pos ?? '')
+
 // 'gk' | 'defesa' | 'meio' | 'ataque' | 'neutro'
 export const setorDaPosicao = (pos) => SETOR_DA_POSICAO[String(pos ?? '').trim().toUpperCase()] ?? 'neutro'
 

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { numeroCamisa } from '../lib/camisa.js'
 import { buscarEscalacaoDoClube } from '../lib/escalacao.js'
 import { posicionarTitulares } from '../lib/formacoes.js'
-import { corPosicao } from '../lib/posicao.js'
+import { corPosicao, nomeDaPosicao } from '../lib/posicao.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Atributos from './Atributos.jsx'
 import { BandeiraJogador } from './Bandeira.jsx'
@@ -61,7 +61,13 @@ function Marcador({ titular, numero, indisponivel, aoAbrir }) {
       </span>
       <span className="flex items-center gap-1 text-[10px] leading-none font-bold text-emerald-300 [text-shadow:0_1px_2px_rgba(0,0,0,0.9)]">
         <BandeiraJogador id={titular.jogador_id} />
-        {jogador?.nota ?? '—'}
+        {titular.perda > 0 ? (
+          <span className="text-amber-300">
+            {jogador.nota - titular.perda} <span aria-label="fora de posição">▼</span>
+          </span>
+        ) : (
+          (jogador?.nota ?? '—')
+        )}
       </span>
     </button>
   )
@@ -108,6 +114,7 @@ export default function CampoEscalacao({ clubeId, fora, versao }) {
     return <p className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-center text-sm text-slate-400">Escalação não definida</p>
   }
 
+  const titularAberto = aberto ? pronto.noCampo.find((t) => t.jogador_id === aberto) : null
   const jogadorAberto = aberto ? pronto.todos.find((j) => j.id === aberto) : null
 
   return (
@@ -128,6 +135,12 @@ export default function CampoEscalacao({ clubeId, fora, versao }) {
           />
         ))}
       </div>
+
+      {pronto.noCampo.some((t) => t.perda > 0) && (
+        <p className="mt-2 text-center text-xs text-slate-500">
+          <span className="font-semibold text-amber-300">▼</span> fora da posição de origem: a nota já aparece com o desconto. Toque no jogador para ver.
+        </p>
+      )}
 
       {pronto.reservas.length > 0 && (
         <>
@@ -158,6 +171,16 @@ export default function CampoEscalacao({ clubeId, fora, versao }) {
             <PosBadge pos={jogadorAberto.posicao} />
             <span>Nota {jogadorAberto.nota ?? '—'}</span>
             {jogadorAberto.idade != null && <span>· {jogadorAberto.idade} anos</span>}
+          </p>
+          <p className="text-sm text-slate-400">
+            {nomeDaPosicao(jogadorAberto.posicao)} de origem.
+            {titularAberto && titularAberto.posicao_slot !== jogadorAberto.posicao && ` Neste time joga de ${nomeDaPosicao(titularAberto.posicao_slot).toLowerCase()}`}
+            {titularAberto?.perda > 0 && (
+              <>
+                {' '}e rende <span className="font-semibold text-amber-300">{titularAberto.perda} pontos a menos</span>
+              </>
+            )}
+            {titularAberto && titularAberto.posicao_slot !== jogadorAberto.posicao && '.'}
           </p>
           <Atributos jogador={jogadorAberto} />
           <p className="text-xs text-slate-500">Número gerado por convenção, não é o número oficial do FC27.</p>
