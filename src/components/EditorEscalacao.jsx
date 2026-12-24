@@ -1,4 +1,4 @@
-import { ArrowLeftRight, ChevronDown, FileText, Gauge, History, Move, RotateCcw, Sparkles, Wand2 } from 'lucide-react'
+import { ArrowLeftRight, Check, ChevronDown, FileText, Gauge, History, Move, Pencil, RotateCcw, Sparkles, Wand2 } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useToast } from '../contexts/toast.js'
 import { useAcao } from '../hooks/useAcao.js'
@@ -121,6 +121,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
   const [trocando, setTrocando] = useState(null) // índice do lugar com a lista de reservas aberta
   const [ficha, setFicha] = useState(null) // { id, aba }
   const [verReservas, setVerReservas] = useState(false)
+  const [editando, setEditando] = useState(false) // arrastar com o dedo; ao salvar, o editor recomeça desligado
   const [verFormacoes, setVerFormacoes] = useState(false)
   const fecharFormacoes = useCallback(() => setVerFormacoes(false), [])
   const fecharFicha = useCallback(() => setFicha(null), [])
@@ -224,6 +225,17 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
         as="h3"
         className="mb-2"
         direita={
+          <>
+          {/* Só em tela de toque: com mouse, arrastar não atrapalha a rolagem */}
+          <button
+            type="button"
+            onClick={() => setEditando((v) => !v)}
+            aria-pressed={editando}
+            className={`hidden min-h-11 items-center gap-1.5 rounded-lg border px-2.5 font-sans text-sm font-semibold tracking-normal normal-case any-pointer-coarse:flex ${editando ? 'border-emerald-400 bg-emerald-500 text-slate-950' : 'border-slate-700 bg-slate-900 text-slate-200'}`}
+          >
+            {editando ? <Check aria-hidden="true" className="size-4" /> : <Pencil aria-hidden="true" className="size-4" />}
+            {editando ? 'Pronto' : 'Editar time'}
+          </button>
           <button
             type="button"
             onClick={() => setVerFormacoes(true)}
@@ -235,6 +247,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
             {campo && <span className="text-xs font-medium">livre</span>}
             <ChevronDown aria-hidden="true" className="size-4" />
           </button>
+          </>
         }
       >
         Escalação
@@ -252,7 +265,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
         </p>
       )}
 
-      <Gramado grande noCampo={noCampo} numeros={numeros} fora={fora} energias={energias} selecionado={escolha?.tipo === 'mover' ? escolha.lugar + 1 : null} aoTocar={tocarNoCampo} aoSoltar={soltar} perdaEm={(t, posicao) => perda(t.jogador, posicao)}>
+      <Gramado grande noCampo={noCampo} numeros={numeros} fora={fora} energias={energias} selecionado={escolha?.tipo === 'mover' ? escolha.lugar + 1 : null} aoTocar={tocarNoCampo} aoSoltar={soltar} comDedo={editando} perdaEm={(t, posicao) => perda(t.jogador, posicao)}>
         {menu != null && (
           <MenuDoJogador
             titular={noCampo.find((t) => t.slot === menu + 1)}
@@ -287,7 +300,9 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
         </div>
       ) : (
         <p className="mt-2 text-center text-xs text-slate-500 xl:text-left">
-          {base.auto ? 'Automática: o sistema escolhe antes de cada jogo.' : 'Escalação sua.'} Média {media.toFixed(1).replace('.', ',')}. Toque no jogador para ver as opções ou arraste para mudar de lugar.
+          {base.auto ? 'Automática: o sistema escolhe antes de cada jogo.' : 'Escalação sua.'} Média {media.toFixed(1).replace('.', ',')}. Toque no jogador para ver as opções.{' '}
+          <span className="any-pointer-coarse:hidden">Arraste para mudar de lugar.</span>
+          <span className="hidden any-pointer-coarse:inline">{editando ? 'Arraste para mudar de lugar.' : 'Para arrastar, ligue Editar time.'}</span>
         </p>
       )}
 

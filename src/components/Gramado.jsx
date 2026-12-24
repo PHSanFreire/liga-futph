@@ -21,7 +21,7 @@ function LinhasDoCampo() {
   )
 }
 
-function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia, aoTocar, arrastar, arrastando, grande }) {
+function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia, aoTocar, arrastar, comDedo, arrastando, grande }) {
   const jogador = titular.jogador
   const funcao = funcaoNoCampo(titular.posicao_slot, titular.y)
   const cor = corPosicao(funcao)
@@ -32,7 +32,7 @@ function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia
       {...arrastar}
       aria-pressed={selecionado}
       aria-label={`${jogador?.nome ?? 'Jogador'}, ${nomeDaPosicao(funcao)}, camisa ${numero ?? '—'}, nota ${jogador?.nota ?? '—'}`}
-      className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center transition-opacity select-none ${apagado ? 'opacity-60' : ''} ${arrastar ? 'cursor-grab touch-none' : ''} ${arrastando ? 'z-10 cursor-grabbing' : ''}`}
+      className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center transition-opacity select-none ${apagado ? 'opacity-60' : ''} ${arrastar ? 'cursor-grab' : ''} ${arrastar && comDedo ? 'touch-none' : ''} ${arrastando ? 'z-10 cursor-grabbing' : ''}`}
       style={{ left: `${titular.x}%`, top: `${titular.y}%` }}
     >
       <span
@@ -73,8 +73,9 @@ function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia
 // selecionado: slot marcado; energias: Map jogador_id -> { energia }, mostra ⚡ só em quem está cansado.
 // children: o que fica por cima do campo (MenuDoJogador).
 // aoSoltar(slot, x, y): liga o arrastar (menos no goleiro); perdaEm(titular, posicao): nota ao vivo enquanto arrasta.
+// comDedo: libera arrastar por toque; desligado, o dedo só rola a página (o mouse arrasta sempre).
 // grande: no computador ocupa o que couber da altura da tela, com marcadores maiores.
-export default function Gramado({ noCampo, numeros, fora, energias, selecionado = null, aoTocar, aoSoltar, perdaEm, grande = false, children }) {
+export default function Gramado({ noCampo, numeros, fora, energias, selecionado = null, aoTocar, aoSoltar, comDedo = false, perdaEm, grande = false, children }) {
   const campo = useRef(null)
   const toque = useRef(null) // { slot, x0, y0, dx, dy, moveu }
   const engolirClique = useRef(false) // o clique que o navegador dispara ao soltar não abre o menu
@@ -90,7 +91,7 @@ export default function Gramado({ noCampo, numeros, fora, energias, selecionado 
   }
   const eventos = (titular) => ({
     onPointerDown: (e) => {
-      if (e.button !== 0 || toque.current) return
+      if (e.button !== 0 || toque.current || (e.pointerType === 'touch' && !comDedo)) return
       const { left, top, width, height } = campo.current.getBoundingClientRect()
       engolirClique.current = false
       toque.current = {
@@ -151,6 +152,7 @@ export default function Gramado({ noCampo, numeros, fora, energias, selecionado 
           key={t.slot}
           titular={aoVivo(t)}
           arrastar={aoSoltar && t.posicao_slot !== 'GK' ? eventos(t) : undefined}
+          comDedo={comDedo}
           arrastando={arrasto?.slot === t.slot}
           numero={numeros.get(t.jogador_id)}
           indisponivel={fora?.has(t.jogador_id)}
