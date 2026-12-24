@@ -9,14 +9,15 @@ import PartidasPorDia from './PartidasPorDia.jsx'
 import SiglaSuperliga from './SiglaSuperliga.jsx'
 import Tabs from './ui/Tabs.jsx'
 
+// Os pontos vêm logo depois do clube. true: só cabe em tela mais larga (some no celular em pé)
 const colunas = [
   ['J', 'jogos'],
   ['V', 'vitorias'],
   ['E', 'empates'],
   ['D', 'derrotas'],
-  ['GP', 'gols_pro'],
-  ['GC', 'gols_contra'],
   ['SG', 'saldo'],
+  ['GP', 'gols_pro', true],
+  ['GC', 'gols_contra', true],
 ]
 
 // 1–8 direto às oitavas; 9–24 playoff; 25–36 eliminados
@@ -37,16 +38,18 @@ function Ranking({ linhas, nomes, meuClubeId }) {
   return (
     <>
       <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900 lg:overflow-visible">
-        <table className="w-full min-w-[26rem] text-[11px] tabular-nums lg:text-sm">
+        <table className="w-full text-[11px] tabular-nums lg:text-sm">
           <thead className="text-slate-500 [&_th]:bg-slate-900">
             <tr>
               <th className="py-2 pr-1 pl-2 text-center font-medium">Pos</th>
               <th className="px-1 py-2 text-left font-medium">Clube</th>
-              <th className="px-1 py-2 text-center font-medium">Pote</th>
-              {colunas.map(([titulo]) => (
-                <th key={titulo} className="px-1 py-2 text-center font-medium">{titulo}</th>
+              {/* O pote só interessa antes de a bola rolar */}
+              {!comecou && <th className="px-1 py-2 text-center font-medium">Pote</th>}
+              <th className="px-1 py-2 text-center font-bold text-slate-300">Pts</th>
+              {colunas.map(([titulo, , larga]) => (
+                <th key={titulo} className={`px-1 py-2 text-center font-medium ${larga ? 'hidden sm:table-cell' : ''}`}>{titulo}</th>
               ))}
-              <th className="py-2 pr-2 pl-1 text-center font-medium">Pts</th>
+              <th className="py-2 pr-2 pl-1 text-center font-medium">Liga</th>
             </tr>
           </thead>
           <tbody>
@@ -62,18 +65,18 @@ function Ranking({ linhas, nomes, meuClubeId }) {
                     )}
                     {comecou ? l.pos : '–'}
                   </td>
-                  <td className="max-w-36 px-1 py-2.5">
+                  <td className="w-full max-w-0 px-1 py-2.5">
                     <span className="flex items-center gap-1">
                       <BandeiraClube id={l.clube_id} />
                       <Link to={`/clubes/${l.clube_id}`} className="truncate">{nomes.get(l.clube_id)?.nome ?? '—'}</Link>
-                      <SiglaSuperliga id={l.clube_id} />
                     </span>
                   </td>
-                  <td className="px-1 py-2.5 text-center text-slate-400">{l.pote}</td>
-                  {colunas.map(([titulo, campo]) => (
-                    <td key={titulo} className="px-1 py-2.5 text-center text-slate-300">{l[campo]}</td>
+                  {!comecou && <td className="px-1 py-2.5 text-center text-slate-400">{l.pote}</td>}
+                  <td className="px-1 py-2.5 text-center text-sm font-bold text-emerald-400">{l.pontos}</td>
+                  {colunas.map(([titulo, campo, larga]) => (
+                    <td key={titulo} className={`px-1 py-2.5 text-center text-slate-300 ${larga ? 'hidden sm:table-cell' : ''}`}>{l[campo]}</td>
                   ))}
-                  <td className="py-2.5 pr-2 pl-1 text-center font-bold text-emerald-400">{l.pontos}</td>
+                  <td className="py-2.5 pr-2 pl-1 text-center"><SiglaSuperliga id={l.clube_id} /></td>
                 </tr>
               )
             })}

@@ -27,10 +27,10 @@ function Grupo({ numero, linhas, partidas, classificam, nomes, meuClubeId }) {
             <tr>
               <th className="py-1.5 pr-1 pl-2 text-center font-medium">Pos</th>
               <th className="px-1 py-1.5 text-left font-medium">Clube</th>
+              <th className="px-1 py-1.5 text-center font-bold text-slate-300">Pts</th>
               {colunas.map(([titulo]) => (
                 <th key={titulo} className="px-1 py-1.5 text-center font-medium">{titulo}</th>
               ))}
-              <th className="py-1.5 pr-2 pl-1 text-center font-medium">Pts</th>
             </tr>
           </thead>
           <tbody>
@@ -47,10 +47,10 @@ function Grupo({ numero, linhas, partidas, classificam, nomes, meuClubeId }) {
                 <td className="max-w-32 truncate px-1 py-2">
                   <Link to={`/clubes/${l.clube_id}`}>{nomes.get(l.clube_id)?.nome ?? '—'}</Link>
                 </td>
+                <td className="px-1 py-2 text-center text-sm font-bold text-emerald-400">{l.pontos}</td>
                 {colunas.map(([titulo, campo]) => (
                   <td key={titulo} className="px-1 py-2 text-center text-slate-300">{l[campo]}</td>
                 ))}
-                <td className="py-2 pr-2 pl-1 text-center font-bold text-emerald-400">{l.pontos}</td>
               </tr>
             ))}
           </tbody>

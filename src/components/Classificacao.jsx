@@ -4,14 +4,15 @@ import { Vazio } from './Estado.jsx'
 import Resultado from './Resultado.jsx'
 import { montarTabela, zonaDa } from '../lib/divisoes.js'
 
+// Os pontos vêm logo depois do clube. true: só cabe em tela mais larga (some no celular em pé)
 const colunas = [
   ['J', 'jogos'],
   ['V', 'vitorias'],
   ['E', 'empates'],
   ['D', 'derrotas'],
-  ['GP', 'gols_pro'],
-  ['GC', 'gols_contra'],
   ['SG', 'saldo_gols'],
+  ['GP', 'gols_pro', true],
+  ['GC', 'gols_contra', true],
 ]
 
 const zonas = {
@@ -33,15 +34,15 @@ export default function Classificacao({ encerrada, divisao, inscritos, linhas, n
   return (
     <>
       <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900 lg:overflow-visible">
-        <table className="w-full min-w-[22rem] text-[11px] tabular-nums lg:text-sm">
+        <table className="w-full text-[11px] tabular-nums lg:text-sm">
           <thead className="text-slate-500 [&_th]:bg-slate-900 lg:[&_th]:sticky lg:[&_th]:top-[var(--topo)] lg:[&_th]:z-[1]">
             <tr>
               <th className="py-2 pr-1 pl-2 text-center font-medium">Pos</th>
               <th className="px-1 py-2 text-left font-medium">Clube</th>
-              {colunas.map(([titulo]) => (
-                <th key={titulo} className="px-1 py-2 text-center font-medium">{titulo}</th>
+              <th className="px-1 py-2 text-center font-bold text-slate-300">Pts</th>
+              {colunas.map(([titulo, , larga]) => (
+                <th key={titulo} className={`px-1 py-2 text-center font-medium ${larga ? 'hidden sm:table-cell' : ''}`}>{titulo}</th>
               ))}
-              <th className="py-2 pr-2 pl-1 text-center font-medium">Pts</th>
             </tr>
           </thead>
           <tbody>
@@ -57,7 +58,7 @@ export default function Classificacao({ encerrada, divisao, inscritos, linhas, n
                     )}
                     {i + 1}
                   </td>
-                  <td className="max-w-28 px-1 py-2.5">
+                  <td className="w-full max-w-0 px-1 py-2.5">
                     <span className="flex items-center gap-1">
                       {encerrada && l.pos === 1 && (
                         <span role="img" aria-label="Campeão" className="shrink-0">👑</span>
@@ -67,10 +68,10 @@ export default function Classificacao({ encerrada, divisao, inscritos, linhas, n
                       {encerrada && <Resultado resultado={l.resultado} />}
                     </span>
                   </td>
-                  {colunas.map(([titulo, campo]) => (
-                    <td key={titulo} className="px-1 py-2.5 text-center text-slate-300">{l[campo]}</td>
+                  <td className="px-1 py-2.5 text-center text-sm font-bold text-emerald-400">{l.pontos}</td>
+                  {colunas.map(([titulo, campo, larga]) => (
+                    <td key={titulo} className={`px-1 py-2.5 text-center text-slate-300 ${larga ? 'hidden sm:table-cell' : ''}`}>{l[campo]}</td>
                   ))}
-                  <td className="py-2.5 pr-2 pl-1 text-center font-bold text-emerald-400">{l.pontos}</td>
                 </tr>
               )
             })}
