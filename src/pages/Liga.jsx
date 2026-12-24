@@ -17,6 +17,7 @@ import Regulamento from '../components/Regulamento.jsx'
 import SeletorCompeticao from '../components/SeletorCompeticao.jsx'
 import SeletorTemporada from '../components/SeletorTemporada.jsx'
 import SemClube from '../components/SemClube.jsx'
+import Premios from '../components/Premios.jsx'
 import TrocasAutomaticas from '../components/TrocasAutomaticas.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useCompeticao } from '../hooks/useCompeticao.js'
@@ -262,7 +263,7 @@ export default function Liga() {
   }
 
   const naSerie = abasDaSerie.includes(aba)
-  const daTemporada = naSerie || aba === 'copas' || aba === 'competicoes' || aba === 'chuteira'
+  const daTemporada = naSerie || aba === 'copas' || aba === 'competicoes' || aba === 'chuteira' || aba === 'premios'
   const ativa = temporadas.find((t) => t.ativa)
   const nomeNoTopo = daTemporada ? temporada?.nome : ativa?.nome
 
@@ -391,6 +392,7 @@ export default function Liga() {
           opcoes={[
             ['competicoes', 'Competições'],
             ['chuteira', 'Artilharia'],
+            ['premios', 'Prêmios'],
             ['campeoes', 'Campeões'],
             ['desfalques', 'Desfalques'],
             ['regulamento', 'Regulamento'],
@@ -409,6 +411,15 @@ export default function Liga() {
           <>
             <SeletorTemporada temporadas={temporadas} temporada={temporada} aoEscolher={escolherTemporada} />
             <ArtilhariaGeral temporadaId={temporada.id} superligas={superligas.dados ?? []} meuClubeId={meuClube?.id} versao={base.dados} />
+          </>
+        ) : (
+          <Vazio>A temporada ainda não começou.</Vazio>
+        ))}
+      {aba === 'premios' &&
+        (temporada ? (
+          <>
+            <SeletorTemporada temporadas={temporadas} temporada={temporada} aoEscolher={escolherTemporada} />
+            <Premios key={temporada.id} temporadaId={temporada.id} superligas={superligas.dados ?? []} meuClubeId={meuClube?.id} versao={base.dados} />
           </>
         ) : (
           <Vazio>A temporada ainda não começou.</Vazio>

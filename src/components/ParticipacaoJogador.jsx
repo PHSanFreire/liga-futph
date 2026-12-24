@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { BandeiraClube } from './Bandeira.jsx'
 import Energia from './Energia.jsx'
+import NotaDoJogo from './NotaDoJogo.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
 
 function Numero({ rotulo, children }) {
@@ -52,6 +53,7 @@ export default function ParticipacaoJogador({ jogadorId }) {
                   {'⚽'.repeat(Math.min(u.gols, 5))}{'🅰'.repeat(Math.min(u.assistencias, 5))}{' '}
                   {u.entrou > 0 ? `entrou aos ${u.entrou}'` : u.saiu < 90 ? `saiu aos ${u.saiu}'` : '90 min'}
                 </span>
+                <NotaDoJogo nota={u.nota} className="w-7 text-right" />
               </li>
             ))}
           </ul>

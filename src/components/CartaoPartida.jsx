@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { dataHoraJogo, jogada } from '../lib/partidas.js'
+import { dataHoraJogo, jogada, textoPenaltis } from '../lib/partidas.js'
 import GolsDaPartida from './GolsDaPartida.jsx'
 import Escudo from './Escudo.jsx'
 import SiglaSuperliga from './SiglaSuperliga.jsx'
@@ -39,7 +39,7 @@ export default function CartaoPartida({ partida: p, nomes, meuClubeId }) {
           </span>
         </span>
         {jogada(p) && p.vencedor_penaltis_id !== null && (
-          <span className="mt-1 block text-center text-xs font-medium break-words text-success-400">(pên. {nome(p.vencedor_penaltis_id)})</span>
+          <span className="mt-1 block text-center text-xs font-medium break-words text-success-400">{nome(p.vencedor_penaltis_id)} venceu {p.penaltis_vencedor == null ? '' : 'por '}{textoPenaltis(p)}</span>
         )}
         <span className="mt-1 block text-center text-xs text-slate-500">
           {dataHoraJogo(p.agendada_para)}

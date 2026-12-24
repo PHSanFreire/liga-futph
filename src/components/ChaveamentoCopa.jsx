@@ -1,19 +1,20 @@
 import { Trophy } from 'lucide-react'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { rotuloEtapaDaCopa } from '../lib/copas.js'
 import { exigir } from '../lib/dados.js'
 import { dataCurta } from '../lib/formato.js'
-import { buscarEmBlocos, dataHoraJogo, jogada } from '../lib/partidas.js'
+import { buscarEmBlocos, dataHoraJogo, jogada, textoPenaltis } from '../lib/partidas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import Escudo from './Escudo.jsx'
+import GolsDaPartida from './GolsDaPartida.jsx'
 import SiglaSuperliga from './SiglaSuperliga.jsx'
 import Card from './ui/Card.jsx'
 import Tabs from './ui/Tabs.jsx'
 
-const colunasDasPartidas = 'id, etapa, perna, mandante_id, visitante_id, gols_mandante, gols_visitante, status, agendada_para, data_jogo'
+const colunasDasPartidas = 'id, etapa, perna, mandante_id, visitante_id, gols_mandante, gols_visitante, vencedor_penaltis_id, penaltis_vencedor, penaltis_perdedor, status, agendada_para, data_jogo'
 
 // Confrontos do RPC copa_chaveamento (1 linha por confronto, já com o agregado) mais as
 // partidas da copa, de onde vêm as pernas e a hora de cada jogo.
@@ -59,10 +60,32 @@ function textoDoJogo(p) {
   return situacoes[p.status] ? `${situacoes[p.status]} · ${quando}` : quando
 }
 
+// Um jogo do confronto: o toque abre os gols e as escalações
+function JogoDaCopa({ partida: p, children }) {
+  const [aberto, setAberto] = useState(false)
+  if (p?.status !== 'simulada') return <div className="flex min-h-9 items-center justify-between gap-2 px-3 py-1.5">{children}</div>
+  return (
+    <>
+      <button type="button" onClick={() => setAberto((a) => !a)} aria-expanded={aberto} className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-slate-800/50">
+        {children}
+        <span className="shrink-0 text-[11px] font-semibold text-emerald-400">
+          Gols <span aria-hidden="true">{aberto ? '▲' : '▼'}</span>
+        </span>
+      </button>
+      {aberto && (
+        <div className="border-t border-slate-800 bg-slate-950 p-3 text-slate-200">
+          <GolsDaPartida partida={p} />
+        </div>
+      )}
+    </>
+  )
+}
+
 function CartaoConfronto({ jogo: j, partidas, meuClubeId }) {
   const pernas = j.duplo ? partidas.filter((p) => doConfronto(p, j)).sort((a, b) => (a.perna ?? 0) - (b.perna ?? 0)) : []
   const unica = j.duplo ? null : partidas.find((p) => p.id === j.id)
   const decidido = j.vencedor_id !== null
+  const disputa = (j.duplo ? pernas : [unica]).find((p) => p?.vencedor_penaltis_id)
   // O agregado só é definitivo quando todas as pernas foram jogadas (status do confronto)
   const mostrarGols = j.duplo ? j.status !== 'agendada' : jogada(unica ?? { status: j.status })
   const meu = (id) => Boolean(meuClubeId) && id === meuClubeId
@@ -88,22 +111,28 @@ function CartaoConfronto({ jogo: j, partidas, meuClubeId }) {
       {j.duplo ? (
         <ul className="divide-y divide-slate-800 border-t border-slate-800 text-xs text-slate-400">
           {pernas.map((p) => (
-            <li key={p.id} className="flex items-center justify-between gap-2 px-3 py-1.5">
-              <span className="min-w-0 truncate">
-                <span className="font-semibold text-slate-300">{p.perna === 1 ? 'Ida' : 'Volta'}</span> · {nomeDe(p.mandante_id)}{' '}
-                {jogada(p) ? <span className="font-bold text-slate-200 tabular-nums">{p.gols_mandante} x {p.gols_visitante}</span> : 'x'} {nomeDe(p.visitante_id)}
-              </span>
-              <span className="shrink-0 text-[11px] text-slate-500">{jogada(p) ? quandoJoga(p) : textoDoJogo(p)}</span>
+            <li key={p.id}>
+              <JogoDaCopa partida={p}>
+                <span className="min-w-0 flex-1">
+                  <span className="font-semibold text-slate-300">{p.perna === 1 ? 'Ida' : 'Volta'}</span> · {nomeDe(p.mandante_id)}{' '}
+                  {jogada(p) ? <span className="font-bold text-slate-200 tabular-nums">{p.gols_mandante} x {p.gols_visitante}</span> : 'x'} {nomeDe(p.visitante_id)}
+                  <span className="block text-[11px] text-slate-500">{jogada(p) ? quandoJoga(p) : textoDoJogo(p)}</span>
+                </span>
+              </JogoDaCopa>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="border-t border-slate-800 px-3 py-1 text-[11px] text-slate-500">{textoDoJogo(unica) ?? dataCurta(j.data_jogo)}</p>
+        <div className="border-t border-slate-800 text-[11px] text-slate-500">
+          <JogoDaCopa partida={unica}>
+            <span className="min-w-0 flex-1">{textoDoJogo(unica) ?? dataCurta(j.data_jogo)}</span>
+          </JogoDaCopa>
+        </div>
       )}
-      {decidido && j.duplo && (
+      {decidido && (j.duplo || disputa) && (
         <p className="border-t border-slate-800 px-3 py-1.5 text-xs font-semibold text-success-400">
-          Avançou: {nomeDe(j.vencedor_id)}
-          {j.penaltis && ' (pen.)'}
+          {j.duplo ? 'Avançou' : 'Venceu'}: {nomeDe(j.vencedor_id)}
+          {j.penaltis && ` (${textoPenaltis(disputa)})`}
         </p>
       )}
     </li>

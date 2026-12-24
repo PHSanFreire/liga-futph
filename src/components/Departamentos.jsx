@@ -12,7 +12,7 @@ import SectionTitle from './ui/SectionTitle.jsx'
 
 const botao = 'flex min-h-11 flex-1 items-center justify-center rounded-lg border border-slate-700 px-3 text-sm font-semibold disabled:opacity-50'
 
-// Fisiologista, médico, diretor, olheiro e scout do clube (staff_clube.deptos).
+// Todos os cargos do clube fora o treinador (staff_clube.deptos).
 // lista: [{ funcao, x, pessoa }], x de -1 a +1. podeGerir: tocar abre trocar, renovar e demitir.
 export default function Departamentos({ lista, podeGerir, aoMudar }) {
   const { hoje } = useLiga()

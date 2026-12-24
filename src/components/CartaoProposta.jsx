@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import FormContraproposta from './FormContraproposta.jsx'
+import HistoricoNegociacao from './HistoricoNegociacao.jsx'
 import PosBadge from './PosBadge.jsx'
 import VontadeJogador from './VontadeJogador.jsx'
 import { useLiga } from '../contexts/liga.js'
@@ -38,11 +39,13 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
     <li className={`rounded-xl border border-slate-800 p-3 ${pendente || item.motivo ? 'bg-slate-900' : 'opacity-60'}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate font-medium">
-            <BandeiraJogador id={item.jogador_id} className="mr-1.5" />
-            <Link to={`/jogadores?jogador=${item.jogador_id}`}>{nome}</Link>
+          <p className="flex items-center font-medium">
+            <span className="truncate">
+              <BandeiraJogador id={item.jogador_id} className="mr-1.5" />
+              <Link to={`/jogadores?jogador=${item.jogador_id}`}>{nome}</Link>
+            </span>
             {jogador && (
-              <span className="ml-2 text-sm text-slate-400">
+              <span className="ml-2 shrink-0 text-sm text-slate-400">
                 <PosBadge pos={jogador.posicao} /> <b className="text-slate-200">{jogador.nota}</b>
               </span>
             )}
@@ -88,9 +91,11 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
         )}
       </p>
 
-      {!pendente && item.motivo && <p className="mt-1 text-sm text-slate-300">{item.motivo}</p>}
-      {item.status === 'recusada' && !item.motivo && <p className="mt-1 text-xs text-slate-400">A outra parte disse não.</p>}
-      {item.status === 'cancelada' && !item.motivo && (
+      {!emprestimo && <HistoricoNegociacao conversa={item.conversa} souVendedor={!enviada} outraParte={outraParte} jogador={nome} />}
+
+      {!pendente && item.motivo && !item.conversa?.some((p) => p.x === item.motivo || p.t === 'foi') && <p className="mt-1 text-sm text-slate-300">{item.motivo}</p>}
+      {item.status === 'recusada' && !item.motivo && !item.conversa?.length && <p className="mt-1 text-xs text-slate-400">A outra parte disse não.</p>}
+      {item.status === 'cancelada' && !item.motivo && !item.conversa?.length && (
         <p className="mt-1 text-xs text-slate-400">A proposta foi encerrada: desistência, contrato vencido, jogador assinou com outro ou prazo.</p>
       )}
 

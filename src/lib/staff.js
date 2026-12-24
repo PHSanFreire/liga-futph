@@ -73,6 +73,24 @@ export const cargos = {
     resumo: 'Diz até onde um jogador pode evoluir. Quanto melhor, menor a margem.',
     efeito: (x) => `Margem de ${Math.round(1 + (50 - 50 * x) * 0.09)} pontos para cima ou para baixo`,
   },
+  analista: {
+    nome: 'Analista de desempenho',
+    plural: 'analistas',
+    resumo: 'Bom: o time rende mais contra adversários de força parecida. Contra time muito mais forte ou mais fraco, não muda nada.',
+    efeito: (x) => (Math.abs(x) < 0.1 ? 'Jogos parelhos no normal' : `Em jogo parelho, até ${numero.format(x * 0.5)} ponto por jogador`),
+  },
+  psicologo: {
+    nome: 'Psicólogo',
+    plural: 'psicólogos',
+    resumo: 'Bom: o time rende mais em mata-mata e reage depois de duas ou mais derrotas seguidas.',
+    efeito: (x) => (Math.abs(x) < 0.1 ? 'Mata-mata e má fase no normal' : `Em mata-mata e má fase, até ${numero.format(x * 0.5)} ponto por jogador`),
+  },
+  comercial: {
+    nome: 'Gerente comercial',
+    plural: 'gerentes comerciais',
+    resumo: 'Bom: o clube ganha mais com patrocínio e bilheteria.',
+    efeito: (x) => (Math.round(x * 15) === 0 ? 'Patrocínio e bilheteria no normal' : `Patrocínio e bilheteria ${pct(x * 15)} ${x > 0 ? 'maiores' : 'menores'}`),
+  },
 }
 
-export const departamentos = ['fisiologista', 'medico', 'diretor', 'olheiro', 'scout']
+export const departamentos = ['fisiologista', 'medico', 'diretor', 'olheiro', 'scout', 'analista', 'psicologo', 'comercial']

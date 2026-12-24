@@ -54,7 +54,10 @@ export async function buscarEmBlocos(montarConsulta, chave = (linha) => linha.id
 
 // Jogos de copa têm nivel nulo (por isso não entram na liga); grupo, neles, é o grupo da copa
 export const colunasDoCartao =
-  'id, rodada, fase, copa_id, etapa, perna, grupo, mandante_id, visitante_id, gols_mandante, gols_visitante, vencedor_penaltis_id, status, data_jogo, agendada_para'
+  'id, rodada, fase, copa_id, etapa, perna, grupo, mandante_id, visitante_id, gols_mandante, gols_visitante, vencedor_penaltis_id, penaltis_vencedor, penaltis_perdedor, status, data_jogo, agendada_para'
+
+// "4 x 2 nos pênaltis"; jogo sem placar guardado: só "nos pênaltis"
+export const textoPenaltis = (p) => (p?.penaltis_vencedor == null ? 'nos pênaltis' : `${p.penaltis_vencedor} x ${p.penaltis_perdedor} nos pênaltis`)
 
 // Todos os jogos agendados de um clube a partir da data da liga (liga e copas: menos de 100)
 export async function buscarProximos(clubeId, hoje) {

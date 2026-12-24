@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom'
 import { data, moeda } from '../lib/formato.js'
 import { nomeDaPosicao } from '../lib/posicao.js'
 import { exigir } from '../lib/dados.js'
+import { textoDaNota, textoDoPremio } from '../lib/premios.js'
 import { supabase } from '../lib/supabase.js'
+import { buscarSuperligas } from '../lib/superligas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Atributos from './Atributos.jsx'
 import { BandeiraClube } from './Bandeira.jsx'
@@ -72,7 +74,8 @@ function Temporada({ participacao, carreira }) {
   return (
     <section>
       <SectionTitle className={TITULO}>Nesta temporada</SectionTitle>
-      <div className={`${caixa} grid grid-cols-5 gap-1`}>
+      <div className={`${caixa} grid grid-cols-3 gap-x-1 gap-y-3 min-[420px]:grid-cols-6`}>
+        <Numero rotulo="nota média">{textoDaNota(participacao.jogos > 0 ? atual?.media : null)}</Numero>
         <Numero rotulo="jogos">{participacao.jogos}</Numero>
         <Numero rotulo="titular">{participacao.titular}</Numero>
         <Numero rotulo="gols">{gols}</Numero>
@@ -168,6 +171,29 @@ function Titulos({ titulos }) {
   )
 }
 
+function PremiosDoJogador({ premios, superligas }) {
+  if (!premios?.length) return null
+  return (
+    <section>
+      <SectionTitle className={TITULO}>Prêmios individuais ({premios.length})</SectionTitle>
+      <ul className={`${caixa} space-y-2 text-sm`}>
+        {premios.map((p) => (
+          <li key={`${p.temporada}-${p.tipo}-${p.copa ?? p.nivel ?? p.pos}`} className="flex items-center gap-2">
+            <span aria-hidden="true">🏅</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{textoDoPremio(p, superligas)}</span>
+              <span className="flex items-center gap-1.5 text-xs text-slate-500">
+                <BandeiraClube id={p.clube_id} />
+                {p.clube} · {p.temporada} · média {textoDaNota(p.media)}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function Transferencias({ movimentos }) {
   if (movimentos.length === 0) return null
   return (
@@ -240,12 +266,13 @@ function Cabecalho({ jogador, outras, energia, posicaoNoTime, perda }) {
 export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaInicial = 'geral', acoes, aoRenovar }) {
   const [aba, setAba] = useState(abaInicial)
   const buscar = useCallback(async () => {
-    const [ficha, participacao, carreira] = await Promise.all([
+    const [ficha, participacao, carreira, superligas] = await Promise.all([
       supabase.rpc('historico_jogador', { p_jogador: jogador.id }).then(exigir),
       supabase.rpc('jogador_participacao', { p_jogador: jogador.id }).then(exigir),
       supabase.rpc('carreira_jogador', { p_jogador: jogador.id }).then(exigir),
+      buscarSuperligas().catch(() => []),
     ])
-    return { data: { ficha, participacao, carreira } }
+    return { data: { ficha, participacao, carreira, superligas } }
   }, [jogador.id])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar)
 
@@ -279,6 +306,7 @@ export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaIn
   const historico = dados && (
     <>
       <Carreira carreira={dados.carreira} />
+      <PremiosDoJogador premios={dados.carreira.premios} superligas={dados.superligas} />
       <Titulos titulos={dados.carreira.titulos} />
       <Transferencias movimentos={dados.ficha.movimentos ?? []} />
     </>

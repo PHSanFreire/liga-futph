@@ -93,7 +93,7 @@ export default function Treinador({ clubeId, podeGerir = false, aoMudar }) {
         )}
       </div>
       {renovando && t && <RenovarStaff pessoa={t} hoje={hoje} aoFechar={fechar} aoConcluir={concluir} />}
-      {dados.deptos && <Departamentos lista={dados.deptos} podeGerir={podeGerir} aoMudar={concluir} />}
+      {dados.deptos && <Departamentos lista={[...dados.deptos, ...(dados.deptos_novos ?? [])]} podeGerir={podeGerir} aoMudar={concluir} />}
     </section>
   )
 }

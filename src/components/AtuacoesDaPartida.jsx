@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro } from './Estado.jsx'
+import NotaDoJogo from './NotaDoJogo.jsx'
 import PosBadge from './PosBadge.jsx'
 
 function Jogador({ j, trocadoPor }) {
@@ -14,6 +15,7 @@ function Jogador({ j, trocadoPor }) {
         <span className="min-w-0 truncate">{j.nome}</span>
         {j.gols > 0 && <span className="shrink-0" aria-label={`${j.gols} gol(s)`}>{'⚽'.repeat(Math.min(j.gols, 5))}</span>}
         {j.assistencias > 0 && <span className="shrink-0" aria-label={`${j.assistencias} assistência(s)`}>{'🅰'.repeat(Math.min(j.assistencias, 5))}</span>}
+        <NotaDoJogo nota={j.nota} className="ml-auto" />
       </span>
       {trocadoPor && (
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5 pl-3 text-slate-400">
@@ -23,6 +25,7 @@ function Jogador({ j, trocadoPor }) {
           <span className="min-w-0 truncate">{trocadoPor.nome}</span>
           {trocadoPor.gols > 0 && <span className="shrink-0">{'⚽'.repeat(Math.min(trocadoPor.gols, 5))}</span>}
           {trocadoPor.assistencias > 0 && <span className="shrink-0">{'🅰'.repeat(Math.min(trocadoPor.assistencias, 5))}</span>}
+          <NotaDoJogo nota={trocadoPor.nota} className="ml-auto" />
         </span>
       )}
     </li>
@@ -68,7 +71,7 @@ export default function AtuacoesDaPartida({ partida }) {
   return (
     <div className="mt-3 border-t border-slate-800 pt-1">
       <button type="button" onClick={() => setAberto((a) => !a)} aria-expanded={aberto} className="min-h-11 w-full text-center text-xs font-semibold text-emerald-400">
-        Escalações e trocas {aberto ? '▲' : '▼'}
+        Escalações, notas e trocas {aberto ? '▲' : '▼'}
       </button>
       {aberto && <Lista partida={partida} />}
     </div>
