@@ -13,6 +13,7 @@ import Treinador from '../components/Treinador.jsx'
 import Preparacao from '../components/Preparacao.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
 import SemClube from '../components/SemClube.jsx'
+import Vestiario from '../components/Vestiario.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
@@ -187,6 +188,7 @@ export default function MeuClube() {
         </nav>
       )}
 
+      <Vestiario key={`vest-${meuClube.id}`} aoNegociar={setNegociando} />
       <Preparacao key={`prep-${meuClube.id}`} porId={porId} />
       <Estadio key={`est-${meuClube.id}`} porId={porId} aoMudar={recarregar} />
 

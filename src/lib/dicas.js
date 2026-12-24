@@ -29,6 +29,7 @@ export const DICAS = [
       ['Cada um no seu lugar', 'O jogador tem uma nota para cada posição. Fora da posição dele, a nota cai. Olhe a nota no campo, não só a nota geral.', '/meu-clube', 'Mexer no time'],
       ['Cansado joga pior', 'Jogar gasta energia e descansar recupera. Quem está cansado rende menos e se machuca mais. Tenha reservas de verdade, não só 11 bons.'],
       ['Poupe em jogo fácil', 'Com o rodízio ligado, o sistema troca parte dos titulares contra time fraco ou quando vem jogo grande. Escolha qual competição mais importa para você.'],
+      ['Jogador chateado', 'Quem é bom e não joga fica de mau humor e pode pedir para sair. Dá para prometer mais jogos, mas cumpra. Muita gente chateada faz o time render menos.', '/meu-clube', 'Ver o vestiário'],
       ['Treino forte ou leve', 'O forte rende mais, mas cansa e machuca mais: use quando há uma semana ou mais entre os jogos. Em semana cheia, normal ou leve.'],
       ['Foco do treino', 'Melhora um setor e piora os outros dois. Ataque combina com quem é favorito; defesa, com quem é mais fraco.'],
     ],
