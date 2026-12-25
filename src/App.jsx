@@ -11,6 +11,7 @@ import ClubesInseridos from './pages/ClubesInseridos.jsx'
 import Dicas from './pages/Dicas.jsx'
 import EscolherClube from './pages/EscolherClube.jsx'
 import Inicio from './pages/Inicio.jsx'
+import Jogos from './pages/Jogos.jsx'
 import Liga from './pages/Liga.jsx'
 import Convite from './pages/Convite.jsx'
 import Login from './pages/Login.jsx'
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="/propostas" element={<Navigate to="/mercado?aba=propostas" replace />} />
           <Route path="/carteira" element={<Carteira />} />
           <Route path="/base" element={<Base />} />
+          <Route path="/jogos" element={<Jogos />} />
           <Route path="/dicas" element={<Dicas />} />
           <Route path="/jogadores" element={<Jogadores />} />
         </Route>

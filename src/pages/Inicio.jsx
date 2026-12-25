@@ -1,4 +1,4 @@
-import { Briefcase, ChevronRight, Coins, Goal, Lightbulb, Newspaper, Search, Shield, Sprout, Star, Trophy, UserPlus, Users } from 'lucide-react'
+import { Briefcase, CalendarDays, ChevronRight, Coins, Lightbulb, Newspaper, Search, Shield, Sprout, Star, Trophy, UserPlus, Users } from 'lucide-react'
 import { useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
@@ -24,11 +24,11 @@ const quadros = (temClube) => [
   ['/meu-clube', 'Meu Clube', Star],
   ['/liga', 'Competições', Trophy],
   ['/mercado', 'Mercado', Briefcase, true],
+  ['/jogos', 'Jogos', CalendarDays],
   temClube ? ['/mercado?aba=sugestoes', 'Contratar', UserPlus] : ['/escolher-clube', 'Escolher clube', UserPlus],
   ['/clubes', 'Clubes', Shield],
   ['/jogadores', 'Jogadores', Search],
   ['/noticias', 'Notícias', Newspaper],
-  ['/liga?aba=chuteira', 'Artilharia', Goal],
   ['/mercado?aba=treinadores', 'Comissão', Users],
   ['/base', 'Base', Sprout],
   ['/carteira', 'Carteira', Coins],

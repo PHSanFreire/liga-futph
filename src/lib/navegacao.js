@@ -1,4 +1,4 @@
-import { Briefcase, Coins, House, Lightbulb, Newspaper, Search, Shield, ShieldCheck, Sprout, Star, Trophy } from 'lucide-react'
+import { Briefcase, CalendarDays, Coins, House, Lightbulb, Newspaper, Search, Shield, ShieldCheck, Sprout, Star, Trophy } from 'lucide-react'
 
 // Única fonte de verdade da navegação: a sidebar (desktop) e a barra inferior (celular) leem esta lista.
 // principal: aparece direto na barra do celular; os demais vão para o "Mais". soAdmin: só para admin.
@@ -8,6 +8,7 @@ export const itensDeNavegacao = [
   { para: '/meu-clube', rotulo: 'Meu Clube', Icone: Star, principal: true },
   { para: '/liga', rotulo: 'Competições', Icone: Trophy, principal: true },
   { para: '/mercado', rotulo: 'Mercado', Icone: Briefcase, principal: true, selo: 'propostas' },
+  { para: '/jogos', rotulo: 'Jogos', Icone: CalendarDays },
   { para: '/noticias', rotulo: 'Notícias', Icone: Newspaper },
   { para: '/clubes', rotulo: 'Clubes', Icone: Shield },
   { para: '/jogadores', rotulo: 'Jogadores', Icone: Search },
