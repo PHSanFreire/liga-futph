@@ -32,7 +32,7 @@ function Formulario({ aoCadastrar }) {
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
   const [feito, setFeito] = useState('')
-  const invalido = !nome.trim() || !apelido.trim() || !whatsappValido(whatsapp)
+  const invalido = !nome.trim() || !apelido.trim() || (whatsapp !== '' && !whatsappValido(whatsapp))
 
   async function aoEnviar(e) {
     e.preventDefault()
@@ -71,7 +71,7 @@ function Formulario({ aoCadastrar }) {
         <input className={campo} value={apelido} onChange={(e) => setApelido(e.target.value)} maxLength={30} autoComplete="off" />
       </label>
       <label className="block text-sm">
-        WhatsApp
+        WhatsApp (opcional)
         <input
           className={campo}
           type="tel"
@@ -82,7 +82,7 @@ function Formulario({ aoCadastrar }) {
           autoComplete="off"
         />
       </label>
-      <p className="text-xs text-slate-500">O número é o login dele. O convite pode ir por WhatsApp, e-mail ou link.</p>
+      <p className="text-xs text-slate-500">Ele escolhe o usuário e a senha quando abrir o convite.</p>
       <button type="submit" disabled={ocupado || invalido} className={botaoPrincipal}>
         {ocupado ? 'Aguarde…' : 'Cadastrar jogador'}
       </button>
@@ -155,7 +155,7 @@ function Jogador({ j, aoMudar }) {
   // Menu de compartilhar do celular (e-mail, Telegram, Bluetooth). Fechar sem escolher não é erro
   async function compartilhar() {
     try {
-      await navigator.share({ title: 'Liga FutPH', text: mensagemDoConvite(j.whatsapp, j.apelido, j.token) })
+      await navigator.share({ title: 'Liga FutPH', text: mensagemDoConvite(j.apelido, j.token) })
     } catch (e) {
       if (e.name !== 'AbortError') avisar('Não foi possível compartilhar. Copie o link.', 'erro')
     }
@@ -167,7 +167,7 @@ function Jogador({ j, aoMudar }) {
         <div className="min-w-0">
           <p className="font-semibold break-words">{j.apelido}</p>
           <p className="text-xs break-words text-slate-400">{j.nome_completo}</p>
-          <p className="text-xs text-slate-500">{formatarWhatsapp(j.whatsapp)} · carteira {moeda(j.saldo_carteira)}</p>
+          <p className="text-xs text-slate-500">{j.whatsapp ? `${formatarWhatsapp(j.whatsapp)} · ` : ''}carteira {moeda(j.saldo_carteira)}</p>
         </div>
         <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold ${classe}`}>{rotulo}</span>
       </div>
@@ -182,7 +182,7 @@ function Jogador({ j, aoMudar }) {
           <div className="mt-2 grid grid-cols-2 gap-2">
             <button type="button" onClick={copiar} className={envio}>Copiar link</button>
             <a href={linkWhatsapp(j.whatsapp, j.apelido, j.token)} target="_blank" rel="noopener noreferrer" className={envio}>WhatsApp</a>
-            <a href={linkEmail(j.whatsapp, j.apelido, j.token)} className={envio}>E-mail</a>
+            <a href={linkEmail(j.apelido, j.token)} className={envio}>E-mail</a>
             {typeof navigator.share === 'function' && <button type="button" onClick={compartilhar} className={envio}>Compartilhar</button>}
           </div>
         </div>
@@ -226,7 +226,7 @@ export default function Convites() {
               <ul className="mt-2 space-y-1 text-xs text-slate-400">
                 {aceitos.map((c) => (
                   <li key={c.id}>
-                    {c.apelido} · {formatarWhatsapp(c.whatsapp)} · {c.usado_em ? dataHoraLocal(c.usado_em) : '—'}
+                    {c.apelido} · {c.whatsapp ? `${formatarWhatsapp(c.whatsapp)} · ` : ''}{c.usado_em ? dataHoraLocal(c.usado_em) : '—'}
                   </li>
                 ))}
               </ul>

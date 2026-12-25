@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Carregando } from '../components/Estado.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { limparCache } from '../lib/cache.js'
+import { limparUsuario, sugerirUsuario, usuarioValido } from '../lib/convites.js'
 import { supabase } from '../lib/supabase.js'
 
 const campo =
@@ -62,6 +63,7 @@ export default function Convite() {
   const { entrar } = useAuth()
   const navegar = useNavigate()
   const [info, setInfo] = useState(undefined) // undefined = carregando; null = inválido
+  const [usuario, setUsuario] = useState('')
   const [senha, setSenha] = useState('')
   const [confirmar, setConfirmar] = useState('')
   const [mostrar, setMostrar] = useState(false)
@@ -71,7 +73,9 @@ export default function Convite() {
   useEffect(() => {
     let ativo = true
     supabase.rpc('convite_info', { p_token: token }).then(({ data, error }) => {
-      if (ativo) setInfo(error ? null : (data ?? null))
+      if (!ativo) return
+      setInfo(error ? null : (data ?? null))
+      if (data) setUsuario(sugerirUsuario(data.nome, data.apelido))
     })
     return () => {
       ativo = false
@@ -94,11 +98,12 @@ export default function Convite() {
   async function aoEnviar(e) {
     e.preventDefault()
     setErro('')
+    if (!usuarioValido(usuario)) return setErro('O usuário precisa ter de 8 a 20 letras ou números, com pelo menos uma letra.')
     if (senha.length < 8) return setErro('A senha precisa ter pelo menos 8 caracteres.')
     if (senha !== confirmar) return setErro('As senhas não conferem.')
     setEnviando(true)
     try {
-      const { data, error } = await supabase.functions.invoke('aceitar-convite', { body: { token, senha } })
+      const { data, error } = await supabase.functions.invoke('aceitar-convite', { body: { token, usuario, senha } })
       if (error || data?.erro || !data?.email) throw new Error(await mensagemDaFuncao(error, data))
       limparCache()
       await entrar(data.email, senha)
@@ -115,9 +120,13 @@ export default function Convite() {
       <p className="mt-1 text-center text-sm text-slate-400">
         Seu apelido na liga: <span className="font-semibold text-emerald-400">{info.apelido}</span>
       </p>
-      <p className="mt-1 text-center text-sm text-slate-400">Crie sua senha para entrar.</p>
+      <p className="mt-1 text-center text-sm text-slate-400">Escolha um usuário e uma senha. É com eles que você entra depois.</p>
 
       <form onSubmit={aoEnviar} className="mt-6 space-y-4">
+        <label className="block text-sm text-slate-300">
+          Usuário (mínimo 8 letras ou números)
+          <input className={`${campo} mt-1`} value={usuario} onChange={(e) => setUsuario(limparUsuario(e.target.value))} required maxLength={20} placeholder="phfreire" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" />
+        </label>
         <CampoSenha rotulo="Senha (mínimo 8 caracteres)" valor={senha} aoMudar={setSenha} mostrar={mostrar} aoAlternar={() => setMostrar((m) => !m)} />
         <CampoSenha rotulo="Confirmar senha" valor={confirmar} aoMudar={setConfirmar} mostrar={mostrar} aoAlternar={() => setMostrar((m) => !m)} />
         {erro && <p role="alert" className="text-sm break-words text-red-400">{erro}</p>}

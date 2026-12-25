@@ -8,7 +8,28 @@ export function normalizarWhatsapp(texto) {
   return digitos.length === 10 || digitos.length === 11 ? `55${digitos}` : digitos
 }
 
-export const emailDoWhatsapp = (texto) => `${normalizarWhatsapp(texto)}@${DOMINIO_JOGADOR}`
+// "PH Freire" → "phfreire": minúsculas, sem espaço nem acento
+export const limparUsuario = (texto) =>
+  String(texto ?? '')
+    .normalize('NFD')
+    .toLowerCase()
+    .replace(/[^a-z0-9._]/g, '')
+    .slice(0, 20)
+
+export const usuarioValido = (u) => /^[a-z0-9._]{8,20}$/.test(u) && /[a-z]/.test(u)
+
+// Sugestão para a tela do convite: o apelido ou, se for curto, o nome completo
+export function sugerirUsuario(nome, apelido) {
+  return [apelido, nome].map(limparUsuario).find(usuarioValido) ?? ''
+}
+
+// Um campo só no login: e-mail, WhatsApp (contas antigas) ou usuário
+export function emailDoLogin(texto) {
+  const t = String(texto ?? '').trim()
+  if (t.includes('@')) return t
+  if (!/[a-z]/i.test(t) && whatsappValido(normalizarWhatsapp(t).replace(/^55/, ''))) return `${normalizarWhatsapp(t)}@${DOMINIO_JOGADOR}`
+  return `${limparUsuario(t)}@${DOMINIO_JOGADOR}`
+}
 
 // Máscara brasileira enquanto digita: (74) 99999-9999. Aceita o 55 colado e ignora.
 export function mascararWhatsapp(texto) {
@@ -34,16 +55,16 @@ export function formatarWhatsapp(numero) {
 
 export const linkDoConvite = (token) => `${window.location.origin}/convite/${token}`
 
-// O número é o login do convidado, então vai junto na mensagem
-export const mensagemDoConvite = (whatsapp, apelido, token) =>
-  `Fala, ${apelido}! Você foi convidado para a Liga FutPH. Entre por este link e crie sua senha: ${linkDoConvite(token)}\n\nDepois, para entrar de novo, escolha WhatsApp e use o número ${formatarWhatsapp(whatsapp)}.`
+export const mensagemDoConvite = (apelido, token) =>
+  `Fala, ${apelido}! Você foi convidado para a Liga FutPH. Entre por este link para criar seu usuário e sua senha: ${linkDoConvite(token)}`
 
+// Sem número, o WhatsApp abre e pergunta para quem mandar
 export const linkWhatsapp = (whatsapp, apelido, token) =>
-  `https://wa.me/${String(whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(mensagemDoConvite(whatsapp, apelido, token))}`
+  `https://wa.me/${String(whatsapp ?? '').replace(/\D/g, '')}?text=${encodeURIComponent(mensagemDoConvite(apelido, token))}`
 
 // Abre o programa de e-mail com o texto pronto; o destinatário fica para preencher
-export const linkEmail = (whatsapp, apelido, token) =>
-  `mailto:?subject=${encodeURIComponent('Convite para a Liga FutPH')}&body=${encodeURIComponent(mensagemDoConvite(whatsapp, apelido, token))}`
+export const linkEmail = (apelido, token) =>
+  `mailto:?subject=${encodeURIComponent('Convite para a Liga FutPH')}&body=${encodeURIComponent(mensagemDoConvite(apelido, token))}`
 
 // Lê a mensagem {erro} que uma Edge Function devolve (inclusive em respostas não-2xx)
 export async function mensagemDaFuncao(error, data) {
