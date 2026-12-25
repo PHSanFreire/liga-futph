@@ -44,7 +44,17 @@ function BotaoInstalar({ className = '' }) {
 
 // Selo com o número de propostas recebidas pendentes; some quando for 0
 function Selo({ item, className = '' }) {
-  const { recebidas } = usePendencias()
+  const { recebidas, alertas } = usePendencias()
+  if (item.selo === 'alertas') {
+    // Só o que é urgente: contrato com 60 dias ou menos e clube sem treinador
+    const n = alertas ? [...alertas.contratos, ...alertas.staff].filter((c) => c.dias <= 60).length + Number(alertas.vagas.includes('treinador')) : 0
+    if (n === 0) return null
+    return (
+      <span role="status" aria-label={`${n} ${n === 1 ? 'alerta' : 'alertas'} no seu clube`} className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] leading-none font-bold text-white tabular-nums ${className}`}>
+        {n}
+      </span>
+    )
+  }
   if (item.selo !== 'propostas' || recebidas <= 0) return null
   return (
     <span

@@ -45,7 +45,7 @@ export const DICAS = [
       ['Empréstimo', 'Boa saída para cobrir uma posição sem gastar muito. Os clubes emprestam reservas e jovens, nunca os titulares importantes, e o jogador precisa querer ir. Ele vai com mais facilidade se for jogar.'],
       ['Empreste quem não joga', 'Reserva parado custa salário. Em Meu Clube, toque em Vender ou emprestar: o outro clube paga uma taxa e parte do salário, e ele volta no fim do prazo.', '/meu-clube', 'Ir para Meu Clube'],
       ['Rescindir custa caro', 'Você paga metade dos salários que faltam. Antes, tente colocar o jogador à venda.'],
-      ['Cuidado com o contrato', 'Jogador com contrato vencido sai de graça. Renove antes, principalmente quem você quer vender.'],
+      ['Cuidado com o contrato', 'Jogador com contrato vencido sai de graça. Renove antes, principalmente quem você quer vender. O Início avisa quando faltam 180 dias da liga, e fica vermelho nos últimos 60.'],
     ],
   },
   {

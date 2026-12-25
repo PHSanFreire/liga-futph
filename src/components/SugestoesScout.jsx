@@ -14,6 +14,7 @@ import Tabs from './ui/Tabs.jsx'
 import Idade from './Idade.jsx'
 
 const GRUPOS = [
+  ['elenco', 'Para completar o elenco', 'Posições em que você tem poucas opções. Gastam até 35% do seu caixa cada um.'],
   ['agora', 'Reforços para agora', 'Melhoram o time já, mas custam caro.'],
   ['barato', 'Bons e baratos', 'Também entram no time, gastando até 15% do seu caixa.'],
   ['futuro', 'Apostas para o futuro', 'Jovens que podem passar o seu titular. Os números são a estimativa do scout.'],
@@ -48,7 +49,11 @@ function Sugestao({ s, clube, aoAbrir }) {
             {s.clube_id ? (clube?.nome ?? '—') : 'Agente livre'}
           </span>
           <span className="mt-1 block text-sm text-slate-300">
-            {s.grupo === 'futuro' ? (
+            {s.grupo === 'elenco' ? (
+              <>
+                De {s.pos}, rende <b className="text-success-400">{s.rende}</b>. {s.sai ? `${s.sai}, seu titular, rende ${s.base}.` : `Hoje ninguém joga aí no seu time.`}
+              </>
+            ) : s.grupo === 'futuro' ? (
               <>
                 Pode chegar a <b className="text-success-400">{s.min} a {s.max}</b>. Hoje seu titular é {s.sai}, que rende {s.base} de {s.pos}.
               </>
@@ -123,7 +128,7 @@ function QuemContratar({ meuClube, porId, parametros, mercadoAberto, emprestados
   return (
     <>
       <p className="text-sm text-slate-400">
-        <b className="text-slate-200">{dados.scout}</b> comparou o mercado com os seus titulares. Toque num jogador para ver a ficha e fazer proposta.
+        <b className="text-slate-200">{dados.scout}</b> comparou o mercado com o seu time. Toque num jogador para ver a ficha e fazer proposta.
       </p>
       {dados.lista.length === 0 && <Vazio>Nenhuma sugestão que caiba no seu caixa agora.</Vazio>}
       {GRUPOS.map(([grupo, titulo, texto]) => {

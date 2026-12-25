@@ -5,7 +5,7 @@ import { Briefcase, CalendarDays, Coins, House, Lightbulb, Newspaper, Search, Sh
 // centro: no celular fica no meio da barra (a lista abaixo manda só no desktop).
 export const itensDeNavegacao = [
   { para: '/', rotulo: 'Início', Icone: House, principal: true, centro: true },
-  { para: '/meu-clube', rotulo: 'Meu Clube', Icone: Star, principal: true },
+  { para: '/meu-clube', rotulo: 'Meu Clube', Icone: Star, principal: true, selo: 'alertas' },
   { para: '/liga', rotulo: 'Competições', Icone: Trophy, principal: true },
   { para: '/mercado', rotulo: 'Mercado', Icone: Briefcase, principal: true, selo: 'propostas' },
   { para: '/jogos', rotulo: 'Jogos', Icone: CalendarDays },

@@ -1,7 +1,8 @@
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
 import { Lightbulb, UserMinus, UserPlus } from 'lucide-react'
 import { useCallback, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import AlertasDoClube from '../components/AlertasDoClube.jsx'
 import BaseClube from '../components/BaseClube.jsx'
 import CampoEscalacao from '../components/CampoEscalacao.jsx'
 import { Enfermaria, Situacao } from '../components/Disponibilidade.jsx'
@@ -14,6 +15,7 @@ import Preparacao from '../components/Preparacao.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
 import SemClube from '../components/SemClube.jsx'
 import Vestiario from '../components/Vestiario.jsx'
+import { usePendencias } from '../contexts/pendencias.js'
 import { useAuth } from '../contexts/auth.js'
 import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
@@ -63,8 +65,8 @@ async function buscarCedidos(clubeId) {
 const atalho =
   'flex min-h-12 items-center justify-center gap-2 rounded-xl border border-emerald-400/50 bg-slate-900 px-3 text-sm font-semibold text-emerald-400 hover:border-emerald-400'
 
-// Alerta quando faltam 2 meses (56 dias) ou menos
-const AVISO_VENCIMENTO = 56
+// Alerta quando faltam 180 dias da liga ou menos, igual a alertas_do_clube
+const AVISO_VENCIMENTO = 180
 
 function AlertaContrato({ fim, hoje, emprestimo }) {
   if (!hoje || !fim) return null
@@ -79,11 +81,20 @@ function AlertaContrato({ fim, hoje, emprestimo }) {
   )
 }
 
+// O alerta de contrato da comissão abre a tela já nesta parte (/meu-clube#comissao)
+const irParaComissao = (el) => {
+  if (el && window.location.hash === '#comissao') el.scrollIntoView()
+}
+
 export default function MeuClube() {
   const { usuario } = useAuth()
   const { ocupado, executar } = useAcao()
-  const [renovando, setRenovando] = useState(null)
-  const fecharRenovacao = useCallback(() => setRenovando(null), [])
+  // ?renovar=ID: vem do alerta de contrato e já abre a renovação
+  const [params, setParams] = useSearchParams()
+  const renovando = Number(params.get('renovar')) || null
+  const setRenovando = useCallback((id) => setParams(id ? { renovar: String(id) } : {}, { replace: true }), [setParams])
+  const fecharRenovacao = useCallback(() => setRenovando(null), [setRenovando])
+  const { atualizar: atualizarAlertas } = usePendencias()
   const [negociando, setNegociando] = useState(null)
   const fecharNegociacao = useCallback(() => setNegociando(null), [])
   const { hoje } = useLiga()
@@ -120,6 +131,7 @@ export default function MeuClube() {
   function concluirRenovacao() {
     fecharRenovacao()
     recarregar()
+    atualizarAlertas()
   }
 
   async function exercer(jogador) {
@@ -170,6 +182,8 @@ export default function MeuClube() {
           </Link>
         </p>
       </header>
+
+      <AlertasDoClube className="mt-3" />
 
       <div className="mt-3">
         <CampoEscalacao key={meuClube.id} clubeId={meuClube.id} fora={disponibilidade?.fora} energias={energias} podeEditar aoRenovar={setRenovando} />
@@ -308,7 +322,9 @@ export default function MeuClube() {
         </>
       )}
 
-      <Treinador key={`tec-${meuClube.id}`} clubeId={meuClube.id} podeGerir aoMudar={recarregar} />
+      <div id="comissao" ref={irParaComissao}>
+        <Treinador key={`tec-${meuClube.id}`} clubeId={meuClube.id} podeGerir aoMudar={recarregar} />
+      </div>
       </div>
 
       {jogadorNegociando && (
