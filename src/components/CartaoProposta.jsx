@@ -21,7 +21,7 @@ const rotulosStatus = {
 
 // Cartão de uma proposta de transferência ou empréstimo, com os botões de responder, contrapropor e cancelar.
 // Usado em Mercado > Minhas propostas. outroMaquina: a outra parte é clube da máquina.
-export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, enviada, agora, ocupado, aoResponder, aoCancelar, aoContrapropor, aoResponderContra, aoResponderPedido, vontade }) {
+export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, enviada, agora, ocupado, aoResponder, aoCancelar, aoContrapropor, aoResponderContra, aoResponderPedido, vontade, abertura }) {
   const [negociando, setNegociando] = useState(false)
   const { hoje } = useLiga()
   const pendente = item.status === 'pendente'
@@ -30,6 +30,8 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
   const disputa = livre || (pendente && Boolean(item.em_disputa ?? item.decide_em))
   // Clubes acertados: agora quem responde é o jogador
   const acertados = pendente && Boolean(item.jogador_em)
+  // Pré-acordo: todo mundo aceitou com a janela fechada; o jogador muda quando ela abrir
+  const preAcordo = pendente && Boolean(item.acertado_em)
   const vencida = !acertados && !disputa && pendente && new Date(item.expira_em).getTime() < agora
   const emprestimo = item.tipo === 'emprestimo'
   // Um clube da máquina ofereceu o jogador dele por empréstimo
@@ -92,7 +94,7 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
       </p>
       <p className="mt-1 text-xs text-slate-500">
         {acertados ? (
-          'Clubes acertados'
+          preAcordo ? 'Negócio fechado, esperando a janela' : 'Clubes acertados'
         ) : disputa ? (
           textoAgenteLivre(item.status, item.data_liga, hoje)
         ) : (
@@ -114,7 +116,12 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
       {pendente && !vencida && !enviada && !acertados && <VontadeJogador vontade={vontade} />}
       {pendente && !vencida && !enviada && !acertados && jogador && <ConsultarScout jogador={jogador} valor={emprestimo ? undefined : item.valor} />}
 
-      {acertados && item.pedido_jogador == null && (
+      {preAcordo && (
+        <p role="status" className="mt-3 rounded-lg border border-success-400/40 p-3 text-sm text-success-400">
+          <b>Tudo certo!</b> {nome} aceitou e {enviada ? 'chega ao seu clube' : `vai para o ${outraParte}`} quando a janela abrir{abertura ? `, em ${data(abertura)}` : ''}. {enviada ? 'O dinheiro só sai nesse dia: deixe o valor em caixa, senão o negócio cai.' : 'Até lá ele joga por você, e o dinheiro entra nesse dia.'}
+        </p>
+      )}
+      {acertados && !preAcordo && item.pedido_jogador == null && (
         <p role="status" className="mt-3 rounded-lg border border-sky-900 bg-sky-950 p-3 text-sm text-sky-300">
           <b>{enviada ? `O ${outraParte} aceitou!` : 'Você aceitou a proposta!'}</b> Agora falta {nome} dizer se quer ir. A resposta sai em {data(item.jogador_em)}, no calendário da liga.
         </p>

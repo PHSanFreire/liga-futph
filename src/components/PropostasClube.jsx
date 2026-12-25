@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { usePendencias } from '../contexts/pendencias.js'
+import { useJanela } from '../hooks/useJanela.js'
 import { useAcoesProposta } from '../hooks/useAcoesProposta.js'
 import { exigir } from '../lib/dados.js'
 import { AVISO_SALARIO } from '../lib/formato.js'
@@ -29,6 +30,7 @@ async function buscarNegocios(tabela, colunaVendedor, clubeId) {
 export default function PropostasClube({ meuClube, porId, parametros, aoMudou }) {
   const { atualizar: atualizarSelo } = usePendencias()
   const [verHistorico, setVerHistorico] = useState(false)
+  const janela = useJanela()
   const [agora, setAgora] = useState(() => Date.now())
   useEffect(() => {
     const t = setInterval(() => setAgora(Date.now()), 30000)
@@ -90,7 +92,8 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
     return ehEnviada(i) ? contra : !contra
   }
   const minhas = pendentes.filter(esperaPorMim)
-  const andamento = pendentes.filter((i) => !minhas.includes(i))
+  const fechados = pendentes.filter((i) => i.acertado_em)
+  const andamento = pendentes.filter((i) => !minhas.includes(i) && !fechados.includes(i))
   const encerradas = itens.filter((i) => i.status !== 'pendente')
   // O que os jogadores responderam nas últimas 24 horas fica à vista, fora do histórico recolhido
   const respostas = encerradas.filter((i) => i.jogador_em && agora - new Date(i.resolvido_em).getTime() < 24 * 60 * 60 * 1000)
@@ -108,6 +111,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
         // Oferta nova: o cartão recomeça com o formulário fechado
         key={`${item.tipo}-${item.id}-${item.contra_n ?? 0}`}
         item={item}
+        abertura={janela?.aberta === false ? janela.muda_em : null}
         vontade={vontadePorId.get(`${item.tipo}-${item.id}`)}
         aoResponderPedido={(aceitar) => acoes.responderPedido(item, aceitar, nome)}
         jogador={jogador}
@@ -133,6 +137,13 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
 
       <SectionTitle className="mt-6 mb-2">Esperando os outros ({andamento.length})</SectionTitle>
       {andamento.length === 0 ? <Vazio>Nada em andamento. Procure jogadores em Elencos ou Agentes livres.</Vazio> : <ul className={grade}>{andamento.map(cartao)}</ul>}
+
+      {fechados.length > 0 && (
+        <>
+          <SectionTitle className="mt-6 mb-2">Fechados, esperando a janela ({fechados.length})</SectionTitle>
+          <ul className={grade}>{fechados.map(cartao)}</ul>
+        </>
+      )}
 
       {respostas.length > 0 && (
         <>

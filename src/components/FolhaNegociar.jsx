@@ -79,7 +79,7 @@ function Formulario({ d, sugestao, aoConcluir }) {
           )}
           <span className="block text-xs text-slate-500">Valor de mercado: {moeda(valor)}</span>
         </p>
-        {!d.mercado_aberto && <p className="text-xs text-amber-300">O mercado está fechado: as ofertas começam quando ele abrir.</p>}
+        {!d.mercado_aberto && <p className="text-xs text-amber-300">O mercado está fechado: as ofertas da máquina começam 30 dias antes de ele abrir.</p>}
         <div className={`grid gap-2 ${aVenda ? 'grid-cols-2' : ''}`}>
           {aVenda && (
             <button

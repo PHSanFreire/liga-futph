@@ -1,6 +1,7 @@
 import { Briefcase, CalendarDays, ChevronRight, Coins, Lightbulb, Newspaper, Search, Shield, Sprout, Star, Trophy, UserPlus, Users } from 'lucide-react'
 import { useCallback } from 'react'
 import { Link } from 'react-router-dom'
+import AvisoMercado from '../components/AvisoMercado.jsx'
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
 import DestaquesNoticias from '../components/DestaquesNoticias.jsx'
 import Escudo from '../components/Escudo.jsx'
@@ -198,6 +199,7 @@ export default function Inicio() {
             <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
           </Link>
         )}
+        <AvisoMercado />
         <Grade temClube={Boolean(meuClube)} recebidas={recebidas} />
       </div>
       {destaques.length > 0 && (

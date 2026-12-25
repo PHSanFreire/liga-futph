@@ -1,10 +1,11 @@
 import { BandeiraJogador } from './Bandeira.jsx'
 import { useCallback, useState } from 'react'
 import { useLiga } from '../contexts/liga.js'
+import { useJanela } from '../hooks/useJanela.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { confirmar } from '../lib/confirmar.js'
 import { imposto } from '../lib/dados.js'
-import { AVISO_SALARIO, DIAS_POR_MES, estaProtegido, TEMPORADAS_PADRAO, formatarPrazo, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
+import { AVISO_SALARIO, data, DIAS_POR_MES, estaProtegido, TEMPORADAS_PADRAO, formatarPrazo, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Atributos from './Atributos.jsx'
@@ -290,6 +291,7 @@ const opcoes = [
 function AcoesComClube({ jogador, meuClube, parametros, emprestados, aoConcluir }) {
   const [opcao, setOpcao] = useState('proposta')
   const acao = useAcao()
+  const janela = useJanela()
   const buscarPiso = useCallback(async () => {
     const [piso, rival, vontade] = await Promise.all([
       supabase.rpc('piso_salarial', { p_jogador: jogador.id }),
@@ -304,29 +306,38 @@ function AcoesComClube({ jogador, meuClube, parametros, emprestados, aoConcluir 
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
+  // Janela fechada: só proposta, que vira pré-acordo. Multa e empréstimo esperam abrir
+  const fechada = janela?.aberta === false
+  const escolhida = fechada ? 'proposta' : opcao
+
   const comum = { jogador, meuClube, acao, aoConcluir, piso: dados.piso, fator: dados.fator, vontade: dados.vontade, pct: parametros.taxa_transferencia_pct }
 
   return (
     <div>
-      <div className="mb-3 grid grid-cols-3 gap-1">
-        {opcoes.map(([chave, rotulo]) => (
+      {fechada && (
+        <p className="mb-3 rounded-lg border border-amber-800 bg-amber-950/50 px-3 py-2 text-sm text-amber-300">
+          Mercado fechado, mas você já pode negociar. Se der certo, ele chega em {data(janela.muda_em)}, quando a janela abrir. Multa e empréstimo só com o mercado aberto.
+        </p>
+      )}
+      <div className={`mb-3 grid gap-1 ${fechada ? 'grid-cols-1' : 'grid-cols-3'}`}>
+        {opcoes.filter(([chave]) => !fechada || chave === 'proposta').map(([chave, rotulo]) => (
           <button
             key={chave}
             type="button"
             disabled={acao.ocupado}
             onClick={() => setOpcao(chave)}
-            aria-pressed={opcao === chave}
+            aria-pressed={escolhida === chave}
             className={`rounded-lg border px-1 py-2 text-xs font-medium ${
-              opcao === chave ? 'border-emerald-400 text-emerald-400' : 'border-slate-700 text-slate-400'
+              escolhida === chave ? 'border-emerald-400 text-emerald-400' : 'border-slate-700 text-slate-400'
             }`}
           >
             {rotulo}
           </button>
         ))}
       </div>
-      {opcao === 'proposta' && <FormProposta {...comum} />}
-      {opcao === 'multa' && <FormMulta {...comum} />}
-      {opcao === 'emprestimo' && <FormEmprestimo {...comum} maxEmprestimos={parametros.max_emprestimos} emprestados={emprestados} />}
+      {escolhida === 'proposta' && <FormProposta {...comum} />}
+      {escolhida === 'multa' && <FormMulta {...comum} />}
+      {escolhida === 'emprestimo' && <FormEmprestimo {...comum} maxEmprestimos={parametros.max_emprestimos} emprestados={emprestados} />}
     </div>
   )
 }

@@ -9,6 +9,7 @@ import MercadoTreinadores from '../components/MercadoTreinadores.jsx'
 import Negociacoes from '../components/Negociacoes.jsx'
 import PropostasClube from '../components/PropostasClube.jsx'
 import SemClube from '../components/SemClube.jsx'
+import AvisoMercado from '../components/AvisoMercado.jsx'
 import SugestoesScout from '../components/SugestoesScout.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { usePendencias } from '../contexts/pendencias.js'
@@ -283,9 +284,11 @@ export default function Mercado() {
       {meuClube && (
         <p className="mb-3 text-sm text-slate-400">
           Saldo <span className="font-semibold text-success-400">{moeda(meuClube.saldo)}</span>
-          {!mercadoAberto && <span className="text-amber-300"> · Mercado fechado</span>}
+          {!mercadoAberto && <span className="text-amber-300"> · Seu clube não pode contratar</span>}
         </p>
       )}
+
+      <AvisoMercado className="mb-3" />
 
       <Abas
         opcoes={[

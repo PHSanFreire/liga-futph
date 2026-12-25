@@ -38,6 +38,7 @@ export const DICAS = [
     titulo: 'Mercado',
     itens: [
       ['Comece pelas sugestões', 'Elas consideram as posições fracas do seu time e o dinheiro em caixa. Em Quem negociar, a comissão mostra quem está sobrando.', '/mercado?aba=sugestoes', 'Ver sugestões'],
+      ['Olho na janela', 'O mercado abre de 1º de dezembro a 31 de março e de 1º de julho a 31 de agosto. Fechado, você já pode negociar e deixar tudo acertado: o jogador muda e o dinheiro sai no dia em que abrir. Multa e empréstimo só com ele aberto.'],
       ['O jogador também decide', 'Depois que os clubes se acertam, ele pode aceitar, pedir mais salário ou recusar. Pesam a força do clube, a divisão e se ele vai jogar.'],
       ['Peça mais', 'Recebeu proposta? Você pode negociar até duas vezes, em venda e em empréstimo. Se exagerar, o outro clube pode desistir.', '/mercado?aba=propostas', 'Minhas propostas'],
       ['Idade é dinheiro', 'Com a mesma nota, o jovem vale mais. A maioria chega ao auge entre 27 e 30 anos e depois cai. Vender antes da queda rende mais.'],

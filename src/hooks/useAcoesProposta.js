@@ -89,10 +89,10 @@ export function useAcoesProposta(aoConcluir) {
   // Comprador responde ao salário que o jogador pediu
   async function responderPedido(item, aceitar, nome) {
     const pergunta = aceitar
-      ? `Pagar ${moeda(item.pedido_jogador)} por mês a ${nome}? A compra fecha na hora.`
+      ? `Pagar ${moeda(item.pedido_jogador)} por mês a ${nome}? Com o mercado aberto, a compra fecha na hora; fechado, ele chega quando a janela abrir.`
       : `Desistir de ${nome}? A negociação acaba.`
     if (!(await confirmar(pergunta, { perigo: !aceitar }))) return
-    executar('responder_pedido_jogador', { p_id: item.id, p_aceitar: aceitar }, aceitar ? `${nome} agora é seu!` : 'Você desistiu da compra.', aoConcluir)
+    executar('responder_pedido_jogador', { p_id: item.id, p_aceitar: aceitar }, aceitar ? `Fechado com ${nome}!` : 'Você desistiu da compra.', aoConcluir)
   }
 
   return { ocupado, responder, cancelar, contrapropor, contraproporEmprestimo, responderContra, responderPedido }
