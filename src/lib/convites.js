@@ -34,10 +34,16 @@ export function formatarWhatsapp(numero) {
 
 export const linkDoConvite = (token) => `${window.location.origin}/convite/${token}`
 
-export function linkWhatsapp(whatsapp, apelido, token) {
-  const mensagem = `Fala, ${apelido}! Você foi convidado para a Liga FutPH. Entre por este link e crie sua senha: ${linkDoConvite(token)}`
-  return `https://wa.me/${String(whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(mensagem)}`
-}
+// O número é o login do convidado, então vai junto na mensagem
+export const mensagemDoConvite = (whatsapp, apelido, token) =>
+  `Fala, ${apelido}! Você foi convidado para a Liga FutPH. Entre por este link e crie sua senha: ${linkDoConvite(token)}\n\nDepois, para entrar de novo, escolha WhatsApp e use o número ${formatarWhatsapp(whatsapp)}.`
+
+export const linkWhatsapp = (whatsapp, apelido, token) =>
+  `https://wa.me/${String(whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(mensagemDoConvite(whatsapp, apelido, token))}`
+
+// Abre o programa de e-mail com o texto pronto; o destinatário fica para preencher
+export const linkEmail = (whatsapp, apelido, token) =>
+  `mailto:?subject=${encodeURIComponent('Convite para a Liga FutPH')}&body=${encodeURIComponent(mensagemDoConvite(whatsapp, apelido, token))}`
 
 // Lê a mensagem {erro} que uma Edge Function devolve (inclusive em respostas não-2xx)
 export async function mensagemDaFuncao(error, data) {

@@ -3,7 +3,7 @@ import EmptyState from '../../components/ui/EmptyState.jsx'
 import SectionTitle from '../../components/ui/SectionTitle.jsx'
 import { useToast } from '../../contexts/toast.js'
 import { confirmar } from '../../lib/confirmar.js'
-import { formatarWhatsapp, linkDoConvite, linkWhatsapp, mascararWhatsapp, mensagemDaFuncao, whatsappValido } from '../../lib/convites.js'
+import { formatarWhatsapp, linkDoConvite, linkEmail, linkWhatsapp, mascararWhatsapp, mensagemDaFuncao, mensagemDoConvite, whatsappValido } from '../../lib/convites.js'
 import { limparCache } from '../../lib/cache.js'
 import { exigir } from '../../lib/dados.js'
 import { traduzirErro } from '../../lib/erros.js'
@@ -82,6 +82,7 @@ function Formulario({ aoCadastrar }) {
           autoComplete="off"
         />
       </label>
+      <p className="text-xs text-slate-500">O número é o login dele. O convite pode ir por WhatsApp, e-mail ou link.</p>
       <button type="submit" disabled={ocupado || invalido} className={botaoPrincipal}>
         {ocupado ? 'Aguarde…' : 'Cadastrar jogador'}
       </button>
@@ -98,11 +99,12 @@ const estiloStatus = {
   cancelado: ['Convite cancelado', 'bg-slate-800 text-slate-400'],
 }
 
+const envio = 'flex min-h-11 items-center justify-center rounded-lg border border-emerald-500 px-3 text-sm font-semibold text-emerald-400'
+
 function Jogador({ j, aoMudar }) {
   const avisar = useToast()
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
-  const [aberto, setAberto] = useState(null) // link do WhatsApp gerado agora (se o navegador bloqueou)
   const pendente = j.convite_status === 'pendente' && j.token
   const [rotulo, classe] = estiloStatus[j.convite_status] ?? [j.convite_status, 'bg-slate-800 text-slate-300']
 
@@ -112,13 +114,10 @@ function Jogador({ j, aoMudar }) {
     setOcupado(true)
     setErro('')
     try {
-      const { data, error } = await supabase.rpc('admin_gerar_convite_jogador', { p_perfil: j.perfil_id })
+      const { error } = await supabase.rpc('admin_gerar_convite_jogador', { p_perfil: j.perfil_id })
       if (error) throw error
-      const link = linkWhatsapp(data.whatsapp, data.apelido ?? j.apelido, data.token)
-      setAberto(link)
       limparCache()
-      avisar('Convite gerado!')
-      window.open(link, '_blank', 'noopener')
+      avisar('Convite gerado! Escolha como mandar.')
       aoMudar()
     } catch (e) {
       setErro(traduzirErro(e))
@@ -136,7 +135,6 @@ function Jogador({ j, aoMudar }) {
       if (error) throw error
       limparCache()
       avisar('Convite cancelado.')
-      setAberto(null)
       aoMudar()
     } catch (e) {
       setErro(traduzirErro(e))
@@ -150,7 +148,16 @@ function Jogador({ j, aoMudar }) {
       await navigator.clipboard.writeText(linkDoConvite(j.token))
       avisar('Link copiado!')
     } catch {
-      avisar('Não foi possível copiar. Use o botão de WhatsApp.', 'erro')
+      avisar('Não foi possível copiar. Segure o dedo no link para copiar.', 'erro')
+    }
+  }
+
+  // Menu de compartilhar do celular (e-mail, Telegram, Bluetooth). Fechar sem escolher não é erro
+  async function compartilhar() {
+    try {
+      await navigator.share({ title: 'Liga FutPH', text: mensagemDoConvite(j.whatsapp, j.apelido, j.token) })
+    } catch (e) {
+      if (e.name !== 'AbortError') avisar('Não foi possível compartilhar. Copie o link.', 'erro')
     }
   }
 
@@ -168,11 +175,21 @@ function Jogador({ j, aoMudar }) {
         Cadastrado em {dataHoraLocal(j.criado_em)}
         {pendente && j.convite_expira_em && ` · convite expira em ${dataHoraLocal(j.convite_expira_em)}`}
       </p>
+      {pendente && (
+        <div className="mt-2 rounded-lg border border-emerald-400/40 p-2.5">
+          <p className="text-sm font-semibold">Mandar o convite</p>
+          <p className="mt-1 text-xs break-all text-slate-400 select-all">{linkDoConvite(j.token)}</p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" onClick={copiar} className={envio}>Copiar link</button>
+            <a href={linkWhatsapp(j.whatsapp, j.apelido, j.token)} target="_blank" rel="noopener noreferrer" className={envio}>WhatsApp</a>
+            <a href={linkEmail(j.whatsapp, j.apelido, j.token)} className={envio}>E-mail</a>
+            {typeof navigator.share === 'function' && <button type="button" onClick={compartilhar} className={envio}>Compartilhar</button>}
+          </div>
+        </div>
+      )}
       <div className="mt-2 flex flex-wrap gap-2">
         {pendente ? (
           <>
-            <a href={linkWhatsapp(j.whatsapp, j.apelido, j.token)} target="_blank" rel="noopener noreferrer" className={botao}>Reenviar pelo WhatsApp</a>
-            <button type="button" onClick={copiar} className={botao}>Copiar link</button>
             <button type="button" disabled={ocupado} onClick={gerar} className={botao}>Novo convite</button>
             <button type="button" disabled={ocupado} onClick={cancelar} className={`${botao} text-red-300`}>Cancelar convite</button>
           </>
@@ -182,11 +199,6 @@ function Jogador({ j, aoMudar }) {
           </button>
         )}
       </div>
-      {aberto && (
-        <a href={aberto} target="_blank" rel="noopener noreferrer" className="mt-2 block rounded-lg border border-emerald-500 py-2.5 text-center text-sm font-semibold text-emerald-400">
-          Abrir WhatsApp
-        </a>
-      )}
       <Erro texto={erro} />
     </li>
   )
