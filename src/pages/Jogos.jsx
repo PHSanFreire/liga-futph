@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { MinhasApostas, RankingApostas } from '../components/ApostasFeitas.jsx'
+import CupomAposta from '../components/CupomAposta.jsx'
 import Emblema from '../components/Emblema.jsx'
 import Escudo from '../components/Escudo.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
@@ -7,6 +9,8 @@ import SectionTitle from '../components/ui/SectionTitle.jsx'
 import Tabs from '../components/ui/Tabs.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useSuperligas } from '../hooks/useSuperligas.js'
+import { useToast } from '../contexts/toast.js'
+import { numeroOdd, PALPITES } from '../lib/apostas.js'
 import { rotuloEtapaDaCopa } from '../lib/copas.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
 import { data } from '../lib/formato.js'
@@ -17,7 +21,6 @@ import { useConsulta } from '../lib/useConsulta.js'
 
 const DIAS = 5
 const MAX_DESTAQUES = 12
-const odd = (n) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 // Competição do jogo: nome, emblema e ordem na lista (continentais, copas nacionais, séries)
 function competicaoDe(j, superligas) {
@@ -46,9 +49,12 @@ function porCompeticao(jogos, superligas) {
 }
 
 // selo: por que o jogo está nos destaques (Final, Clássico, Jogo grande)
-function Jogo({ jogo: j, nomes, meuClubeId, legenda, selo }) {
+function Jogo({ jogo: j, nomes, meuClubeId, legenda, selo, hoje, escolhido, aoEscolher }) {
   const meu = j.mandante_id === meuClubeId || j.visitante_id === meuClubeId
   const menor = Math.min(...j.odds)
+  const fechado = j.data_jogo <= hoje
+  // No jogo do próprio clube, só dá para apostar na vitória dele
+  const liberado = (p) => !fechado && (!meu || p === (j.mandante_id === meuClubeId ? '1' : '2'))
   const time = (id, direita) => (
     <Link to={`/clubes/${id}`} className={`flex min-w-0 items-center gap-1.5 text-sm font-medium ${direita ? 'flex-row-reverse text-right' : ''}`}>
       <Escudo id={id} className="size-5" />
@@ -69,37 +75,66 @@ function Jogo({ jogo: j, nomes, meuClubeId, legenda, selo }) {
         {time(j.visitante_id, true)}
       </div>
       <p className="mt-1 text-center text-xs text-slate-500">{dataHoraJogo(j.agendada_para)}</p>
-      <dl className="mt-2 grid grid-cols-3 gap-1.5">
-        {['1', 'X', '2'].map((rotulo, i) => (
-          <div key={rotulo} className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 ${j.odds[i] === menor ? 'border-emerald-400/60 bg-emerald-950 text-emerald-400' : 'border-slate-700'}`}>
-            <dt className="text-xs text-slate-500">
+      <div className="mt-2 grid grid-cols-3 gap-1.5">
+        {PALPITES.map((rotulo, i) => (
+          <button
+            key={rotulo}
+            type="button"
+            disabled={!liberado(rotulo)}
+            onClick={() => aoEscolher(j.id, rotulo)}
+            aria-pressed={escolhido === rotulo}
+            className={`flex min-h-11 items-center justify-between rounded-lg border px-2.5 disabled:opacity-60 ${
+              escolhido === rotulo ? 'border-emerald-500 bg-emerald-500 text-slate-950' : j.odds[i] === menor ? 'border-emerald-400/60 bg-emerald-950 text-emerald-400' : 'border-slate-700'
+            }`}
+          >
+            <span className={`text-xs ${escolhido === rotulo ? '' : 'text-slate-500'}`}>
               <span aria-hidden="true">{rotulo}</span>
               <span className="sr-only">{['Vitória do mandante', 'Empate', 'Vitória do visitante'][i]}</span>
-            </dt>
-            <dd className="text-sm font-bold tabular-nums">{odd(j.odds[i])}</dd>
-          </div>
+            </span>
+            <span className="text-sm font-bold tabular-nums">{numeroOdd(j.odds[i])}</span>
+          </button>
         ))}
-      </dl>
+      </div>
+      {fechado && <p className="mt-1.5 text-center text-xs text-slate-500">Apostas encerradas</p>}
     </li>
   )
 }
 
-// Todos os jogos dos próximos dias, com as odds de mentira calculadas no banco (jogos_dos_dias)
+// Jogos dos próximos dias com odds calculadas no banco (jogos_dos_dias), apostas fictícias em rake e ranking (?aba=)
 export default function Jogos() {
   const { usuario } = useAuth()
   const { superligas, porId } = useSuperligas()
+  const [params, setParams] = useSearchParams()
+  const aba = ['apostas', 'ranking'].includes(params.get('aba')) ? params.get('aba') : 'jogos'
+  const avisar = useToast()
+  const [cupom, setCupom] = useState({}) // { [partida]: '1' | 'X' | '2' }
   const [filtro, setFiltro] = useState('destaques')
   const usuarioId = usuario.id
   const buscar = useCallback(async () => {
-    const [clubes, agenda] = await Promise.all([buscarClubes(usuarioId), supabase.rpc('jogos_dos_dias', { p_dias: DIAS }).then(exigir)])
-    return { data: { nomes: clubes.porId, meuClubeId: clubes.meuClube?.id, ...agenda } }
+    const [clubes, agenda, regras] = await Promise.all([buscarClubes(usuarioId), supabase.rpc('jogos_dos_dias', { p_dias: DIAS }).then(exigir), supabase.rpc('minhas_apostas').then(exigir)])
+    return { data: { nomes: clubes.porId, meuClubeId: clubes.meuClube?.id, regras, ...agenda } }
   }, [usuarioId])
   const { dados, erro, recarregar } = useConsulta(buscar, { manter: true })
 
+  // Só vale o que ainda está aberto, sempre com a odd mais nova
+  const escolhas = dados
+    ? dados.jogos.filter((j) => cupom[j.id] && j.data_jogo > dados.hoje).map((j) => ({ jogo: j, palpite: cupom[j.id], odd: Number(j.odds[PALPITES.indexOf(cupom[j.id])]) }))
+    : []
+  function escolher(id, palpite) {
+    if (!cupom[id] && escolhas.length >= Number(dados.regras.jogos_max)) {
+      avisar(`No máximo ${dados.regras.jogos_max} jogos por aposta.`, 'erro')
+      return
+    }
+    setCupom((c) => ({ ...c, [id]: c[id] === palpite ? undefined : palpite }))
+  }
+
   let conteudo
   if (!dados) conteudo = erro ? <Erro erro={erro} aoTentar={recarregar} /> : <Carregando />
+  else if (aba === 'apostas') conteudo = <MinhasApostas regras={dados.regras} nomes={dados.nomes} />
+  else if (aba === 'ranking') conteudo = <RankingApostas />
   else {
-    const { jogos, nomes, meuClubeId } = dados
+    const { jogos, nomes, meuClubeId, hoje } = dados
+    const cartao = (j) => ({ jogo: j, nomes, meuClubeId, hoje, escolhido: cupom[j.id], aoEscolher: escolher })
     const doMeu = jogos.filter((j) => j.mandante_id === meuClubeId || j.visitante_id === meuClubeId)
     // Decisões, clássicos e times grandes (motivo e peso vêm do banco). O jogo do meu time já aparece em cima
     const destaques = jogos
@@ -126,7 +161,7 @@ export default function Jogos() {
               <ul className={grade}>
                 {doMeu.map((j) => {
                   const c = competicaoDe(j, porId)
-                  return <Jogo key={j.id} jogo={j} nomes={nomes} meuClubeId={meuClubeId} legenda={`${c.nome} · ${c.detalhe}`} />
+                  return <Jogo key={j.id} {...cartao(j)} legenda={`${c.nome} · ${c.detalhe}`} />
                 })}
               </ul>
             </>
@@ -136,7 +171,7 @@ export default function Jogos() {
             <ul className={`mt-4 ${grade}`}>
               {destaques.map((j) => {
                 const c = competicaoDe(j, porId)
-                return <Jogo key={j.id} jogo={j} nomes={nomes} meuClubeId={meuClubeId} selo={j.motivo} legenda={`${c.nome} · ${c.detalhe}`} />
+                return <Jogo key={j.id} {...cartao(j)} selo={j.motivo} legenda={`${c.nome} · ${c.detalhe}`} />
               })}
             </ul>
           )}
@@ -153,7 +188,7 @@ export default function Jogos() {
                   </h4>
                   <ul className={grade}>
                     {c.jogos.map((j) => (
-                      <Jogo key={j.id} jogo={j} nomes={nomes} meuClubeId={meuClubeId} />
+                      <Jogo key={j.id} {...cartao(j)} />
                     ))}
                   </ul>
                 </section>
@@ -167,10 +202,26 @@ export default function Jogos() {
   return (
     <section>
       <h2 className="text-xl font-semibold">Próximos jogos</h2>
-      <p className="mt-1 text-sm text-slate-400">
-        {dados && `Até ${data(dados.ate)}. `}As odds mostram o favorito: quanto menor, mais chance. 1 é o time da casa, X é empate e 2 é o visitante. É só para acompanhar, não há aposta.
-      </p>
+      <Tabs opcoes={[['jogos', 'Jogos'], ['apostas', 'Minhas apostas'], ['ranking', 'Ranking']]} ativa={aba} aoMudar={(a) => setParams(a === 'jogos' ? {} : { aba: a }, { replace: true })} className="mt-3 mb-2" />
+      {aba === 'jogos' && (
+        <p className="mb-3 text-sm text-slate-400">
+          {dados && `Até ${data(dados.ate)}. `}1 é o time da casa, X é empate e 2 é o visitante. Quanto menor a odd, mais chance. Toque numa odd para apostar rake, que é fictício e não vale dinheiro.
+        </p>
+      )}
       {conteudo}
+      {dados && aba === 'jogos' && (
+        <CupomAposta
+          escolhas={escolhas}
+          regras={dados.regras}
+          nomes={dados.nomes}
+          aoTirar={(id) => setCupom((c) => ({ ...c, [id]: undefined }))}
+          aoLimpar={() => setCupom({})}
+          aoApostar={() => {
+            setCupom({})
+            recarregar()
+          }}
+        />
+      )}
     </section>
   )
 }

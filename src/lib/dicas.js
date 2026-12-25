@@ -53,6 +53,7 @@ export const DICAS = [
     itens: [
       ['Paciência com a base', 'Os jovens chegam com nota baixa e crescem até o auge. Alguns viram craques, outros não vingam. Dá para subir ao profissional entre 16 e 18 anos.', '/base', 'Ver a base'],
       ['Encha o estádio', 'Time em boa fase leva mais gente. Ingresso barato enche e ajuda em casa; caro pode render mais, mas esvazia. Só amplie se o estádio estiver lotando.', '/meu-clube', 'Ir para Meu Clube'],
+      ['Aposte de brincadeira', 'Na tela Jogos, toque numa odd e aposte rake, que é fictício. Na múltipla, as odds se multiplicam, mas precisa acertar tudo. No jogo do seu clube, só vale apostar na vitória dele.', '/jogos', 'Ver os jogos'],
       ['Olhe a folha', 'Os salários saem todo mês. Um craque pode caber na compra e não caber na folha. Deixe sempre alguns meses de salário em caixa.'],
       ['Não fique no vermelho', 'Clube com empréstimo de emergência em aberto não pode comprar ninguém.'],
     ],

@@ -63,7 +63,7 @@ function Erro({ texto }) {
 // Depósito, saque, entrada direta (legado) e correção: mesmo formato (usuário, rake, motivo)
 const formas = {
   deposito: { titulo: 'Depósito de rake', funcao: 'admin_rake_deposito', botao: 'Registrar depósito', sucesso: 'Depósito registrado!', nota: 'Credita só o saldo em rake do jogador, sem converter em Eurofic.' },
-  saque: { titulo: 'Saque de rake', funcao: 'admin_rake_saque', botao: 'Registrar saque', sucesso: 'Saque registrado!', nota: 'Use depois de pagar o jogador por fora: baixa o rake do saldo dele. Dá erro se o saldo não cobrir.' },
+  saque: { titulo: 'Retirar rake', funcao: 'admin_rake_saque', botao: 'Retirar rake', sucesso: 'Rake retirado!', nota: 'Tira rake do saldo do jogador. O rake é fictício: não vale dinheiro e ninguém recebe nada por fora. Dá erro se o saldo não cobrir.' },
   entrada: { titulo: 'Entrada direta em Eurofic (legado)', funcao: 'admin_rake_entrada', botao: 'Registrar entrada', sucesso: 'Entrada de rake registrada!', nota: 'Legado: converte o rake em Eurofic e credita direto na carteira do jogador.' },
   correcao: { titulo: 'Correção', funcao: 'admin_rake_correcao', botao: 'Registrar correção', sucesso: 'Correção registrada!', nota: 'Debita o saldo do usuário e tira o rake do fundo. Dá erro se o saldo não cobrir.' },
 }
@@ -84,7 +84,7 @@ function FormularioRake({ tipo, usuarios, cotacao, recarregar }) {
     if (invalido) return
     const avisos = {
       deposito: `Depositar ${qtdRake(rake)} rake no saldo de ${apelido}? Não converte em Eurofic.`,
-      saque: `Sacar ${qtdRake(rake)} rake de ${apelido}? Confirme que você já pagou o jogador por fora.`,
+      saque: `Retirar ${qtdRake(rake)} rake de ${apelido}? Sai do saldo dele.`,
       entrada: `Entrada de ${qtdRake(rake)} rake para ${apelido}? Vira ${moeda(rake * cotacao)} na carteira à cotação ${moeda(cotacao)}.`,
       correcao: `Correção: debitar ${qtdRake(rake)} rake de ${apelido}? Tira ${moeda(rake * cotacao)} da carteira e devolve ao fundo.`,
     }
@@ -173,7 +173,7 @@ function FormularioCotacao({ cotacao, recarregar }) {
 // O tipo pode vir como 'entrada' ou 'rake_entrada'
 const semPrefixo = (tipo) => String(tipo).replace(/^rake_/, '')
 const estiloTipo = { entrada: 'bg-success-950 text-success-300', deposito: 'bg-success-950 text-success-300', saque: 'bg-red-950 text-red-300', correcao: 'bg-amber-950 text-amber-300' }
-const rotuloTipo = { entrada: 'Entrada', deposito: 'Depósito', saque: 'Saque', correcao: 'Correção' }
+const rotuloTipo = { entrada: 'Entrada', deposito: 'Depósito', saque: 'Retirada', correcao: 'Correção' }
 
 function Movimentos({ movimentos, usuarios }) {
   const [perfil, setPerfil] = useState('')
@@ -286,7 +286,7 @@ function Painel({ dados, recarregar }) {
       )}
 
       <SectionTitle>Lançamentos</SectionTitle>
-      <Tabs opcoes={[['deposito', 'Depósito'], ['saque', 'Saque'], ['correcao', 'Correção'], ['entrada', 'Entrada direta (legado)'], ['cotacao', 'Cotação']]} ativa={forma} aoMudar={setForma} />
+      <Tabs opcoes={[['deposito', 'Depósito'], ['saque', 'Retirar'], ['correcao', 'Correção'], ['entrada', 'Entrada direta (legado)'], ['cotacao', 'Cotação']]} ativa={forma} aoMudar={setForma} />
       {forma === 'cotacao' ? (
         <FormularioCotacao cotacao={Number(painel.cotacao)} recarregar={recarregar} />
       ) : (

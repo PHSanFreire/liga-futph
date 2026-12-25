@@ -44,12 +44,12 @@ function FormularioRake({ tipo, usuario, aoConcluir }) {
     e.preventDefault()
     if (invalido) return
     const pergunta = saque
-      ? `Retirar ${qtdRake(rake)} rake de ${usuario.apelido}? Confirme que o pagamento por fora já foi feito.`
+      ? `Retirar ${qtdRake(rake)} rake de ${usuario.apelido}? Sai do saldo dele.`
       : `Adicionar ${qtdRake(rake)} rake ao saldo de ${usuario.apelido}? Ele troca por ₵ sozinho.`
     if (!(await confirmar(pergunta))) return
     const r = await chamar(saque ? 'admin_rake_saque' : 'admin_rake_deposito', { p_perfil: usuario.perfil_id, p_rake: rake, p_motivo: motivo.trim() || null })
     if (!r) return
-    avisar(`${saque ? 'Saque' : 'Depósito'} registrado. Saldo em rake: ${qtdRake(r.data?.rake_saldo)}.`)
+    avisar(`${saque ? 'Retirada registrada' : 'Depósito registrado'}. Saldo em rake: ${qtdRake(r.data?.rake_saldo)}.`)
     aoConcluir()
   }
 
