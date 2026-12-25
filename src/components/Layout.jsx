@@ -10,6 +10,7 @@ import { usePendencias } from '../contexts/pendencias.js'
 import { useToast } from '../contexts/toast.js'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import { useDicaIos, useInstalar } from '../hooks/useInstalar.js'
+import SaldoRake from './SaldoRake.jsx'
 import SeletorTema from './SeletorTema.jsx'
 import { data } from '../lib/formato.js'
 import { estaNaRota, itensVisiveis, ordemDaBarra } from '../lib/navegacao.js'
@@ -256,7 +257,10 @@ export default function Layout() {
                   <DataDaLiga />
                 </div>
                 <div className="flex min-w-0 items-center gap-3 text-sm">
-                  <span className="truncate text-slate-400">{usuario?.user_metadata?.apelido ?? usuario?.email}</span>
+                  <div className="min-w-0 text-right">
+                    <p className="truncate text-slate-400">{usuario?.user_metadata?.apelido ?? usuario?.email}</p>
+                    <SaldoRake usuarioId={usuario?.id} />
+                  </div>
                   <button
                     type="button"
                     onClick={aoSair}

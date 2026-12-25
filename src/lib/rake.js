@@ -1,3 +1,6 @@
+// Avisa o cabeçalho (SaldoRake) que a carteira mudou
+export const EVENTO_CARTEIRA = 'carteira-mudou'
+
 // Rake aceita até 4 casas decimais ("12,5", "0.0001"). Devolve null se não entender.
 export function lerRake(texto) {
   const limpo = String(texto ?? '').trim().replace(/\s/g, '').replace(',', '.')

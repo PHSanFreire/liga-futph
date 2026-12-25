@@ -16,6 +16,7 @@ import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
 const DIAS = 5
+const MAX_DESTAQUES = 12
 const odd = (n) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 // Competição do jogo: nome, emblema e ordem na lista (continentais, copas nacionais, séries)
@@ -44,7 +45,8 @@ function porCompeticao(jogos, superligas) {
   return [...grupos.values()].sort((a, b) => a.ordem - b.ordem)
 }
 
-function Jogo({ jogo: j, nomes, meuClubeId, legenda }) {
+// selo: por que o jogo está nos destaques (Final, Clássico, Jogo grande)
+function Jogo({ jogo: j, nomes, meuClubeId, legenda, selo }) {
   const meu = j.mandante_id === meuClubeId || j.visitante_id === meuClubeId
   const menor = Math.min(...j.odds)
   const time = (id, direita) => (
@@ -55,6 +57,11 @@ function Jogo({ jogo: j, nomes, meuClubeId, legenda }) {
   )
   return (
     <li className={`rounded-xl border p-3 ${meu ? 'border-sky-700 bg-sky-950/60' : 'border-slate-800 bg-slate-900'}`}>
+      {selo && (
+        <p className="mb-1 text-center">
+          <span className="rounded-full bg-emerald-950 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">{selo}</span>
+        </p>
+      )}
       {legenda && <p className="mb-1.5 text-center text-[11px] font-semibold text-amber-300">{legenda}</p>}
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
         {time(j.mandante_id)}
@@ -81,7 +88,7 @@ function Jogo({ jogo: j, nomes, meuClubeId, legenda }) {
 export default function Jogos() {
   const { usuario } = useAuth()
   const { superligas, porId } = useSuperligas()
-  const [filtro, setFiltro] = useState('todos')
+  const [filtro, setFiltro] = useState('destaques')
   const usuarioId = usuario.id
   const buscar = useCallback(async () => {
     const [clubes, agenda] = await Promise.all([buscarClubes(usuarioId), supabase.rpc('jogos_dos_dias', { p_dias: DIAS }).then(exigir)])
@@ -94,12 +101,18 @@ export default function Jogos() {
   else {
     const { jogos, nomes, meuClubeId } = dados
     const doMeu = jogos.filter((j) => j.mandante_id === meuClubeId || j.visitante_id === meuClubeId)
+    // Decisões, clássicos e times grandes (motivo e peso vêm do banco). O jogo do meu time já aparece em cima
+    const destaques = jogos
+      .filter((j) => j.motivo && !doMeu.includes(j))
+      .sort((a, b) => b.peso - a.peso)
+      .slice(0, MAX_DESTAQUES)
     const opcoes = [
+      ...(destaques.length > 0 ? [['destaques', 'Destaques']] : []),
       ['todos', `Todos (${jogos.length})`],
       ...(jogos.some((j) => j.copa_id && !j.superliga_id) ? [['continental', 'Continentais']] : []),
       ...superligas.filter((s) => jogos.some((j) => j.superliga_id === s.id)).map((s) => [String(s.id), nomeCurto(s)]),
     ]
-    const ativa = opcoes.some(([chave]) => chave === filtro) ? filtro : 'todos'
+    const ativa = opcoes.some(([chave]) => chave === filtro) ? filtro : opcoes[0][0]
     const lista = jogos.filter((j) => ativa === 'todos' || (ativa === 'continental' ? j.copa_id && !j.superliga_id : j.superliga_id === Number(ativa)))
     const grade = 'space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 xl:grid-cols-3'
     conteudo =
@@ -119,7 +132,15 @@ export default function Jogos() {
             </>
           )}
           <Tabs opcoes={opcoes} ativa={ativa} aoMudar={setFiltro} className="mt-5 mb-1" />
-          {agruparPorDia(lista).map(([dia, doDia]) => (
+          {ativa === 'destaques' && (
+            <ul className={`mt-4 ${grade}`}>
+              {destaques.map((j) => {
+                const c = competicaoDe(j, porId)
+                return <Jogo key={j.id} jogo={j} nomes={nomes} meuClubeId={meuClubeId} selo={j.motivo} legenda={`${c.nome} · ${c.detalhe}`} />
+              })}
+            </ul>
+          )}
+          {ativa !== 'destaques' && agruparPorDia(lista).map(([dia, doDia]) => (
             <div key={dia}>
               <SectionTitle className="mt-4 mb-2">{dia}</SectionTitle>
               {porCompeticao(doDia, porId).map((c) => (
