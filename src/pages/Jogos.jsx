@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { MinhasApostas, RankingApostas } from '../components/ApostasFeitas.jsx'
+import CaixaDaCasa from '../components/CaixaDaCasa.jsx'
 import CupomAposta from '../components/CupomAposta.jsx'
 import Emblema from '../components/Emblema.jsx'
 import Escudo from '../components/Escudo.jsx'
@@ -105,7 +106,7 @@ export default function Jogos() {
   const { usuario } = useAuth()
   const { superligas, porId } = useSuperligas()
   const [params, setParams] = useSearchParams()
-  const aba = ['apostas', 'ranking'].includes(params.get('aba')) ? params.get('aba') : 'jogos'
+  const aba = ['apostas', 'ranking', 'casa'].includes(params.get('aba')) ? params.get('aba') : 'jogos'
   const avisar = useToast()
   const [cupom, setCupom] = useState({}) // { [partida]: '1' | 'X' | '2' }
   const [filtro, setFiltro] = useState('destaques')
@@ -132,6 +133,7 @@ export default function Jogos() {
   if (!dados) conteudo = erro ? <Erro erro={erro} aoTentar={recarregar} /> : <Carregando />
   else if (aba === 'apostas') conteudo = <MinhasApostas regras={dados.regras} nomes={dados.nomes} />
   else if (aba === 'ranking') conteudo = <RankingApostas />
+  else if (aba === 'casa') conteudo = <CaixaDaCasa jogos={dados.jogos} />
   else {
     const { jogos, nomes, meuClubeId, hoje } = dados
     const cartao = (j) => ({ jogo: j, nomes, meuClubeId, hoje, escolhido: cupom[j.id], aoEscolher: escolher })
@@ -202,7 +204,7 @@ export default function Jogos() {
   return (
     <section>
       <h2 className="text-xl font-semibold">Próximos jogos</h2>
-      <Tabs opcoes={[['jogos', 'Jogos'], ['apostas', 'Minhas apostas'], ['ranking', 'Ranking']]} ativa={aba} aoMudar={(a) => setParams(a === 'jogos' ? {} : { aba: a }, { replace: true })} className="mt-3 mb-2" />
+      <Tabs opcoes={[['jogos', 'Jogos'], ['apostas', 'Minhas apostas'], ['ranking', 'Ranking'], ['casa', 'A casa']]} ativa={aba} aoMudar={(a) => setParams(a === 'jogos' ? {} : { aba: a }, { replace: true })} className="mt-3 mb-2" />
       {aba === 'jogos' && (
         <p className="mb-3 text-sm text-slate-400">
           {dados && `Até ${data(dados.ate)}. `}1 é o time da casa, X é empate e 2 é o visitante. Quanto menor a odd, mais chance. Toque numa odd para apostar rake, que é fictício e não vale dinheiro.
