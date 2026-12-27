@@ -18,7 +18,10 @@ function MsgErro({ texto }) {
   return texto ? <p role="alert" className="mt-2 rounded-lg border border-red-900 bg-red-950/50 p-2 text-sm break-words text-red-300">{texto}</p> : null
 }
 
-function Aporte({ clube, aoMudar }) {
+// O banco diz por quantos dias o clube fica sem poder ser vendido depois da compra ou de um aporte (0 = sem trava)
+const textoTrava = (dias) => (dias > 0 ? `O clube só poderá ser vendido ${dias} ${dias === 1 ? 'dia' : 'dias'} depois do aporte.` : '')
+
+function Aporte({ clube, travaDias, aoMudar }) {
   const avisar = useToast()
   const { ocupado, erro, chamar } = useRpc()
   const [texto, setTexto] = useState('')
@@ -28,7 +31,7 @@ function Aporte({ clube, aoMudar }) {
   async function aoEnviar(e) {
     e.preventDefault()
     if (invalido) return
-    if (!(await confirmar(`Aportar ${moeda(valor)} (Eurofic) da carteira no caixa do ${clube.nome}? O clube só poderá ser vendido 7 dias depois do aporte.`))) return
+    if (!(await confirmar(`Aportar ${moeda(valor)} (Eurofic) da carteira no caixa do ${clube.nome}? ${textoTrava(travaDias)}`.trim()))) return
     const r = await chamar('aporte_clube', { p_valor: valor })
     if (!r) return
     avisar(`Aporte de ${moeda(valor)} feito no caixa do clube.`)
@@ -39,7 +42,7 @@ function Aporte({ clube, aoMudar }) {
   return (
     <form onSubmit={aoEnviar} className="space-y-2">
       <h4 className="font-display text-base font-bold tracking-wide uppercase">Aportar no caixa do clube</h4>
-      <p className="text-xs text-amber-300">O clube só poderá ser vendido 7 dias depois do aporte.</p>
+      {travaDias > 0 && <p className="text-xs text-amber-300">{textoTrava(travaDias)}</p>}
       <CampoValor rotulo="Eurofic a aportar" valor={texto} aoMudar={setTexto} dica="Sai da sua carteira e vai para o caixa do clube." />
       <button type="submit" disabled={ocupado || invalido} className={botaoPrincipal}>{ocupado ? 'Aguarde…' : 'Aportar no caixa do clube'}</button>
       <MsgErro texto={erro} />
@@ -50,12 +53,9 @@ function Aporte({ clube, aoMudar }) {
 const dataHoraCompleta = (instante) =>
   new Date(instante).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
-function VendaMaquina({ clube, versao, aoMudar }) {
+function VendaMaquina({ clube, est, erroEstimativa, aoMudar }) {
   const avisar = useToast()
   const { ocupado, erro, chamar } = useRpc()
-  const buscar = useCallback(async () => ({ data: { est: await supabase.rpc('estimar_venda_clube').then(exigir) } }), [versao]) // eslint-disable-line react-hooks/exhaustive-deps
-  const { dados, erro: erroEstimativa } = useConsulta(buscar, { manter: true })
-  const est = dados?.est ?? null
   const bloqueado = est ? est.liberado === false : true
 
   async function vender() {
@@ -80,8 +80,8 @@ function VendaMaquina({ clube, versao, aoMudar }) {
   return (
     <div className="space-y-2">
       <h4 className="font-display text-base font-bold tracking-wide uppercase">Vender para a máquina</h4>
-      {!dados && !erroEstimativa && <p className="text-xs text-slate-500">Calculando o preço…</p>}
-      {erroEstimativa && !dados && <MsgErro texto="Não foi possível calcular o preço da venda. Tente de novo mais tarde." />}
+      {!est && !erroEstimativa && <p className="text-xs text-slate-500">Calculando o preço…</p>}
+      {erroEstimativa && !est && <MsgErro texto="Não foi possível calcular o preço da venda. Tente de novo mais tarde." />}
       {est && (
         <div className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-sm">
           <p>Preço da máquina: <span className="font-semibold text-success-400">{moeda(est.preco)}</span></p>
@@ -99,14 +99,16 @@ function VendaMaquina({ clube, versao, aoMudar }) {
   )
 }
 
-function VendaJogador({ usuarioId, aoMudar }) {
+function VendaJogador({ usuarioId, est, aoMudar }) {
   const avisar = useToast()
   const { ocupado, erro, chamar } = useRpc()
   const [candidatos, setCandidatos] = useState(null)
   const [comprador, setComprador] = useState('')
   const [texto, setTexto] = useState('')
   const preco = lerValor(texto)
-  const invalido = !comprador || preco === null || preco <= 0
+  const minimo = Number(est?.preco_minimo ?? 0)
+  const abaixo = preco !== null && preco > 0 && preco < minimo
+  const invalido = !comprador || preco === null || preco <= 0 || abaixo
 
   useEffect(() => {
     let ativo = true
@@ -158,7 +160,12 @@ function VendaJogador({ usuarioId, aoMudar }) {
         </select>
       </label>
       {candidatos?.length === 0 && <p className="text-xs text-slate-500">Nenhum jogador sem clube no momento.</p>}
-      <CampoValor rotulo="Preço (Eurofic)" valor={texto} aoMudar={setTexto} dica="O comprador paga com a carteira dele." />
+      <CampoValor rotulo="Preço (Eurofic)" valor={texto} aoMudar={setTexto} dica="O comprador paga com a carteira dele. Não há preço máximo." />
+      {minimo > 0 && (
+        <p className={`text-xs ${abaixo ? 'text-amber-300' : 'text-slate-400'}`}>
+          Preço mínimo: {moeda(minimo)} ({Number(est.min_pct)}% do que a máquina paga hoje).
+        </p>
+      )}
       <button type="submit" disabled={ocupado || invalido} className={botaoPrincipal}>{ocupado ? 'Aguarde…' : 'Propor venda'}</button>
       <MsgErro texto={erro} />
     </form>
@@ -167,14 +174,17 @@ function VendaJogador({ usuarioId, aoMudar }) {
 
 // Aporte e venda do clube (só para quem tem clube)
 export default function ClubeCarteira({ clube, usuarioId, versao = 0, aoMudar }) {
+  const buscar = useCallback(async () => ({ data: { est: await supabase.rpc('estimar_venda_clube').then(exigir) } }), [versao]) // eslint-disable-line react-hooks/exhaustive-deps
+  const { dados, erro } = useConsulta(buscar, { manter: true })
+  const est = dados?.est ?? null
   return (
     <>
       <SectionTitle>Caixa e venda do clube</SectionTitle>
       <Card className="space-y-6 p-4">
-        <Aporte clube={clube} aoMudar={aoMudar} />
+        <Aporte clube={clube} travaDias={Number(est?.trava_dias ?? 0)} aoMudar={aoMudar} />
         <div className="space-y-6 border-t border-slate-800 pt-4">
-          <VendaMaquina clube={clube} versao={versao} aoMudar={aoMudar} />
-          <VendaJogador usuarioId={usuarioId} aoMudar={aoMudar} />
+          <VendaMaquina clube={clube} est={est} erroEstimativa={erro} aoMudar={aoMudar} />
+          <VendaJogador usuarioId={usuarioId} est={est} aoMudar={aoMudar} />
         </div>
       </Card>
     </>

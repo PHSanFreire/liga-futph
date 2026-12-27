@@ -178,7 +178,7 @@ export default function CambioRake({ versao = 0, aoMudar }) {
             {moeda(travado)} Eurofic travado: foi comprado com rake há menos de {conta.trava_dias} dias e ainda não pode voltar a rake.
           </p>
         )}
-        <p className="mt-3 text-xs text-slate-500">Travado até {conta.trava_dias} dias após a compra. Máximo para converter agora: {moeda(conta.max_saida_cr)}.</p>
+        <p className="mt-3 text-xs text-slate-500">{Number(conta.trava_dias) > 0 && `Travado até ${conta.trava_dias} dias após a compra. `}Máximo para converter agora: {moeda(conta.max_saida_cr)}.</p>
       </Card>
 
       <SectionTitle>Câmbio</SectionTitle>
