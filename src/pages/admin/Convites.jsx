@@ -1,9 +1,10 @@
 import { useState } from 'react'
+import EnviarLink from '../../components/EnviarLink.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import SectionTitle from '../../components/ui/SectionTitle.jsx'
 import { useToast } from '../../contexts/toast.js'
 import { confirmar } from '../../lib/confirmar.js'
-import { formatarWhatsapp, linkDoConvite, linkEmail, linkWhatsapp, mascararWhatsapp, mensagemDaFuncao, mensagemDoConvite, whatsappValido } from '../../lib/convites.js'
+import { formatarWhatsapp, mascararWhatsapp, mensagemDaFuncao, mensagemDoConvite, whatsappValido } from '../../lib/convites.js'
 import { limparCache } from '../../lib/cache.js'
 import { exigir } from '../../lib/dados.js'
 import { traduzirErro } from '../../lib/erros.js'
@@ -99,8 +100,6 @@ const estiloStatus = {
   cancelado: ['Convite cancelado', 'bg-slate-800 text-slate-400'],
 }
 
-const envio = 'flex min-h-11 items-center justify-center rounded-lg border border-emerald-500 px-3 text-sm font-semibold text-emerald-400'
-
 function Jogador({ j, aoMudar }) {
   const avisar = useToast()
   const [ocupado, setOcupado] = useState(false)
@@ -143,24 +142,6 @@ function Jogador({ j, aoMudar }) {
     }
   }
 
-  async function copiar() {
-    try {
-      await navigator.clipboard.writeText(linkDoConvite(j.token))
-      avisar('Link copiado!')
-    } catch {
-      avisar('Não foi possível copiar. Segure o dedo no link para copiar.', 'erro')
-    }
-  }
-
-  // Menu de compartilhar do celular (e-mail, Telegram, Bluetooth). Fechar sem escolher não é erro
-  async function compartilhar() {
-    try {
-      await navigator.share({ title: 'Liga FutPH', text: mensagemDoConvite(j.apelido, j.token) })
-    } catch (e) {
-      if (e.name !== 'AbortError') avisar('Não foi possível compartilhar. Copie o link.', 'erro')
-    }
-  }
-
   return (
     <li className="rounded-xl border border-slate-800 bg-slate-900 p-3">
       <div className="flex items-start justify-between gap-2">
@@ -175,18 +156,7 @@ function Jogador({ j, aoMudar }) {
         Cadastrado em {dataHoraLocal(j.criado_em)}
         {pendente && j.convite_expira_em && ` · convite expira em ${dataHoraLocal(j.convite_expira_em)}`}
       </p>
-      {pendente && (
-        <div className="mt-2 rounded-lg border border-emerald-400/40 p-2.5">
-          <p className="text-sm font-semibold">Mandar o convite</p>
-          <p className="mt-1 text-xs break-all text-slate-400 select-all">{linkDoConvite(j.token)}</p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <button type="button" onClick={copiar} className={envio}>Copiar link</button>
-            <a href={linkWhatsapp(j.whatsapp, j.apelido, j.token)} target="_blank" rel="noopener noreferrer" className={envio}>WhatsApp</a>
-            <a href={linkEmail(j.apelido, j.token)} className={envio}>E-mail</a>
-            {typeof navigator.share === 'function' && <button type="button" onClick={compartilhar} className={envio}>Compartilhar</button>}
-          </div>
-        </div>
-      )}
+      {pendente && <EnviarLink titulo="Mandar o convite" token={j.token} whatsapp={j.whatsapp} assunto="Convite para a Liga FutPH" mensagem={mensagemDoConvite(j.apelido, j.token)} />}
       <div className="mt-2 flex flex-wrap gap-2">
         {pendente ? (
           <>

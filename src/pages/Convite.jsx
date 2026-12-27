@@ -60,7 +60,7 @@ function CampoSenha({ rotulo, valor, aoMudar, mostrar, aoAlternar }) {
 
 export default function Convite() {
   const { token } = useParams()
-  const { entrar } = useAuth()
+  const { entrar, entrarComLogin } = useAuth()
   const navegar = useNavigate()
   const [info, setInfo] = useState(undefined) // undefined = carregando; null = inválido
   const [usuario, setUsuario] = useState('')
@@ -83,11 +83,12 @@ export default function Convite() {
   }, [token])
 
   if (info === undefined) return <Carregando />
+  const soSenha = info?.tipo === 'senha' // link de quem esqueceu a senha
 
   if (info === null) {
     return (
       <Moldura>
-        <p className="mt-8 text-center text-slate-300">Convite inválido, expirado ou já usado.</p>
+        <p className="mt-8 text-center text-slate-300">Link inválido, vencido ou já usado.</p>
         <Link to="/login" className="mt-4 text-center text-sm text-emerald-400 underline">
           Ir para o login
         </Link>
@@ -98,15 +99,16 @@ export default function Convite() {
   async function aoEnviar(e) {
     e.preventDefault()
     setErro('')
-    if (!usuarioValido(usuario)) return setErro('O usuário precisa ter de 8 a 20 letras ou números, com pelo menos uma letra.')
+    if (!soSenha && !usuarioValido(usuario)) return setErro('O usuário precisa ter de 8 a 20 letras ou números, com pelo menos uma letra.')
     if (senha.length < 8) return setErro('A senha precisa ter pelo menos 8 caracteres.')
     if (senha !== confirmar) return setErro('As senhas não conferem.')
     setEnviando(true)
     try {
-      const { data, error } = await supabase.functions.invoke('aceitar-convite', { body: { token, usuario, senha } })
-      if (error || data?.erro || !data?.email) throw new Error(await mensagemDaFuncao(error, data))
+      const { data, error } = await supabase.functions.invoke('aceitar-convite', { body: soSenha ? { token, senha } : { token, usuario, senha } })
+      if (error || data?.erro || !(data?.email || data?.usuario)) throw new Error(await mensagemDaFuncao(error, data))
       limparCache()
-      await entrar(data.email, senha)
+      if (soSenha) await entrarComLogin(data.usuario, senha)
+      else await entrar(data.email, senha)
       navegar('/', { replace: true })
     } catch (e2) {
       setErro(e2.message)
@@ -118,20 +120,20 @@ export default function Convite() {
     <Moldura>
       <p className="mt-6 text-center text-lg font-semibold">Olá, {info.nome}!</p>
       <p className="mt-1 text-center text-sm text-slate-400">
-        Seu apelido na liga: <span className="font-semibold text-emerald-400">{info.apelido}</span>
+        {soSenha ? 'Seu usuário' : 'Seu apelido na liga'}: <span className="font-semibold text-emerald-400">{soSenha ? info.usuario : info.apelido}</span>
       </p>
-      <p className="mt-1 text-center text-sm text-slate-400">Escolha um usuário e uma senha. É com eles que você entra depois.</p>
+      <p className="mt-1 text-center text-sm text-slate-400">{soSenha ? 'Crie uma nova senha para entrar.' : 'Escolha um usuário e uma senha. É com eles que você entra depois.'}</p>
 
       <form onSubmit={aoEnviar} className="mt-6 space-y-4">
-        <label className="block text-sm text-slate-300">
+        {!soSenha && <label className="block text-sm text-slate-300">
           Usuário (mínimo 8 letras ou números)
           <input className={`${campo} mt-1`} value={usuario} onChange={(e) => setUsuario(limparUsuario(e.target.value))} required maxLength={20} placeholder="phfreire" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" />
-        </label>
+        </label>}
         <CampoSenha rotulo="Senha (mínimo 8 caracteres)" valor={senha} aoMudar={setSenha} mostrar={mostrar} aoAlternar={() => setMostrar((m) => !m)} />
         <CampoSenha rotulo="Confirmar senha" valor={confirmar} aoMudar={setConfirmar} mostrar={mostrar} aoAlternar={() => setMostrar((m) => !m)} />
         {erro && <p role="alert" className="text-sm break-words text-red-400">{erro}</p>}
         <button type="submit" disabled={enviando} className="w-full rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950 disabled:opacity-50">
-          {enviando ? 'Aguarde…' : 'Criar conta e entrar'}
+          {enviando ? 'Aguarde…' : soSenha ? 'Salvar e entrar' : 'Criar conta e entrar'}
         </button>
       </form>
     </Moldura>

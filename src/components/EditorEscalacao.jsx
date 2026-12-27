@@ -16,6 +16,7 @@ import MenuDoJogador from './MenuDoJogador.jsx'
 import PosBadge from './PosBadge.jsx'
 import ResumoJogador from './ResumoJogador.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
+import Tabs from './ui/Tabs.jsx'
 
 const FORA = 100 // indisponível só entra se não houver mais ninguém
 const MOTIVOS = { suspensao: 'suspenso', lesao: 'machucado' }
@@ -56,8 +57,8 @@ function AcoesDoTime({ poupar, temAnterior, auto, ocupado, aoMelhores, aoAutomat
   )
 }
 
-// Linha de um reserva: a nota já é a do lugar pedido (lugar nulo = a de origem)
-function Reserva({ j, nota, desconto, fora, energia, aoTocar }) {
+// Linha de um jogador: a nota já é a do lugar pedido (lugar nulo = a de origem). detalhe: linha extra
+function Reserva({ j, nota, desconto, fora, energia, detalhe, aoTocar }) {
   return (
     <button type="button" onClick={aoTocar} className="flex min-h-11 w-full items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-2 py-1.5 text-left hover:border-emerald-400/50">
       <PosBadge pos={j.posicao} />
@@ -67,6 +68,7 @@ function Reserva({ j, nota, desconto, fora, energia, aoTocar }) {
           <span className="min-w-0 truncate">{nomeCurto(j.nome)}</span>
         </span>
         {fora && <span className="block text-[10px] font-semibold text-red-300">{MOTIVOS[fora.motivo] ?? 'indisponível'}</span>}
+        {detalhe && <span className="block text-[11px] text-slate-400">{detalhe}</span>}
         {energia != null && <span className="sr-only">Energia {energia} de 100</span>}
         <BarraEnergia valor={energia} className="mt-1 h-1 w-full max-w-20" />
       </span>
@@ -124,6 +126,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
   const [verFormacoes, setVerFormacoes] = useState(false)
   const fecharFormacoes = useCallback(() => setVerFormacoes(false), [])
   const fecharFicha = useCallback(() => setFicha(null), [])
+  const [trocaCom, setTrocaCom] = useState('reservas') // 'reservas' | 'titulares'
   const fecharTroca = useCallback(() => setTrocando(null), [])
   const fecharMenu = useCallback(() => setMenu(null), [])
 
@@ -150,6 +153,8 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
     setTrocando(null)
   }
 
+  // Dois titulares trocam de lugar entre si
+  const inverter = (a, b) => aplicar(time.map((id, i) => (i === a ? time[b] : i === b ? time[a] : id)))
   const porNoLugar = (lugar, id) => aplicar(time.map((atual, i) => (i === lugar ? id : atual)))
 
   function tocarNoCampo({ slot }) {
@@ -157,9 +162,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
     if (!escolha) return setMenu(i)
     if (escolha.tipo === 'entrar') return porNoLugar(i, escolha.id)
     if (escolha.lugar === i) return setEscolha(null)
-    const novo = [...time]
-    ;[novo[i], novo[escolha.lugar]] = [novo[escolha.lugar], novo[i]]
-    aplicar(novo)
+    inverter(i, escolha.lugar)
   }
 
   // Soltou o jogador: em cima de outro, os dois trocam; em outro lugar, assume a função dali
@@ -167,11 +170,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
     const i = slot - 1
     setEscolha(null)
     const emCima = noCampo.find((t) => t.slot !== slot && t.posicao_slot !== 'GK' && Math.abs(t.x - x) < 8 && Math.abs(t.y - y) < 7)
-    if (emCima) {
-      const novo = [...time]
-      ;[novo[i], novo[emCima.slot - 1]] = [novo[emCima.slot - 1], novo[i]]
-      return aplicar(novo)
-    }
+    if (emCima) return inverter(i, emCima.slot - 1)
     const antes = noCampo.find((t) => t.slot === slot)
     // Ajuste pequeno só muda o desenho, não a função
     const posicao = Math.hypot(antes.x - x, antes.y - y) < 6 ? slots[i] : posicaoNoLugar(x, y)
@@ -270,7 +269,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
             titular={noCampo.find((t) => t.slot === menu + 1)}
             aoFechar={fecharMenu}
             opcoes={[
-              { chave: 'substituir', rotulo: 'Substituir', Icone: ArrowLeftRight, aoEscolher: () => { setTrocando(menu); setMenu(null) } },
+              { chave: 'substituir', rotulo: 'Substituir', Icone: ArrowLeftRight, aoEscolher: () => { setTrocaCom('reservas'); setTrocando(menu); setMenu(null) } },
               ...(menu === 0 ? [] : [{ chave: 'mover', rotulo: 'Mover', Icone: Move, aoEscolher: () => { setEscolha({ tipo: 'mover', lugar: menu }); setMenu(null) } }]),
               { chave: 'caracteristicas', rotulo: 'Qualidades', Icone: Gauge, aoEscolher: verFicha('caracteristicas') },
               { chave: 'contrato', rotulo: 'Contrato', Icone: FileText, aoEscolher: verFicha('contrato') },
@@ -361,12 +360,31 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
       )}
 
       {trocando != null && (
-        <FolhaInferior titulo={`Quem entra no lugar de ${nomeCurto(porId.get(time[trocando]).nome)}?`} aoFechar={fecharTroca} centro>
+        <FolhaInferior titulo={trocaCom === 'titulares' ? `Trocar ${nomeCurto(porId.get(time[trocando]).nome)} de lugar` : `Quem entra no lugar de ${nomeCurto(porId.get(time[trocando]).nome)}?`} aoFechar={fecharTroca} centro>
+          {/* O goleiro só troca com outro goleiro, então não tem titular para inverter */}
+          {trocando !== 0 && <Tabs className="" opcoes={[['reservas', 'Reservas'], ['titulares', 'Titulares']]} ativa={trocaCom} aoMudar={setTrocaCom} />}
           <p className="text-xs text-slate-400">
             Nota de cada um como {nomeDaPosicao(lugarTrocando).toLowerCase()}. Hoje ali: {notaEm(porId.get(time[trocando]), lugarTrocando)}.
           </p>
           <ul className="grid gap-2 sm:grid-cols-2">
-            {reservas
+            {trocaCom === 'titulares' &&
+              escalados
+                .filter((t) => t.slot !== 1 && t.slot !== trocando + 1)
+                .sort((a, b) => notaEm(b.jogador, lugarTrocando) - notaEm(a.jogador, lugarTrocando))
+                .map((t) => (
+                  <li key={t.jogador_id}>
+                    <Reserva
+                      j={t.jogador}
+                      nota={notaEm(t.jogador, lugarTrocando)}
+                      desconto={perda(t.jogador, lugarTrocando)}
+                      fora={fora?.get(t.jogador_id)}
+                      energia={energias?.get(t.jogador_id)?.energia}
+                      detalhe={`${nomeCurto(porId.get(time[trocando]).nome)} vai para ${t.posicao_slot}: ${notaEm(porId.get(time[trocando]), t.posicao_slot)}`}
+                      aoTocar={() => inverter(trocando, t.slot - 1)}
+                    />
+                  </li>
+                ))}
+            {trocaCom === 'reservas' && reservas
               .filter((j) => (j.posicao === 'GK') === (lugarTrocando === 'GK'))
               .sort((a, b) => valorEm(b, lugarTrocando) - valorEm(a, lugarTrocando))
               .map((j) => (

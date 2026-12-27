@@ -12,8 +12,8 @@ import { BandeiraClube } from './Bandeira.jsx'
 import Energia from './Energia.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 import OndeRende from './OndeRende.jsx'
+import OpiniaoComissao from './OpiniaoComissao.jsx'
 import PosBadge from './PosBadge.jsx'
-import ScoutJogador from './ScoutJogador.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
 import Tabs from './ui/Tabs.jsx'
@@ -273,8 +273,9 @@ function Cabecalho({ jogador, outras, energia, posicaoNoTime, perda }) {
 // Resumo do jogador, para abrir numa janela (ao tocar nele no campo ou na reserva).
 // jogador: linha do elenco, com atributos. posicaoNoTime e perda: quando está escalado.
 // abaInicial: 'geral' | 'caracteristicas' | 'contrato' | 'historico'. acoes: botões extras no topo (dono do clube).
+// children: avisos e botões entre o cabeçalho e a opinião da comissão.
 // aoRenovar: se informado, mostra "Renovar contrato" na aba Contrato.
-export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaInicial = 'geral', acoes, aoRenovar }) {
+export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaInicial = 'geral', acoes, aoRenovar, children }) {
   const [aba, setAba] = useState(abaInicial)
   const buscar = useCallback(async () => {
     const [ficha, participacao, carreira, superligas] = await Promise.all([
@@ -329,7 +330,8 @@ export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaIn
         <Cabecalho jogador={jogador} outras={dados?.carreira.posicoes} energia={dados?.participacao.energia} posicaoNoTime={posicaoNoTime} perda={perda} />
         {acoes}
       </div>
-      <ScoutJogador jogadorId={jogador.id} className="mb-4" />
+      {children}
+      <OpiniaoComissao jogadorId={jogador.id} energia={dados?.participacao.energia} className="mb-4" />
       <Tabs opcoes={ABAS} ativa={aba} aoMudar={setAba} className="mb-4" />
       {aba === 'geral' && (
         <div className="grid gap-5 sm:grid-cols-2">

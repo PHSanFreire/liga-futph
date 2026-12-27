@@ -104,7 +104,7 @@ export default function Login() {
         </button>
       </form>
 
-      {!cadastro && <p className="mt-4 text-xs text-slate-500">Também dá para entrar com o e-mail ou o WhatsApp de antes. Esqueceu a senha? Fale com o admin.</p>}
+      {!cadastro && <p className="mt-4 text-xs text-slate-500">Também dá para entrar com o e-mail ou o WhatsApp de antes. Esqueceu a senha? Peça um link novo ao admin.</p>}
 
       <button type="button" onClick={trocarModo} className="mt-4 self-start text-sm text-slate-400 underline">
         {cadastro ? 'Já tenho conta' : 'Criar uma conta'}

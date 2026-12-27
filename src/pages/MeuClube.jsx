@@ -12,20 +12,23 @@ import FolhaNegociar from '../components/FolhaNegociar.jsx'
 import FolhaRenovacao from '../components/FolhaRenovacao.jsx'
 import Treinador from '../components/Treinador.jsx'
 import Preparacao from '../components/Preparacao.jsx'
-import JogadorCard from '../components/JogadorCard.jsx'
+import FolhaInferior from '../components/FolhaInferior.jsx'
+import LinhaElenco from '../components/LinhaElenco.jsx'
+import ResumoJogador from '../components/ResumoJogador.jsx'
 import SemClube from '../components/SemClube.jsx'
 import Vestiario from '../components/Vestiario.jsx'
 import { usePendencias } from '../contexts/pendencias.js'
 import { useAuth } from '../contexts/auth.js'
 import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
-import { textoDeJogos, useEnergiaElenco } from '../hooks/useEnergiaElenco.js'
+import { useEnergiaElenco } from '../hooks/useEnergiaElenco.js'
 import { useSuperligas } from '../hooks/useSuperligas.js'
 import { numeroCamisa } from '../lib/camisa.js'
 import { confirmar } from '../lib/confirmar.js'
 import { buscarClubes, buscarParametros, exigir, imposto } from '../lib/dados.js'
-import { buscarDisponibilidade } from '../lib/disponibilidade.js'
-import { AVISO_SALARIO, data, diasEntre, estaProtegido, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
+import { buscarDisponibilidade, textoFora } from '../lib/disponibilidade.js'
+import { data, diasEntre, estaProtegido, moeda, textoProtecao, textoRetorno } from '../lib/formato.js'
+import { buscarOpinioes } from '../lib/opiniao.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
@@ -97,6 +100,8 @@ export default function MeuClube() {
   const { atualizar: atualizarAlertas } = usePendencias()
   const [negociando, setNegociando] = useState(null)
   const fecharNegociacao = useCallback(() => setNegociando(null), [])
+  const [vendo, setVendo] = useState(null) // jogador com a página aberta
+  const fecharPagina = useCallback(() => setVendo(null), [])
   const { hoje } = useLiga()
   const { textoDoClube } = useSuperligas()
 
@@ -111,7 +116,9 @@ export default function MeuClube() {
     // Se falhar, só não mostra a etiqueta "À venda"
     const { data: aVenda } = meuClube ? await supabase.from('jogadores_a_venda').select('jogador_id, minimo').eq('clube_id', meuClube.id) : {}
     const { data: emprestar } = meuClube ? await supabase.from('jogadores_para_emprestar').select('jogador_id').eq('clube_id', meuClube.id) : {}
-    return { data: { meuClube, porId, parametros, elenco, cedidos, disponibilidade, emprestar: new Set((emprestar ?? []).map((v) => v.jogador_id)), aVenda: new Map((aVenda ?? []).map((v) => [v.jogador_id, v.minimo])) } }
+    // Se falhar, só não mostra a etiqueta da fase
+    const opiniao = meuClube ? await buscarOpinioes().catch(() => null) : null
+    return { data: { meuClube, porId, parametros, elenco, cedidos, disponibilidade, opiniao, emprestar: new Set((emprestar ?? []).map((v) => v.jogador_id)), aVenda: new Map((aVenda ?? []).map((v) => [v.jogador_id, v.minimo])) } }
   }, [usuario.id])
 
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
@@ -121,12 +128,25 @@ export default function MeuClube() {
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const { meuClube, porId, parametros, elenco, cedidos, disponibilidade, aVenda, emprestar } = dados
+  const { meuClube, porId, parametros, elenco, cedidos, disponibilidade, opiniao, aVenda, emprestar } = dados
   if (!meuClube) return <SemClube />
 
   const camisas = numeroCamisa(elenco)
   const jogadorNegociando = elenco.find((j) => j.id === negociando)
+  const aberto = elenco.find((j) => j.id === vendo)
   const jogadorRenovando = elenco.find((j) => j.id === renovando)
+
+  const venceLogo = (j) => Boolean(hoje && j.contrato_fim) && diasEntre(hoje, j.contrato_fim) <= AVISO_VENCIMENTO
+  const avisosDe = (j) => {
+    const emprestado = j.contrato_tipo === 'emprestimo'
+    return [
+      disponibilidade?.fora.has(j.id) && textoFora(disponibilidade.fora.get(j.id)),
+      emprestado && `Emprestado de ${porId.get(j.clube_dono_id)?.nome ?? 'outro clube'}`,
+      venceLogo(j) && (diasEntre(hoje, j.contrato_fim) > 0 ? `${emprestado ? 'Volta' : 'Contrato até'} ${data(j.contrato_fim)}` : 'Contrato vencido'),
+      aVenda.has(j.id) && 'À venda',
+      emprestar.has(j.id) && 'Oferecido emprestado',
+    ].filter(Boolean)
+  }
 
   function concluirRenovacao() {
     fecharRenovacao()
@@ -137,6 +157,7 @@ export default function MeuClube() {
   async function exercer(jogador) {
     const total = Number(jogador.opcao_compra) + imposto(jogador.opcao_compra, parametros.taxa_transferencia_pct)
     if (!(await confirmar(`Comprar ${jogador.nome} em definitivo? Total com imposto: ${moeda(total)}.`))) return
+    fecharPagina()
     executar(
       'exercer_opcao_compra',
       async () => {
@@ -215,77 +236,23 @@ export default function MeuClube() {
         </p>
       )}
       <SectionTitle>Elenco ({elenco.length})</SectionTitle>
-      <p className="mb-2 text-xs text-slate-500">{AVISO_SALARIO}.</p>
+      <p className="mb-2 text-xs text-slate-500">Toque no jogador para ver tudo: contrato, números e a opinião da comissão.</p>
       {elenco.length === 0 ? (
         <Vazio>Seu clube não tem jogadores.</Vazio>
       ) : (
-        <ul className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 xl:grid-cols-3">
-          {elenco.map((j) => {
-            const emprestado = j.contrato_tipo === 'emprestimo'
-            const temOpcao = emprestado && j.opcao_compra != null
-            const vencendo = Boolean(hoje && j.contrato_fim) && diasEntre(hoje, j.contrato_fim) <= AVISO_VENCIMENTO
-            return (
-              <JogadorCard
-                key={j.id}
-                jogador={j}
-                numero={camisas.get(j.id)}
-                energia={energias.get(j.id)?.energia}
-                fora={disponibilidade?.fora.has(j.id)}
-                situacao={
-                  disponibilidade && <Situacao indisponivel={disponibilidade.fora.get(j.id)} cartoes={disponibilidade.cartoes.get(j.id)} />
-                }
-                detalhes={[
-                  ...textoDeJogos(energias.get(j.id)),
-                  emprestado
-                    ? ['Empréstimo', `retorna ${textoRetorno(j.contrato_fim, hoje)}`]
-                    : ['Contrato', textoContrato(j.contrato_fim, hoje)],
-                  ['Salário', `${moeda(j.salario_mensal)}/mês`],
-                  ['Multa', moeda(j.multa_rescisoria)],
-                  ...(estaProtegido(j.protegido_ate, hoje) ? [['', textoProtecao(j.protegido_ate, hoje)]] : []),
-                ]}
-                etiqueta={emprestado ? `Emprestado de ${porId.get(j.clube_dono_id)?.nome ?? 'outro clube'}` : [aVenda.has(j.id) && `À venda por ${moeda(aVenda.get(j.id))}`, emprestar.has(j.id) && 'Oferecido emprestado'].filter(Boolean).join(' · ') || null}
-                rodape={
-                  temOpcao || vencendo || !emprestado ? (
-                    <div className="space-y-2">
-                      {vencendo && <AlertaContrato fim={j.contrato_fim} hoje={hoje} emprestimo={emprestado} />}
-                      {!emprestado && (
-                        <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          disabled={atualizando}
-                          onClick={() => setRenovando(j.id)}
-                          className={`w-full rounded-lg px-3 py-2.5 text-sm font-semibold disabled:opacity-50 ${
-                            vencendo ? 'bg-amber-400 text-slate-950' : 'border border-slate-700 text-slate-300'
-                          }`}
-                        >
-                          Renovar
-                        </button>
-                        <button
-                          type="button"
-                          disabled={atualizando}
-                          onClick={() => setNegociando(j.id)}
-                          className="w-full rounded-lg border border-slate-700 px-3 py-2.5 text-sm font-semibold text-slate-300 disabled:opacity-50"
-                        >
-                          Vender ou emprestar
-                        </button>
-                        </div>
-                      )}
-                      {temOpcao && (
-                        <button
-                          type="button"
-                          disabled={ocupado || atualizando}
-                          onClick={() => exercer(j)}
-                          className="w-full rounded-lg bg-emerald-500 px-3 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-50"
-                        >
-                          {ocupado ? 'Aguarde…' : `Exercer opção de compra (${moeda(j.opcao_compra)} + imposto)`}
-                        </button>
-                      )}
-                    </div>
-                  ) : null
-                }
-              />
-            )
-          })}
+        <ul className="grid gap-1.5 md:grid-cols-2 xl:grid-cols-3">
+          {elenco.map((j) => (
+            <LinhaElenco
+              key={j.id}
+              jogador={j}
+              numero={camisas.get(j.id)}
+              energia={energias.get(j.id)?.energia}
+              opiniao={opiniao?.jogadores?.[j.id]}
+              fora={disponibilidade?.fora.has(j.id)}
+              avisos={avisosDe(j)}
+              aoAbrir={() => setVendo(j.id)}
+            />
+          ))}
         </ul>
       )}
 
@@ -327,6 +294,45 @@ export default function MeuClube() {
       </div>
       </div>
 
+      {aberto && (
+        <FolhaInferior titulo={`${camisas.get(aberto.id)} · ${aberto.nome}`} icone={<BandeiraJogador id={aberto.id} className="mr-2" />} aoFechar={fecharPagina} centro larga>
+          <ResumoJogador key={aberto.id} jogador={aberto}>
+            <div className="mb-4 space-y-2">
+              {disponibilidade && <Situacao indisponivel={disponibilidade.fora.get(aberto.id)} cartoes={disponibilidade.cartoes.get(aberto.id)} />}
+              {venceLogo(aberto) && <AlertaContrato fim={aberto.contrato_fim} hoje={hoje} emprestimo={aberto.contrato_tipo === 'emprestimo'} />}
+              {aVenda.has(aberto.id) && <p className="text-xs font-medium text-sky-300">À venda por {moeda(aVenda.get(aberto.id))}</p>}
+              {estaProtegido(aberto.protegido_ate, hoje) && <p className="text-xs text-slate-400">{textoProtecao(aberto.protegido_ate, hoje)}</p>}
+              {aberto.contrato_tipo !== 'emprestimo' ? (
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    ['Renovar', setRenovando],
+                    ['Vender ou emprestar', setNegociando],
+                  ].map(([rotulo, abrir]) => (
+                    <button
+                      key={rotulo}
+                      type="button"
+                      disabled={atualizando}
+                      onClick={() => {
+                        fecharPagina()
+                        abrir(aberto.id)
+                      }}
+                      className="min-h-11 rounded-lg border border-emerald-500 px-2 text-sm font-semibold text-emerald-400 disabled:opacity-50"
+                    >
+                      {rotulo}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                aberto.opcao_compra != null && (
+                  <button type="button" disabled={ocupado || atualizando} onClick={() => exercer(aberto)} className="min-h-11 w-full rounded-lg bg-emerald-500 px-3 text-sm font-semibold text-slate-950 disabled:opacity-50">
+                    {ocupado ? 'Aguarde…' : `Exercer opção de compra (${moeda(aberto.opcao_compra)} + imposto)`}
+                  </button>
+                )
+              )}
+            </div>
+          </ResumoJogador>
+        </FolhaInferior>
+      )}
       {jogadorNegociando && (
         <FolhaNegociar
           key={`neg-${jogadorNegociando.id}`}

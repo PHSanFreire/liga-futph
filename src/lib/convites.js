@@ -58,13 +58,14 @@ export const linkDoConvite = (token) => `${window.location.origin}/convite/${tok
 export const mensagemDoConvite = (apelido, token) =>
   `Fala, ${apelido}! Você foi convidado para a Liga FutPH. Entre por este link para criar seu usuário e sua senha: ${linkDoConvite(token)}`
 
+export const mensagemDeSenha = (apelido, usuario, token) =>
+  `Fala, ${apelido}! Crie uma nova senha da Liga FutPH por este link (vale 24 horas): ${linkDoConvite(token)}\n\nSeu usuário é ${usuario}.`
+
 // Sem número, o WhatsApp abre e pergunta para quem mandar
-export const linkWhatsapp = (whatsapp, apelido, token) =>
-  `https://wa.me/${String(whatsapp ?? '').replace(/\D/g, '')}?text=${encodeURIComponent(mensagemDoConvite(apelido, token))}`
+export const linkWhatsapp = (whatsapp, mensagem) => `https://wa.me/${String(whatsapp ?? '').replace(/\D/g, '')}?text=${encodeURIComponent(mensagem)}`
 
 // Abre o programa de e-mail com o texto pronto; o destinatário fica para preencher
-export const linkEmail = (apelido, token) =>
-  `mailto:?subject=${encodeURIComponent('Convite para a Liga FutPH')}&body=${encodeURIComponent(mensagemDoConvite(apelido, token))}`
+export const linkEmail = (assunto, mensagem) => `mailto:?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(mensagem)}`
 
 // Lê a mensagem {erro} que uma Edge Function devolve (inclusive em respostas não-2xx)
 export async function mensagemDaFuncao(error, data) {

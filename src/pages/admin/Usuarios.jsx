@@ -1,10 +1,12 @@
 import { useCallback, useState } from 'react'
+import EnviarLink from '../../components/EnviarLink.jsx'
 import CampoValor from '../../components/CampoValor.jsx'
 import FolhaInferior from '../../components/FolhaInferior.jsx'
 import { useAcao } from '../../hooks/useAcao.js'
 import { useRpc } from '../../hooks/useRpc.js'
 import { useToast } from '../../contexts/toast.js'
 import { confirmar } from '../../lib/confirmar.js'
+import { mensagemDeSenha } from '../../lib/convites.js'
 import { exigir } from '../../lib/dados.js'
 import { dataLocal, moeda, qtdRake } from '../../lib/formato.js'
 import { lerRake } from '../../lib/rake.js'
@@ -28,6 +30,34 @@ const titulos = {
   saque: 'Retirar rake',
   atribuir: 'Atribuir clube',
   liberar: 'Liberar clube',
+  senha: 'Nova senha',
+}
+
+// Quem esqueceu a senha recebe um link de 24 horas para criar outra. O admin nunca vê a senha
+function NovaSenha({ usuario }) {
+  const { ocupado, erro, chamar } = useRpc()
+  const [link, setLink] = useState(null)
+
+  async function gerar() {
+    const r = await chamar('admin_gerar_nova_senha', { p_perfil: usuario.perfil_id })
+    if (r) setLink(r.data)
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-slate-400">
+        {usuario.apelido} vai criar outra senha por um link que vale 24 horas. A senha de hoje continua valendo até lá. Mande só para ele: quem abrir o link consegue entrar na conta.
+      </p>
+      {link ? (
+        <EnviarLink titulo={`Mandar para ${link.apelido} (usuário: ${link.usuario})`} token={link.token} whatsapp={link.whatsapp} assunto="Nova senha da Liga FutPH" mensagem={mensagemDeSenha(link.apelido, link.usuario, link.token)} />
+      ) : (
+        <button type="button" disabled={ocupado} onClick={gerar} className={botaoPrincipal}>
+          {ocupado ? 'Aguarde…' : 'Gerar link'}
+        </button>
+      )}
+      {erro && <p role="alert" className="rounded-lg border border-red-900 bg-red-950/50 p-2 text-sm break-words text-red-300">{erro}</p>}
+    </div>
+  )
 }
 
 // Adicionar ou retirar rake: o erro do banco aparece na própria tela
@@ -173,6 +203,7 @@ function Lista({ usuarios, livres, recarregar, atualizando }) {
                 ['deposito', 'Adicionar rake'],
                 ['saque', 'Retirar rake'],
                 u.clube_id ? ['liberar', 'Liberar clube'] : ['atribuir', 'Atribuir clube'],
+                ...(u.admin ? [] : [['senha', 'Nova senha']]),
               ].map(([tipo, rotulo]) => (
                 <button key={tipo} type="button" disabled={atualizando} onClick={() => setAberto({ tipo, perfilId: u.perfil_id })} className={botao}>
                   {rotulo}
@@ -185,7 +216,9 @@ function Lista({ usuarios, livres, recarregar, atualizando }) {
 
       {usuario && (
         <FolhaInferior titulo={titulos[aberto.tipo]} aoFechar={fechar}>
-          {['deposito', 'saque'].includes(aberto.tipo) ? (
+          {aberto.tipo === 'senha' ? (
+            <NovaSenha key={`senha-${usuario.perfil_id}`} usuario={usuario} />
+          ) : ['deposito', 'saque'].includes(aberto.tipo) ? (
             <FormularioRake key={`${aberto.tipo}-${usuario.perfil_id}`} tipo={aberto.tipo} usuario={usuario} aoConcluir={concluir} />
           ) : (
             <Formulario key={`${aberto.tipo}-${usuario.perfil_id}`} tipo={aberto.tipo} usuario={usuario} livres={livres} aoConcluir={concluir} />
