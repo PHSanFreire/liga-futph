@@ -13,7 +13,7 @@ export const itensDeNavegacao = [
   { para: '/clubes', rotulo: 'Clubes', Icone: Shield },
   { para: '/jogadores', rotulo: 'Jogadores', Icone: Search },
   { para: '/base', rotulo: 'Base', Icone: Sprout },
-  { para: '/carteira', rotulo: 'Carteira', Icone: Coins },
+  { para: '/carteira', rotulo: 'Carteira', Icone: Coins, selo: 'vendas' },
   { para: '/dicas', rotulo: 'Dicas', Icone: Lightbulb },
   { para: '/admin', rotulo: 'Admin', Icone: ShieldCheck, soAdmin: true },
 ]

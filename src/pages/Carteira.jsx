@@ -138,8 +138,8 @@ export default function Carteira() {
   if (!meuClube) {
     return (
       <section>
-        <CambioRake versao={mexeu} aoMudar={aoMudar} />
         <VendasClube versao={mexeu} aoMudar={aoMudar} />
+        <CambioRake versao={mexeu} aoMudar={aoMudar} />
         <SemClube />
       </section>
     )
@@ -147,6 +147,7 @@ export default function Carteira() {
 
   return (
     <section>
+      <VendasClube versao={mexeu} aoMudar={aoMudar} />
       <div className="rounded-xl border border-slate-800 bg-slate-900 p-5 text-center">
         <p className="text-sm text-slate-400">Saldo · {meuClube.nome}</p>
         <p className="mt-1 text-3xl font-bold break-words text-success-400">{moeda(meuClube.saldo)}</p>
@@ -157,7 +158,6 @@ export default function Carteira() {
 
       <CambioRake versao={mexeu} aoMudar={aoMudar} />
       <ClubeCarteira clube={meuClube} usuarioId={usuario.id} versao={mexeu} aoMudar={aoMudar} />
-      <VendasClube versao={mexeu} aoMudar={aoMudar} />
 
       <SectionTitle>Próxima folha salarial</SectionTitle>
       <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">

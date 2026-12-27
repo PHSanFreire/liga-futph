@@ -7,6 +7,11 @@ export function buscarSuperligas() {
   return comCache('superligas', async () => exigir(await supabase.from('superligas').select('id, nome').order('id')))
 }
 
+// Vagas continentais da Série A de cada superliga: Map superliga_id -> { champions, continental }
+export function buscarVagas() {
+  return comCache('superliga_vagas', async () => new Map(exigir(await supabase.from('superliga_vagas').select('superliga_id, champions, continental')).map((v) => [v.superliga_id, v])))
+}
+
 // "Liga Britânica" -> "Britânica"
 export const nomeCurto = (superliga) => superliga?.nome.replace(/^Liga /, '') ?? ''
 

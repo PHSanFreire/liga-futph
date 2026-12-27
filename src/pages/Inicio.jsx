@@ -3,6 +3,7 @@ import { useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import AlertasDoClube from '../components/AlertasDoClube.jsx'
 import AvisoMercado from '../components/AvisoMercado.jsx'
+import AvisoVendaClube from '../components/AvisoVendaClube.jsx'
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
 import DestaquesNoticias from '../components/DestaquesNoticias.jsx'
 import Escudo from '../components/Escudo.jsx'
@@ -194,6 +195,7 @@ export default function Inicio() {
       <h2 className="sr-only">Início</h2>
       <div className="space-y-4">
         {meuClube ? <ResumoDoClube clube={meuClube} posicao={posicao} proximo={proximo} resultados={resultados} porId={porId} /> : <SemClube />}
+        <AvisoVendaClube />
         {recebidas > 0 && (
           <Link to="/mercado?aba=propostas" className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-emerald-400/60 bg-emerald-950 px-3 text-sm font-semibold text-emerald-400">
             {recebidas === 1 ? '1 proposta espera sua resposta' : `${recebidas} propostas esperam sua resposta`}

@@ -283,6 +283,7 @@ export default function Liga() {
         <p className="mb-2 text-xs text-slate-400">A temporada ainda não começou. Clubes em ordem alfabética.</p>
         <Classificacao
           divisao={competicao.divisao}
+          superligaId={superligaId}
           // A posição aqui só mantém a ordem alfabética
           inscritos={daSerie.map((c, i) => ({ clube_id: c.id, pos: i + 1 }))}
           linhas={[]}
@@ -302,7 +303,7 @@ export default function Liga() {
     if (abaDaSerie === 'tabela') {
       return (
         <ComUltimaRodada partidas={jogos.dados.partidas.filter((p) => p.fase === 'grupos')} {...comum}>
-          <Classificacao encerrada={encerrada} divisao={competicao.divisao} {...jogos.dados} {...comum} />
+          <Classificacao encerrada={encerrada} divisao={competicao.divisao} superligaId={superligaId} {...jogos.dados} {...comum} />
           <ConfrontoDoPlayoff className="mt-4" partidas={jogos.dados.partidas} {...comum} />
         </ComUltimaRodada>
       )

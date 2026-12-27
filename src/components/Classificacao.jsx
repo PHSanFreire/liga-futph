@@ -1,8 +1,11 @@
+import { useCallback } from 'react'
 import { BandeiraClube } from './Bandeira.jsx'
 import { Link } from 'react-router-dom'
 import { Vazio } from './Estado.jsx'
 import Resultado from './Resultado.jsx'
 import { montarTabela, zonaDa } from '../lib/divisoes.js'
+import { buscarVagas } from '../lib/superligas.js'
+import { useConsulta } from '../lib/useConsulta.js'
 
 // Os pontos vêm logo depois do clube. true: só cabe em tela mais larga (some no celular em pé)
 const colunas = [
@@ -16,14 +19,22 @@ const colunas = [
 ]
 
 const zonas = {
+  champions: { cor: 'bg-blue-600', fundo: 'bg-blue-500/10', rotulo: 'Liga dos Campeões' },
+  continental: { cor: 'bg-orange-500', fundo: 'bg-orange-500/10', rotulo: 'Liga Continental' },
   sobe: { cor: 'bg-success-500', fundo: 'bg-success-500/10', rotulo: 'Sobe direto' },
   playoff: { cor: 'bg-amber-500', fundo: 'bg-amber-500/10', rotulo: 'Playoff de acesso (ida e volta)' },
   cai: { cor: 'bg-red-500', fundo: 'bg-red-500/10', rotulo: 'Rebaixado' },
 }
 
-export default function Classificacao({ encerrada, divisao, inscritos, linhas, nomes, meuClubeId }) {
+export default function Classificacao({ encerrada, divisao, superligaId, inscritos, linhas, nomes, meuClubeId }) {
   const tabela = montarTabela(inscritos, linhas, nomes)
+  // Só a Série A dá vaga continental. Se a leitura falhar, a tabela só fica sem essas cores
+  const buscar = useCallback(async () => ({ data: await buscarVagas() }), [])
+  const { dados: vagasPorLiga } = useConsulta(buscar)
+  const vagas = divisao.nivel === 1 ? vagasPorLiga?.get(superligaId) : null
   const legenda = [
+    vagas?.champions > 0 && zonas.champions,
+    vagas?.continental > 0 && zonas.continental,
     divisao.sobe_direto > 0 && zonas.sobe,
     divisao.sobe_playoff > 0 && zonas.playoff,
     divisao.cai > 0 && zonas.cai,
@@ -47,7 +58,7 @@ export default function Classificacao({ encerrada, divisao, inscritos, linhas, n
           </thead>
           <tbody>
             {tabela.map((l, i) => {
-              const zona = zonaDa(i + 1, tabela.length, divisao)
+              const zona = zonaDa(i + 1, tabela.length, divisao, vagas)
               return (
                 <tr key={l.clube_id} className={`border-t border-slate-800 transition-colors hover:bg-emerald-400/5 ${l.clube_id === meuClubeId ? 'bg-sky-900/60 font-semibold text-sky-200' : zona ? zonas[zona].fundo : ''}`}>
                   <td className="relative py-2.5 pr-1 pl-2 text-center text-slate-400">

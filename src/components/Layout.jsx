@@ -44,7 +44,8 @@ function BotaoInstalar({ className = '' }) {
 
 // Selo com o número de propostas recebidas pendentes; some quando for 0
 function Selo({ item, className = '' }) {
-  const { recebidas, alertas } = usePendencias()
+  const { recebidas: propostas, alertas, vendas } = usePendencias()
+  const recebidas = item.selo === 'vendas' ? vendas.length : propostas
   if (item.selo === 'alertas') {
     // Só o que é urgente: contrato com 60 dias ou menos e clube sem treinador
     const n = alertas ? [...alertas.contratos, ...alertas.staff].filter((c) => c.dias <= 60).length + Number(alertas.vagas.includes('treinador')) : 0
@@ -55,7 +56,7 @@ function Selo({ item, className = '' }) {
       </span>
     )
   }
-  if (item.selo !== 'propostas' || recebidas <= 0) return null
+  if (!['propostas', 'vendas'].includes(item.selo) || recebidas <= 0) return null
   return (
     <span
       role="status"

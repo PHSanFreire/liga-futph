@@ -11,11 +11,14 @@ export function PendenciasProvider({ children }) {
   const { usuario } = useAuth()
   const [recebidas, setRecebidas] = useState(0)
   const [alertas, setAlertas] = useState(null) // contratos acabando, cargos vagos e posições curtas (RPC alertas_do_clube)
+  const [vendas, setVendas] = useState([]) // compra e venda de clube esperando a minha resposta
   const usuarioId = usuario?.id
   const { versao: versaoDoDia } = useLiga()
 
   const atualizar = useCallback(async () => {
     if (!usuarioId) return
+    // Vale também para quem está sem clube
+    supabase.rpc('minhas_vendas_clube').then(({ data, error: falhou }) => !falhou && setVendas((data ?? []).filter((v) => v.minha_vez)))
     try {
       const { data: clube, error } = await supabase.from('clubes').select('id').eq('dono_id', usuarioId).maybeSingle()
       if (error) throw error
@@ -66,6 +69,6 @@ export function PendenciasProvider({ children }) {
     atualizar()
   }, [versaoDoDia, atualizar])
 
-  const valor = useMemo(() => ({ recebidas, alertas, atualizar }), [recebidas, alertas, atualizar])
+  const valor = useMemo(() => ({ recebidas, alertas, vendas, atualizar }), [recebidas, alertas, vendas, atualizar])
   return <PendenciasContext.Provider value={valor}>{children}</PendenciasContext.Provider>
 }

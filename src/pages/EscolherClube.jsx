@@ -2,6 +2,7 @@ import { BandeiraClube } from '../components/Bandeira.jsx'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Carregando, Erro } from '../components/Estado.jsx'
+import OfertaClube from '../components/OfertaClube.jsx'
 import SeletorSuperliga from '../components/SeletorSuperliga.jsx'
 import SiglaSuperliga from '../components/SiglaSuperliga.jsx'
 import Card from '../components/ui/Card.jsx'
@@ -9,6 +10,7 @@ import EmptyState from '../components/ui/EmptyState.jsx'
 import Skeleton from '../components/ui/Skeleton.jsx'
 import Stat from '../components/ui/Stat.jsx'
 import { useAuth } from '../contexts/auth.js'
+import { useToast } from '../contexts/toast.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { useSuperligas } from '../hooks/useSuperligas.js'
 import { normalizar } from '../lib/busca.js'
@@ -28,10 +30,11 @@ const ordens = {
   nome: ['Nome (A-Z)', (a, b) => a.nome.localeCompare(b.nome)],
 }
 
+// clube.dono: já é de outro jogador, então só dá para fazer oferta
 function Cartao({ clube, saldo, ocupado, aoComprar }) {
-  const falta = Number(clube.preco) - saldo
+  const falta = Number(clube.dono ? clube.preco_minimo : clube.preco) - saldo
   const semSaldo = falta > 0
-  let rotulo = 'Comprar'
+  let rotulo = !clube.dono ? 'Comprar' : clube.oferta_minha ? 'Mudar minha oferta' : 'Fazer oferta ao dono'
   if (!clube.pode_comprar) rotulo = semSaldo ? `Faltam ${moeda(falta)}` : 'Indisponível'
 
   return (
@@ -56,10 +59,16 @@ function Cartao({ clube, saldo, ocupado, aoComprar }) {
           </div>
         </div>
 
+        {clube.dono && (
+          <p className="mt-2 rounded-lg bg-sky-950 px-2.5 py-1.5 text-xs text-sky-300">
+            Já tem dono: <b>{clube.dono}</b>
+            {clube.oferta_minha && ` · você ofereceu ${moeda(clube.oferta_minha)}`}
+          </p>
+        )}
         <div className="mt-3 grid grid-cols-3 gap-2">
           <Stat rotulo="Valor do elenco" valor={moeda(clube.valor_elenco)} className="min-w-0 [&_p:last-child]:text-base [&_p:last-child]:break-words" />
           <Stat rotulo="Caixa" valor={moeda(clube.caixa)} className="min-w-0 [&_p:last-child]:text-base [&_p:last-child]:break-words" />
-          <Stat rotulo="Preço" valor={moeda(clube.preco)} destaque className="min-w-0 [&_p:last-child]:text-base [&_p:last-child]:break-words" />
+          <Stat rotulo={clube.dono ? 'Mínimo' : 'Preço'} valor={moeda(clube.dono ? clube.preco_minimo : clube.preco)} destaque className="min-w-0 [&_p:last-child]:text-base [&_p:last-child]:break-words" />
         </div>
 
         <button
@@ -93,6 +102,9 @@ export default function EscolherClube() {
   const { usuario } = useAuth()
   const navegar = useNavigate()
   const { ocupado, executar } = useAcao()
+  const avisar = useToast()
+  const [ofertando, setOfertando] = useState(null) // clube com dono que vai receber a oferta
+  const fecharOferta = useCallback(() => setOfertando(null), [])
   const [texto, setTexto] = useState('')
   const [pais, setPais] = useState('')
   const [superliga, setSuperliga] = useState(null) // null = todas
@@ -108,10 +120,14 @@ export default function EscolherClube() {
     ])
     // Quem já tem clube não vê a lista: nem busca os clubes à venda
     // A RPC não devolve a superliga: ela vem do cadastro do clube
-    const clubes = meuClube
-      ? []
-      : exigir(await supabase.rpc('clubes_a_venda')).map((c) => ({ ...c, superliga_id: porId.get(c.id)?.superliga_id }))
-    return { data: { meuClube, saldo: Number(carteira?.saldo ?? 0), clubes } }
+    const saldo = Number(carteira?.saldo ?? 0)
+    if (meuClube) return { data: { meuClube, saldo, clubes: [] } }
+    const [daMaquina, comDono] = await Promise.all([
+      supabase.rpc('clubes_a_venda').then(exigir),
+      supabase.rpc('clubes_com_dono').then(exigir).catch(() => []), // se falhar, só não aparece quem já tem dono
+    ])
+    const clubes = [...daMaquina, ...comDono.map((c) => ({ ...c, pode_comprar: saldo >= Number(c.preco_minimo) }))].map((c) => ({ ...c, superliga_id: porId.get(c.id)?.superliga_id }))
+    return { data: { meuClube, saldo, clubes } }
   }, [usuario.id])
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
 
@@ -223,9 +239,22 @@ export default function EscolherClube() {
       ) : (
         <ul className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
           {lista.map((c) => (
-            <Cartao key={c.id} clube={c} saldo={saldo} ocupado={ocupado || atualizando} aoComprar={comprar} />
+            <Cartao key={c.id} clube={c} saldo={saldo} ocupado={ocupado || atualizando} aoComprar={c.dono ? setOfertando : comprar} />
           ))}
         </ul>
+      )}
+      {ofertando && (
+        <OfertaClube
+          key={ofertando.id}
+          clube={ofertando}
+          saldo={saldo}
+          aoFechar={fecharOferta}
+          aoEnviar={(texto) => {
+            avisar(texto)
+            fecharOferta()
+            recarregar()
+          }}
+        />
       )}
     </section>
   )
