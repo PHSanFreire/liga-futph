@@ -1,4 +1,4 @@
-import { Pause, Play } from 'lucide-react'
+import { HeartPulse, Pause, Play } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
@@ -167,6 +167,26 @@ function CartaoProposta({ item, nomes, meuClubeId }) {
   )
 }
 
+// Lesão que virou notícia: valor é o número de jogos fora; status, a gravidade
+function CartaoLesao({ item, nomes, meuClubeId }) {
+  return (
+    <li className={`${caixa(Boolean(meuClubeId) && item.clube_a_id === meuClubeId)} flex items-start gap-3 p-3`}>
+      <HeartPulse aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-red-400" />
+      <div className="min-w-0 text-sm">
+        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-slate-300">
+          <Jogador item={item} />
+          <span className="flex min-w-0 items-center">
+            (<Clube id={item.clube_a_id} nomes={nomes} />)
+          </span>
+        </p>
+        <p className="mt-1 text-xs text-slate-400">
+          <b className="text-red-400">{item.status}</b>: fica fora por {Number(item.valor)} jogos
+        </p>
+      </div>
+    </li>
+  )
+}
+
 function CartaoTexto({ item }) {
   return (
     <li className={`${caixa(false)} flex gap-3 p-3`}>
@@ -179,6 +199,7 @@ function CartaoTexto({ item }) {
 function Cartao({ item, nomes, meuClubeId }) {
   if (item.item_tipo === 'partida') return <CartaoPartidaNoticia item={item} nomes={nomes} meuClubeId={meuClubeId} />
   if (item.item_tipo === 'transferencia' || item.item_tipo === 'emprestimo') return <CartaoProposta item={item} nomes={nomes} meuClubeId={meuClubeId} />
+  if (item.item_tipo === 'lesao') return <CartaoLesao item={item} nomes={nomes} meuClubeId={meuClubeId} />
   return <CartaoTexto item={item} />
 }
 
@@ -199,7 +220,8 @@ const doClube = (item, id) => item.clube_a_id === id || item.clube_b_id === id
 const filtros = [
   ['tudo', 'Tudo', () => true],
   ['jogos', 'Jogos', (i) => i.item_tipo === 'partida'],
-  ['mercado', 'Mercado', (i) => i.item_tipo !== 'partida'],
+  ['mercado', 'Mercado', (i) => i.item_tipo !== 'partida' && i.item_tipo !== 'lesao'],
+  ['lesoes', 'Lesões', null], // lista própria (noticias_lesoes): vai mais longe no tempo que as 200 notícias
   ['meu', 'Meu clube', doClube],
 ]
 
@@ -252,13 +274,14 @@ function ListaRolante({ feed, nomes, meuClubeId }) {
 }
 
 // Destaques + lista filtrada. No computador, os destaques ficam ao lado
-function Painel({ feed, destaques, nomes, meuClubeId }) {
+function Painel({ feed, lesoes, destaques, nomes, meuClubeId }) {
   const [filtro, setFiltro] = useState('tudo')
   // Estável por filtro: a auto-rolagem volta ao topo quando a lista muda
   const lista = useMemo(() => {
+    if (filtro === 'lesoes') return lesoes
     const passa = filtros.find(([chave]) => chave === filtro)[2]
     return feed.filter((i) => passa(i, meuClubeId))
-  }, [feed, filtro, meuClubeId])
+  }, [feed, lesoes, filtro, meuClubeId])
 
   return (
     <div className="flex h-[calc(100dvh-13rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col gap-3 lg:h-[calc(100dvh-9rem)] lg:flex-row lg:gap-6">
@@ -281,13 +304,14 @@ export default function Noticias() {
   // Recarrega sozinha quando o dia da liga muda (useConsulta escuta o Realtime)
   const usuarioId = usuario.id
   const buscar = useCallback(async () => {
-    const [feed, clubes, destaques] = await Promise.all([
+    const [feed, clubes, destaques, lesoes] = await Promise.all([
       supabase.rpc('feed_noticias', { p_limite: LIMITE }).then(exigir),
       buscarClubes(usuarioId),
       // Sem os destaques a lista continua funcionando
-      supabase.rpc('noticias_destaque', { p_limite: 6 }).then(exigir).catch(() => []),
+      supabase.rpc('noticias_destaque', { p_limite: 10, p_tudo: true }).then(exigir).catch(() => []),
+      supabase.rpc('noticias_lesoes', { p_limite: 60 }).then(exigir).catch(() => []),
     ])
-    return { data: { feed, destaques, nomes: clubes.porId, meuClubeId: clubes.meuClube?.id } }
+    return { data: { feed, destaques, lesoes: lesoes.map((l) => ({ ...l, item_tipo: 'lesao' })), nomes: clubes.porId, meuClubeId: clubes.meuClube?.id } }
   }, [usuarioId])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar)
 
@@ -301,7 +325,7 @@ export default function Noticias() {
       ) : dados.feed.length === 0 ? (
         <Vazio>Nenhuma notícia ainda.</Vazio>
       ) : (
-        <Painel feed={dados.feed} destaques={dados.destaques} nomes={dados.nomes} meuClubeId={dados.meuClubeId} />
+        <Painel feed={dados.feed} lesoes={dados.lesoes} destaques={dados.destaques} nomes={dados.nomes} meuClubeId={dados.meuClubeId} />
       )}
     </section>
   )

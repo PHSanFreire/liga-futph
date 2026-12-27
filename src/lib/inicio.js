@@ -35,7 +35,7 @@ export async function buscarInicio(usuarioId, hoje) {
   const [{ meuClube, porId }, temporada, destaques] = await Promise.all([
     buscarClubes(usuarioId),
     semQuebrar(supabase.from('temporadas').select('id').eq('ativa', true).order('id', { ascending: false }).limit(1).maybeSingle().then(exigir), null),
-    semQuebrar(supabase.rpc('noticias_destaque', { p_limite: 6 }).then(exigir), []),
+    semQuebrar(supabase.rpc('noticias_destaque', { p_limite: 10, p_tudo: true }).then(exigir), []),
   ])
   const [proximo, resultados, tabela, artilheiros] = await Promise.all([
     meuClube && hoje ? semQuebrar(buscarProximo(meuClube.id, hoje), null) : null,
