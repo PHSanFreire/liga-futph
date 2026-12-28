@@ -15,7 +15,7 @@ export function LigaProvider({ children }) {
   const { usuario } = useAuth()
   const avisar = useToast()
   const usuarioId = usuario?.id
-  const [estado, setEstado] = useState({ hoje: null, falhou: false, versao: 0 })
+  const [estado, setEstado] = useState({ hoje: null, falhou: false, versao: 0, tempo: null })
   // Última data conhecida, para comparar sem depender do render
   const hojeAtual = useRef(null)
 
@@ -28,7 +28,7 @@ export function LigaProvider({ children }) {
       if (anterior && anterior !== nova) {
         limparCache()
         avisar?.(`Novo dia: ${dataCompleta(nova)}`)
-        setEstado((atual) => ({ hoje: nova, falhou: false, versao: atual.versao + 1 }))
+        setEstado((atual) => ({ ...atual, hoje: nova, falhou: false, versao: atual.versao + 1 }))
       } else {
         setEstado((atual) => ({ ...atual, hoje: nova, falhou: false }))
       }
@@ -36,21 +36,24 @@ export function LigaProvider({ children }) {
     [avisar],
   )
 
-  // A data da liga vem só do banco: ela anda quando o admin avança o calendário
+  // A data da liga e o ritmo do relógio vêm só do banco
   const atualizar = useCallback(async () => {
-    const { data, error } = await supabase.rpc('data_liga')
+    const { data, error } = await supabase.rpc('liga_tempo')
     // Se uma atualização falhar, mantém a última data conhecida
-    if (error || !data) setEstado((atual) => ({ ...atual, falhou: true }))
-    else aplicarData(String(data).slice(0, 10))
+    if (error || !data?.data_liga) setEstado((atual) => ({ ...atual, falhou: true }))
+    else {
+      setEstado((atual) => ({ ...atual, tempo: data }))
+      aplicarData(data.data_liga.slice(0, 10))
+    }
   }, [aplicarData])
 
   // Para quando o banco muda por inteiro (reinício da temporada): limpa o cache e sobe a versão
   // mesmo que a data continue a mesma, sem o aviso de "Novo dia"
   const recarregarTudo = useCallback(async () => {
     limparCache()
-    const { data, error } = await supabase.rpc('data_liga')
-    if (!error && data) hojeAtual.current = String(data).slice(0, 10)
-    setEstado((atual) => ({ hoje: hojeAtual.current, falhou: Boolean(error), versao: atual.versao + 1 }))
+    const { data, error } = await supabase.rpc('liga_tempo')
+    if (!error && data?.data_liga) hojeAtual.current = data.data_liga.slice(0, 10)
+    setEstado((atual) => ({ hoje: hojeAtual.current, falhou: Boolean(error), versao: atual.versao + 1, tempo: error ? atual.tempo : data }))
   }, [])
 
   useEffect(() => {

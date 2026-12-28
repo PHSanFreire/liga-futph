@@ -20,13 +20,21 @@ export function SemAtalhos() {
 
 const telas = telasComRoda.map((para) => itensDeNavegacao.find((i) => i.para === para))
 
-// Setas nos cantos de baixo da roda: trocam entre Início, Meu Clube, Competições e Mercado, em círculo
+// Canto de cima da roda: o nome da tela aberta e a posição dela entre as quatro. Setas nos cantos de baixo: trocam entre Início, Meu Clube, Competições e Mercado, em círculo
 export default function SetasDeTela() {
   const { pathname } = useLocation()
   const atual = Math.max(telas.findIndex((t) => t.para === pathname), 0)
   return (
     <>
       <SemAtalhos />
+      <p className="pointer-events-none absolute top-0 -left-2 z-[1] lg:left-0">
+        <span className="font-display block text-[15px] leading-none font-bold tracking-wide whitespace-nowrap text-emerald-400 uppercase">{telas[atual].rotulo}</span>
+        <span aria-hidden="true" className="mt-1.5 flex gap-1">
+          {telas.map((t, i) => (
+            <span key={t.para} className={`h-1.5 rounded-full ${i === atual ? 'w-4 bg-emerald-400' : 'w-1.5 bg-slate-700'}`} />
+          ))}
+        </span>
+      </p>
       {[-1, 1].map((lado) => {
         const tela = telas[(atual + lado + telas.length) % telas.length]
         return (

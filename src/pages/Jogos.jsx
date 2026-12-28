@@ -4,6 +4,8 @@ import { MinhasApostas, RankingApostas } from '../components/ApostasFeitas.jsx'
 import CaixaDaCasa from '../components/CaixaDaCasa.jsx'
 import Emblema from '../components/Emblema.jsx'
 import Escudo from '../components/Escudo.jsx'
+import HoraReal from '../components/HoraReal.jsx'
+import SeloDuelo from '../components/SeloDuelo.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 import Tabs from '../components/ui/Tabs.jsx'
@@ -63,7 +65,8 @@ function Jogo({ jogo: j, nomes, meuClubeId, legenda, selo, hoje, escolhido, aoEs
   )
   return (
     <li className={`rounded-xl border p-3 ${meu ? 'border-sky-700 bg-sky-950/60' : 'border-slate-800 bg-slate-900'}`}>
-      {selo && (
+      <SeloDuelo a={j.mandante_id} b={j.visitante_id} className="mb-1.5" />
+      {selo && selo !== 'Duelo' && (
         <p className="mb-1 text-center">
           <span className="rounded-full bg-emerald-950 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">{selo}</span>
         </p>
@@ -75,6 +78,7 @@ function Jogo({ jogo: j, nomes, meuClubeId, legenda, selo, hoje, escolhido, aoEs
         {time(j.visitante_id, true)}
       </div>
       <p className="mt-1 text-center text-xs text-slate-500">{dataHoraJogo(j.agendada_para)}</p>
+      <p className="text-center leading-4"><HoraReal dia={j.data_jogo} /></p>
       <div className="mt-2 grid grid-cols-3 gap-1.5">
         {PALPITES.map((rotulo, i) => (
           <button
@@ -83,14 +87,11 @@ function Jogo({ jogo: j, nomes, meuClubeId, legenda, selo, hoje, escolhido, aoEs
             disabled={!liberado(rotulo)}
             onClick={() => aoEscolher(j, rotulo, j.odds[i])}
             aria-pressed={escolhido === rotulo}
-            className={`flex min-h-11 items-center justify-between rounded-lg border px-2.5 disabled:opacity-60 ${
-              escolhido === rotulo ? 'border-emerald-500 bg-emerald-500 text-slate-950' : j.odds[i] === menor ? 'border-emerald-400/60 bg-emerald-950 text-emerald-400' : 'border-slate-700'
+            className={`flex min-h-11 items-center justify-center rounded-lg border px-2.5 disabled:opacity-60 ${
+              escolhido === rotulo ? 'border-emerald-500 bg-emerald-500 text-slate-950' : j.odds[i] === menor ? 'border-emerald-400/60 bg-emerald-950 text-emerald-400' : i === 1 ? 'border-slate-700 bg-slate-800' : 'border-slate-700'
             }`}
           >
-            <span className={`text-xs ${escolhido === rotulo ? '' : 'text-slate-500'}`}>
-              <span aria-hidden="true">{rotulo}</span>
-              <span className="sr-only">{['Vitória do mandante', 'Empate', 'Vitória do visitante'][i]}</span>
-            </span>
+            <span className="sr-only">{['Vitória do mandante', 'Empate', 'Vitória do visitante'][i]} </span>
             <span className="text-sm font-bold tabular-nums">{numeroOdd(j.odds[i])}</span>
           </button>
         ))}
@@ -193,7 +194,7 @@ export default function Jogos() {
       <Tabs opcoes={[['jogos', 'Jogos'], ['apostas', 'Minhas apostas'], ['ranking', 'Ranking'], ['casa', 'A casa']]} ativa={aba} aoMudar={(a) => setParams(a === 'jogos' ? {} : { aba: a }, { replace: true })} className="mt-3 mb-2" />
       {aba === 'jogos' && (
         <p className="mb-3 text-sm text-slate-400">
-          {dados && `Até ${data(dados.ate)}. `}1 é o time da casa, X é empate e 2 é o visitante. Quanto menor a odd, mais chance. Toque numa odd para apostar rake, que é fictício e não vale dinheiro.
+          {dados && `Até ${data(dados.ate)}. `}A odd do meio é a do empate. Quanto menor a odd, mais chance. Toque numa odd para apostar rake, que é fictício e não vale dinheiro.
         </p>
       )}
       {conteudo}

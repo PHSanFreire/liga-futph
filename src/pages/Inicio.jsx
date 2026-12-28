@@ -1,6 +1,7 @@
 import { Briefcase, ChevronRight, Coins, Dices, Lightbulb, Newspaper, Search, Shield, Sprout, Star, Trophy, UserPlus, Users } from 'lucide-react'
 import { useCallback } from 'react'
 import { Link } from 'react-router-dom'
+import AvisoDuelo from '../components/AvisoDuelo.jsx'
 import AvisoVendaClube from '../components/AvisoVendaClube.jsx'
 import { BandeiraJogador } from '../components/Bandeira.jsx'
 import CentroDoClube from '../components/CentroDoClube.jsx'
@@ -131,6 +132,7 @@ export default function Inicio() {
         </div>
         <div className="min-w-0 space-y-4">
         {!meuClube && <SemClube />}
+        <AvisoDuelo />
         <AvisoVendaClube />
         {recebidas > 0 && (
           <Link to="/mercado?aba=propostas" className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-emerald-400/60 bg-emerald-950 px-3 text-sm font-semibold text-emerald-400">

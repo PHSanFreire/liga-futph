@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { dataHoraJogo, jogada, textoPenaltis } from '../lib/partidas.js'
 import GolsDaPartida from './GolsDaPartida.jsx'
+import HoraReal from './HoraReal.jsx'
 import Escudo from './Escudo.jsx'
 import Odds from './Odds.jsx'
+import SeloDuelo from './SeloDuelo.jsx'
 import SiglaSuperliga from './SiglaSuperliga.jsx'
 
 const resultados = {
@@ -31,6 +33,7 @@ export default function CartaoPartida({ partida: p, nomes, meuClubeId, resultado
         {...(expansivel ? { type: 'button', onClick: () => setAberto((a) => !a), 'aria-expanded': aberto } : {})}
         className="block w-full p-3"
       >
+        <SeloDuelo a={p.mandante_id} b={p.visitante_id} className="mb-1.5" />
         {p.rotulo && <span className="mb-1 block text-center text-[11px] font-semibold text-amber-300">{p.rotulo}</span>}
         <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-sm">
           <span className="flex min-w-0 items-center justify-end gap-1 font-medium">
@@ -57,6 +60,7 @@ export default function CartaoPartida({ partida: p, nomes, meuClubeId, resultado
           {situacoes[p.status] && <span className="font-semibold text-amber-300"> · {situacoes[p.status]}</span>}
           {expansivel && <span aria-hidden="true"> {aberto ? '▲' : '▼'}</span>}
         </span>
+        {p.status === 'agendada' && <HoraReal dia={p.data_jogo} className="mt-0.5 block text-center" />}
         {p.status === 'agendada' && <Odds id={p.id} className="block text-center" />}
       </Resumo>
       {expansivel && aberto && (

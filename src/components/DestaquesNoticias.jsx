@@ -1,21 +1,24 @@
-import { CalendarDays, Coins, Flame, Handshake, HeartPulse, Medal, Star, Trophy, Zap } from 'lucide-react'
+import { CalendarDays, Coins, Flame, Handshake, HeartPulse, Medal, Star, Swords, Trophy, Zap } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useOrigens } from '../contexts/origens.js'
 import { tempoDaLesao } from '../lib/disponibilidade.js'
 import { data, moeda } from '../lib/formato.js'
 import { dataHoraJogo } from '../lib/partidas.js'
+import HoraReal from './HoraReal.jsx'
 import { nomeDaCompeticao } from '../lib/superligas.js'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import GolsDaPartida from './GolsDaPartida.jsx'
 import Odds from './Odds.jsx'
 import PosBadge from './PosBadge.jsx'
+import SeloDuelo from './SeloDuelo.jsx'
 import Card from './ui/Card.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
 
 // O motivo vem pronto do banco (noticias_destaque); aqui só o ícone. Motivo novo = estrela.
 const icones = {
+  Duelo: Swords,
   Final: Trophy,
   Semifinal: Trophy,
   'Quartas de final': Trophy,
@@ -33,7 +36,7 @@ const icones = {
 
 function Motivo({ item }) {
   const vemAi = item.item_tipo === 'proximo'
-  const Icone = vemAi ? CalendarDays : (icones[item.motivo] ?? Star)
+  const Icone = vemAi && item.motivo !== 'Duelo' ? CalendarDays : (icones[item.motivo] ?? Star)
   return (
     <span className="flex items-center gap-1.5 pr-3 text-xs font-semibold text-ouro">
       <Icone aria-hidden="true" className="size-4 shrink-0" />
@@ -59,6 +62,7 @@ function Partida({ item, nome, aoAbrir }) {
     <button type="button" onClick={() => aoAbrir(item)} className="block h-full w-full text-left">
       <Card interativo className="flex h-full min-h-32 flex-col gap-2 p-3">
         <Motivo item={item} />
+        <SeloDuelo a={item.clube_a_id} b={item.clube_b_id} className="justify-start!" />
         <span className="flex flex-1 flex-col justify-center gap-1.5">
           <LinhaDoTime id={item.clube_a_id} nome={nome(item.clube_a_id)} gols={item.gols_a} venceu={saldo >= 0} />
           <LinhaDoTime id={item.clube_b_id} nome={nome(item.clube_b_id)} gols={item.gols_b} venceu={saldo <= 0} />
@@ -103,6 +107,7 @@ function Proximo({ item, nome }) {
     <Link to="/jogos" className="block h-full">
       <Card interativo className="flex h-full min-h-32 flex-col gap-2 p-3">
         <Motivo item={item} />
+        <SeloDuelo a={item.clube_a_id} b={item.clube_b_id} className="justify-start!" />
         <span className="flex flex-1 flex-col justify-center gap-1.5">
           {[item.clube_a_id, item.clube_b_id].map((id) => (
             <span key={id} className="flex items-center gap-2 text-slate-100">
@@ -113,6 +118,7 @@ function Proximo({ item, nome }) {
         </span>
         <span className="flex flex-col text-xs font-semibold text-emerald-400">
           {dataHoraJogo(item.status)}
+          <HoraReal dia={item.dia} />
           <Odds id={item.partida_id} />
         </span>
         <span className="truncate text-[11px] text-slate-500">

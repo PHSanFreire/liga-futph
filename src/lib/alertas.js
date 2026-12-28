@@ -8,11 +8,12 @@ const faltam = (n) => (n <= 0 ? 'acaba hoje' : n === 1 ? 'falta 1 dia' : `faltam
 // Só o que é urgente (selo do menu e da roda): contrato com 60 dias ou menos e clube sem treinador
 export const contarUrgentes = (a) => (a ? [...a.contratos, ...a.staff].filter((c) => c.dias <= URGENTE).length + Number(a.vagas.includes('treinador')) : 0)
 
-// Lista pronta para a tela, do mais grave para o menos. Os dados vêm de alertas_do_clube (PendenciasContext).
+// Lista pronta para a tela: jogos contra outros donos e, depois, do mais grave para o menos. Os dados vêm de alertas_do_clube (PendenciasContext).
 // titulo e texto: caixa do Início; curto: barrinha do Meu Clube
 export function montarAlertas(a) {
   const curtas = a.curtas.map((c) => c.pos)
-  return [
+  const duelos = (a.duelos ?? []).map((d) => ({ chave: `d-${d.id}`, duelo: true, titulo: `Duelo contra ${d.apelido}`, curto: `Duelo contra ${d.apelido} (${d.adversario}), ${data(d.dia)}`, texto: `${d.competicao}, ${d.em_casa ? 'em casa' : 'fora'}.`, para: '/meu-clube#escalacao' }))
+  const outros = [
     ...a.vagas.map((f) => ({ chave: `v-${f}`, urgente: f === 'treinador', titulo: `Seu clube está sem ${FUNCOES[f] ?? f}`, curto: `Sem ${FUNCOES[f] ?? f}`, texto: f === 'treinador' ? 'O time inteiro rende menos sem ele.' : 'O cargo vago rende abaixo do normal.', para: '/mercado?aba=treinadores' })),
     ...[
       ...a.contratos.map((c) => ({ ...c, chave: `c-${c.id}`, quem: c.nome, titulo: `Contrato de ${c.nome} (${c.posicao} ${c.nota})`, para: `/meu-clube?renovar=${c.id}` })),
@@ -24,4 +25,5 @@ export function montarAlertas(a) {
     ...(a.aposentados ?? []).map((j) => ({ chave: `a-${j.id}`, urgente: false, titulo: `${j.nome} (${j.posicao} ${j.nota}) se aposentou`, curto: `${j.nome} se aposentou aos ${j.idade} anos`, texto: `Parou aos ${j.idade} anos e saiu do elenco. O salário dele também sai da folha.`, para: '/mercado?aba=sugestoes' })),
     ...(curtas.length > 0 ? [{ chave: 'curtas', urgente: a.elenco < 20, titulo: `Faltam opções de ${curtas.join(', ')}`, curto: `Faltam opções de ${curtas.join(', ')}`, texto: `Seu elenco tem ${a.elenco} jogadores. O scout separou quem cabe no caixa.`, para: '/mercado?aba=sugestoes' }] : []),
   ].sort((x, y) => Number(y.urgente) - Number(x.urgente))
+  return [...duelos, ...outros]
 }

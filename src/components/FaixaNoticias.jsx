@@ -7,6 +7,7 @@ import { buscarNoticiasDaSerie, chaves } from '../lib/telas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Escudo from './Escudo.jsx'
 import FaixaRolante from './FaixaRolante.jsx'
+import HoraReal from './HoraReal.jsx'
 import Odds from './Odds.jsx'
 
 function Item({ item, nome }) {
@@ -33,6 +34,7 @@ function Item({ item, nome }) {
             {clube(item.clube_a_id)}
             <b className="font-display text-emerald-400 tabular-nums">{item.item_tipo === 'partida' ? `${item.gols_a} x ${item.gols_b}` : 'x'}</b>
             {clube(item.clube_b_id)}
+            {item.item_tipo === 'proximo' && <HoraReal dia={item.dia} curta className="ml-auto pl-2" />}
           </>
         ) : item.item_tipo === 'lesao' ? (
           <>

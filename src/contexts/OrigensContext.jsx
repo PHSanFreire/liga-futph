@@ -3,6 +3,7 @@ import { exigir } from '../lib/dados.js'
 import { buscarEmBlocos } from '../lib/partidas.js'
 import { buscarSuperligas, siglaDa } from '../lib/superligas.js'
 import { supabase } from '../lib/supabase.js'
+import { useLiga } from './liga.js'
 import { OrigensContext } from './origens.js'
 
 // As RPCs passam do limite de linhas por resposta (os jogadores são milhares): lê em blocos
@@ -33,10 +34,17 @@ async function buscarEscudos() {
   return { escudos: new Map(linhas.map((l) => [l.clube_id, l.url])) }
 }
 
+// Apelido do dono de cada clube que tem dono
+async function buscarDonos() {
+  const linhas = exigir(await supabase.from('clubes').select('id, perfis!dono_id(apelido)').not('dono_id', 'is', null))
+  return { donos: new Map(linhas.map((l) => [l.id, l.perfis?.apelido])) }
+}
+
 // Carrega uma vez, depois do login, de onde vem cada clube e cada jogador (bandeiras e siglas).
 // Fica em memória enquanto o app estiver aberto; o cruzamento com as listas é feito pelo id.
 export function OrigensProvider({ children }) {
-  const [origens, setOrigens] = useState({ clubes: new Map(), jogadores: new Map(), superligas: new Map(), escudos: new Map() })
+  const [origens, setOrigens] = useState({ clubes: new Map(), jogadores: new Map(), superligas: new Map(), escudos: new Map(), donos: new Map() })
+  const { versao: versaoDoDia } = useLiga()
 
   useEffect(() => {
     let ativo = true
@@ -50,6 +58,17 @@ export function OrigensProvider({ children }) {
       ativo = false
     }
   }, [])
+
+  // Clube pode trocar de dono: confere a cada dia da liga
+  useEffect(() => {
+    let ativo = true
+    buscarDonos()
+      .then((parte) => ativo && setOrigens((atual) => ({ ...atual, ...parte })))
+      .catch(() => {})
+    return () => {
+      ativo = false
+    }
+  }, [versaoDoDia])
 
   const atualizarEscudos = useCallback(() => buscarEscudos().then((parte) => setOrigens((atual) => ({ ...atual, ...parte }))), [])
   const valor = useMemo(() => ({ ...origens, atualizarEscudos }), [origens, atualizarEscudos])

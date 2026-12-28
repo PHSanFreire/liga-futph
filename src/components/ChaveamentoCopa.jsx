@@ -10,7 +10,9 @@ import { useConsulta } from '../lib/useConsulta.js'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import Escudo from './Escudo.jsx'
 import GolsDaPartida from './GolsDaPartida.jsx'
+import HoraReal from './HoraReal.jsx'
 import Odds from './Odds.jsx'
+import SeloDuelo from './SeloDuelo.jsx'
 import SiglaSuperliga from './SiglaSuperliga.jsx'
 import Card from './ui/Card.jsx'
 import Tabs from './ui/Tabs.jsx'
@@ -95,6 +97,7 @@ function CartaoConfronto({ jogo: j, partidas, meuClubeId }) {
 
   return (
     <li className={`overflow-hidden rounded-xl border bg-slate-900 ${meuConfronto ? 'border-sky-700' : 'border-slate-800'} ${j.status === 'cancelada' ? 'opacity-60' : ''}`}>
+      <SeloDuelo a={j.mandante_id} b={j.visitante_id} className="pt-2" />
       {j.duplo && <p className="border-b border-slate-800 px-3 py-1 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">Ida e volta · agregado</p>}
       {['mandante', 'visitante'].map((lado) => (
         <Lado
@@ -118,6 +121,7 @@ function CartaoConfronto({ jogo: j, partidas, meuClubeId }) {
                   <span className="font-semibold text-slate-300">{p.perna === 1 ? 'Ida' : 'Volta'}</span> · {nomeDe(p.mandante_id)}{' '}
                   {jogada(p) ? <span className="font-bold text-slate-200 tabular-nums">{p.gols_mandante} x {p.gols_visitante}</span> : 'x'} {nomeDe(p.visitante_id)}
                   <span className="block text-[11px] text-slate-500">{jogada(p) ? quandoJoga(p) : textoDoJogo(p)}</span>
+                  {p?.status === 'agendada' && <HoraReal dia={p.data_jogo} className="block" />}
                   {p.status === 'agendada' && <Odds id={p.id} className="block" />}
                 </span>
               </JogoDaCopa>
@@ -129,6 +133,7 @@ function CartaoConfronto({ jogo: j, partidas, meuClubeId }) {
           <JogoDaCopa partida={unica}>
             <span className="min-w-0 flex-1">
               {textoDoJogo(unica) ?? dataCurta(j.data_jogo)}
+              {unica?.status === 'agendada' && <HoraReal dia={unica.data_jogo} className="block" />}
               {unica?.status === 'agendada' && <Odds id={unica.id} className="block" />}
             </span>
           </JogoDaCopa>
