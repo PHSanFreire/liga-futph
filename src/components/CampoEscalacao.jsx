@@ -7,6 +7,7 @@ import { posicionarTitulares } from '../lib/formacoes.js'
 import { nomeCurto } from '../lib/nomes.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { BandeiraJogador } from './Bandeira.jsx'
+import BotoesPequenos from './BotoesPequenos.jsx'
 import { BarraEnergia } from './Energia.jsx'
 import EditorEscalacao from './EditorEscalacao.jsx'
 import { Erro } from './Estado.jsx'
@@ -117,8 +118,9 @@ function Consulta({ dados, numeros, todos, fora, energias }) {
 // Campo com a escalação titular do clube (traz o próprio título) + reservas.
 // clubeId: clube a mostrar; fora: Map (jogador_id) de indisponíveis, opcional; energias: Map de useEnergiaElenco, opcional;
 // podeEditar: o dono muda formação e jogadores direto no campo (EditorEscalacao); aoRenovar(jogador_id): abre a renovação;
+// atalhos: botões pequenos da tela do dono, que ficam junto dos do time;
 // versao: qualquer valor que, ao mudar, recarrega os dados (ex.: escalação refeita).
-export default function CampoEscalacao({ clubeId, fora, versao, energias, podeEditar = false, aoRenovar }) {
+export default function CampoEscalacao({ clubeId, fora, versao, energias, podeEditar = false, aoRenovar, atalhos }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const buscar = useCallback(async () => ({ data: await buscarEscalacaoDoClube(clubeId, podeEditar) }), [clubeId, versao, podeEditar])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
@@ -135,7 +137,12 @@ export default function CampoEscalacao({ clubeId, fora, versao, energias, podeEd
   if (erro && !dados) return <Erro erro={erro} aoTentar={recarregar} />
   if (!pronto) return null
   if (!pronto.completo) {
-    return <p className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-center text-sm text-slate-400">Escalação não definida</p>
+    return (
+      <>
+        <p className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-center text-sm text-slate-400">Escalação não definida</p>
+        {atalhos && <BotoesPequenos className="mt-2" rotulo="Ajustes do clube" itens={atalhos} />}
+      </>
+    )
   }
 
   if (podeEditar && dados.edicao) {
@@ -154,6 +161,7 @@ export default function CampoEscalacao({ clubeId, fora, versao, energias, podeEd
         energias={energias}
         aoGravar={recarregar}
         aoRenovar={aoRenovar}
+        atalhos={atalhos}
       />
     )
   }

@@ -36,6 +36,17 @@ export default function Vestiario({ aoNegociar }) {
   const [Icone, cor, texto] = clima(Number(dados.clima))
   const chateados = dados.lista.filter((j) => j.pediu || j.humor < LIMITE || j.promessa_ate)
 
+  if (chateados.length === 0) {
+    return (
+      <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-400">
+        <Icone aria-hidden="true" className={`size-4 shrink-0 ${cor}`} />
+        <span>
+          <b className="font-semibold text-slate-300">Vestiário:</b> {texto} Ninguém está reclamando agora.
+        </span>
+      </p>
+    )
+  }
+
   async function prometer(j) {
     if (!(await confirmar(`Prometer mais jogos a ${j.nome}? Ele se acalma, mas você tem 42 dias da liga para cumprir. Se não cumprir, ele fica pior do que está.`))) return
     executar('prometer_jogos', { p_jogador: j.id }, `${j.nome} vai esperar. Agora coloque ele para jogar.`, recarregar)
@@ -47,11 +58,9 @@ export default function Vestiario({ aoNegociar }) {
       <div className="rounded-xl border border-slate-800 bg-slate-900">
         <p className="flex items-center gap-2 p-3 text-sm">
           <Icone aria-hidden="true" className={`size-5 shrink-0 ${cor}`} />
-          <span>
-            {texto} {chateados.length === 0 && 'Ninguém está reclamando agora.'}
-          </span>
+          <span>{texto}</span>
         </p>
-        {chateados.length > 0 && (
+        {/* Quem reclama */}
           <ul className="divide-y divide-slate-800 border-t border-slate-800">
             {chateados.map((j) => (
               <li key={j.id} className="space-y-2 p-3">
@@ -88,7 +97,6 @@ export default function Vestiario({ aoNegociar }) {
               </li>
             ))}
           </ul>
-        )}
       </div>
     </section>
   )

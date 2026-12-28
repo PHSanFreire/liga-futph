@@ -1,0 +1,22 @@
+import { data } from './formato.js'
+
+const FUNCOES = { treinador: 'treinador', fisiologista: 'fisiologista', medico: 'médico', scout: 'scout', diretor: 'diretor', olheiro: 'olheiro', analista: 'analista de desempenho', psicologo: 'psicólogo', comercial: 'gerente comercial' }
+const URGENTE = 60 // dias da liga
+
+const faltam = (n) => (n <= 0 ? 'acaba hoje' : n === 1 ? 'falta 1 dia' : `faltam ${n} dias`)
+
+// Lista pronta para a tela, do mais grave para o menos. Os dados vêm de alertas_do_clube (PendenciasContext).
+// titulo e texto: caixa do Início; curto: barrinha do Meu Clube
+export function montarAlertas(a) {
+  const curtas = a.curtas.map((c) => c.pos)
+  return [
+    ...a.vagas.map((f) => ({ chave: `v-${f}`, urgente: f === 'treinador', titulo: `Seu clube está sem ${FUNCOES[f] ?? f}`, curto: `Sem ${FUNCOES[f] ?? f}`, texto: f === 'treinador' ? 'O time inteiro rende menos sem ele.' : 'O cargo vago rende abaixo do normal.', para: '/mercado?aba=treinadores' })),
+    ...[
+      ...a.contratos.map((c) => ({ ...c, chave: `c-${c.id}`, quem: c.nome, titulo: `Contrato de ${c.nome} (${c.posicao} ${c.nota})`, para: `/meu-clube?renovar=${c.id}` })),
+      ...a.staff.map((s) => ({ ...s, chave: `s-${s.id}`, quem: `${s.nome}, ${FUNCOES[s.funcao] ?? s.funcao}`, titulo: `Contrato de ${s.nome}, ${FUNCOES[s.funcao] ?? s.funcao}`, para: '/meu-clube#comissao' })),
+    ]
+      .sort((x, y) => x.dias - y.dias)
+      .map((c) => ({ ...c, urgente: c.dias <= URGENTE, curto: `Contrato de ${c.quem}: ${faltam(c.dias)}`, texto: `Acaba em ${data(c.fim)} (${faltam(c.dias)}). Se não renovar, ele sai de graça.` })),
+    ...(curtas.length > 0 ? [{ chave: 'curtas', urgente: a.elenco < 20, titulo: `Faltam opções de ${curtas.join(', ')}`, curto: `Faltam opções de ${curtas.join(', ')}`, texto: `Seu elenco tem ${a.elenco} jogadores. O scout separou quem cabe no caixa.`, para: '/mercado?aba=sugestoes' }] : []),
+  ].sort((x, y) => Number(y.urgente) - Number(x.urgente))
+}

@@ -1,8 +1,7 @@
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
-import { Lightbulb, UserMinus, UserPlus } from 'lucide-react'
+import { Dumbbell, Landmark, Lightbulb, UserMinus, UserPlus } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import AlertasDoClube from '../components/AlertasDoClube.jsx'
 import BaseClube from '../components/BaseClube.jsx'
 import CampoEscalacao from '../components/CampoEscalacao.jsx'
 import { Enfermaria, Situacao } from '../components/Disponibilidade.jsx'
@@ -65,9 +64,6 @@ async function buscarCedidos(clubeId) {
     .sort((a, b) => b.nota - a.nota || a.nome.localeCompare(b.nome))
 }
 
-const atalho =
-  'flex min-h-12 items-center justify-center gap-2 rounded-xl border border-emerald-400/50 bg-slate-900 px-3 text-sm font-semibold text-emerald-400 hover:border-emerald-400'
-
 // Alerta quando faltam 180 dias da liga ou menos, igual a alertas_do_clube
 const AVISO_VENCIMENTO = 180
 
@@ -101,6 +97,8 @@ export default function MeuClube() {
   const [negociando, setNegociando] = useState(null)
   const fecharNegociacao = useCallback(() => setNegociando(null), [])
   const [vendo, setVendo] = useState(null) // jogador com a página aberta
+  const [ajuste, setAjuste] = useState(null) // janela aberta: 'treino' | 'estadio'
+  const fecharAjuste = useCallback(() => setAjuste(null), [])
   const fecharPagina = useCallback(() => setVendo(null), [])
   const { hoje } = useLiga()
   const { textoDoClube } = useSuperligas()
@@ -179,6 +177,18 @@ export default function MeuClube() {
     )
   }
 
+  // Ficam junto dos botões do time, embaixo do campo
+  const atalhos = [
+    ...(Number(parametros.motor_deptos) === 1
+      ? [
+          { chave: 'contratar', rotulo: 'Contratar', Icone: UserPlus, dica: 'Quem contratar', para: '/mercado?aba=sugestoes' },
+          { chave: 'negociar', rotulo: 'Negociar', Icone: UserMinus, dica: 'Quem negociar', para: '/mercado?aba=sugestoes&ver=negociar' },
+        ]
+      : []),
+    { chave: 'treino', rotulo: 'Treino', Icone: Dumbbell, dica: 'Treino e rodízio', aoTocar: () => setAjuste('treino') },
+    { chave: 'estadio', rotulo: 'Estádio', Icone: Landmark, dica: 'Ingresso e tamanho do estádio', aoTocar: () => setAjuste('estadio') },
+  ]
+
   return (
     <section>
       {/* O campo é o destaque da tela: o resumo do clube fica numa linha discreta, treinador e departamentos no fim */}
@@ -204,37 +214,11 @@ export default function MeuClube() {
         </p>
       </header>
 
-      <AlertasDoClube className="mt-3" />
-
       <div className="mt-3">
-        <CampoEscalacao key={meuClube.id} clubeId={meuClube.id} fora={disponibilidade?.fora} energias={energias} podeEditar aoRenovar={setRenovando} />
+        <CampoEscalacao key={meuClube.id} clubeId={meuClube.id} fora={disponibilidade?.fora} energias={energias} podeEditar aoRenovar={setRenovando} atalhos={atalhos} />
       </div>
 
-      {Number(parametros.motor_deptos) === 1 && (
-        <nav aria-label="Conselhos da comissão técnica" className="mt-4 grid grid-cols-2 gap-2">
-          <Link to="/mercado?aba=sugestoes" className={atalho}>
-            <UserPlus aria-hidden="true" className="size-5 shrink-0" />
-            Quem contratar
-          </Link>
-          <Link to="/mercado?aba=sugestoes&ver=negociar" className={atalho}>
-            <UserMinus aria-hidden="true" className="size-5 shrink-0" />
-            Quem negociar
-          </Link>
-        </nav>
-      )}
-
-      <Vestiario key={`vest-${meuClube.id}`} aoNegociar={setNegociando} />
-      <Preparacao key={`prep-${meuClube.id}`} porId={porId} />
-      <Estadio key={`est-${meuClube.id}`} porId={porId} aoMudar={recarregar} />
-
-      <div className="mt-4">
-      {disponibilidade ? (
-        <Enfermaria jogadores={elenco} fora={disponibilidade.fora} />
-      ) : (
-        <p className="mt-3 rounded-xl border border-amber-800 bg-amber-950/50 p-3 text-xs text-amber-300">
-          Não foi possível carregar lesões e suspensões.
-        </p>
-      )}
+      <div>
       <SectionTitle>Elenco ({elenco.length})</SectionTitle>
       <p className="mb-2 text-xs text-slate-500">Toque no jogador para ver tudo: contrato, números e a opinião da comissão.</p>
       {elenco.length === 0 ? (
@@ -255,6 +239,14 @@ export default function MeuClube() {
           ))}
         </ul>
       )}
+
+      <Vestiario key={`vest-${meuClube.id}`} aoNegociar={setNegociando} />
+      {!disponibilidade && (
+        <p className="mt-3 rounded-xl border border-amber-800 bg-amber-950/50 p-3 text-xs text-amber-300">
+          Não foi possível carregar lesões e suspensões.
+        </p>
+      )}
+      {elenco.some((j) => disponibilidade?.fora.has(j.id)) && <Enfermaria jogadores={elenco} fora={disponibilidade.fora} />}
 
       <BaseClube
         key={`base-${meuClube.id}`}
@@ -331,6 +323,11 @@ export default function MeuClube() {
               )}
             </div>
           </ResumoJogador>
+        </FolhaInferior>
+      )}
+      {ajuste && (
+        <FolhaInferior titulo={ajuste === 'treino' ? 'Treino e rodízio' : 'Estádio'} aoFechar={fecharAjuste} centro larga>
+          {ajuste === 'treino' ? <Preparacao porId={porId} /> : <Estadio porId={porId} aoMudar={recarregar} />}
         </FolhaInferior>
       )}
       {jogadorNegociando && (

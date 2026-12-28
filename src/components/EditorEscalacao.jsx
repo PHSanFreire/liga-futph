@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Check, ChevronDown, FileText, Gauge, History, Move, Pencil, RotateCcw, Sparkles, Wand2 } from 'lucide-react'
+import { ArrowLeftRight, BatteryLow, Check, ChevronDown, FileText, Gauge, History, Move, Pencil, RotateCcw, Sparkles, Wand2 } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useToast } from '../contexts/toast.js'
 import { useAcao } from '../hooks/useAcao.js'
@@ -7,7 +7,9 @@ import { distribuir, modeloDe, perdaNoLugar } from '../lib/escalacao.js'
 import { posicionarTitulares } from '../lib/formacoes.js'
 import { nomeCurto } from '../lib/nomes.js'
 import { nomeDaPosicao } from '../lib/posicao.js'
+import AvisosDoClube from './AvisosDoClube.jsx'
 import { BandeiraJogador } from './Bandeira.jsx'
+import BotoesPequenos from './BotoesPequenos.jsx'
 import { BarraEnergia } from './Energia.jsx'
 import EscolherFormacao from './EscolherFormacao.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
@@ -21,42 +23,6 @@ import Tabs from './ui/Tabs.jsx'
 
 const FORA = 100 // indisponível só entra se não houver mais ninguém
 const MOTIVOS = { suspensao: 'suspenso', lesao: 'machucado' }
-
-// Ações sobre o time inteiro, logo abaixo do campo
-function AcoesDoTime({ poupar, temAnterior, auto, ocupado, aoMelhores, aoAutomatica, aoAnterior, aoPoupar }) {
-  const botao = 'flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border px-1 text-xs font-semibold disabled:cursor-default'
-  const comum = 'border-slate-800 bg-slate-900 text-slate-200 hover:border-emerald-400/50 disabled:opacity-40'
-  return (
-    <div className="mt-3 space-y-2">
-      <div className="grid grid-cols-3 gap-2">
-        <button type="button" onClick={aoMelhores} title="Pôr os melhores nesta formação" className={`${botao} ${comum}`}>
-          <Sparkles aria-hidden="true" className="size-4 text-emerald-400" /> Os melhores
-        </button>
-        <button
-          type="button"
-          disabled={auto || ocupado}
-          aria-pressed={auto}
-          onClick={aoAutomatica}
-          title={auto ? 'O sistema já escolhe o time antes de cada jogo' : 'Deixar o sistema escolher antes de cada jogo'}
-          className={`${botao} ${auto ? 'border-emerald-400 bg-emerald-950 text-emerald-400' : comum}`}
-        >
-          <Wand2 aria-hidden="true" className="size-4 text-emerald-400" /> {auto ? 'Automático ligado' : 'Automático'}
-        </button>
-        <button type="button" disabled={!temAnterior || ocupado} onClick={aoAnterior} title="Voltar à escalação anterior" className={`${botao} ${comum}`}>
-          <RotateCcw aria-hidden="true" className="size-4 text-emerald-400" /> Time anterior
-        </button>
-      </div>
-      <label className={`flex min-h-11 items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-900 px-3 text-sm ${auto ? 'opacity-60' : 'cursor-pointer'}`}>
-        Poupar quem estiver cansado
-        <input type="checkbox" role="switch" checked={poupar || auto} disabled={auto} onChange={(e) => aoPoupar(e.target.checked)} className="peer sr-only" />
-        <span
-          aria-hidden="true"
-          className="relative h-6 w-11 shrink-0 rounded-full bg-slate-600 transition-colors peer-checked:bg-emerald-500 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-400 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"
-        />
-      </label>
-    </div>
-  )
-}
 
 // Linha de um jogador: a nota já é a do lugar pedido (lugar nulo = a de origem). detalhe: linha extra
 function Reserva({ j, nota, desconto, fora, energia, detalhe, aoTocar }) {
@@ -84,7 +50,8 @@ function Reserva({ j, nota, desconto, fora, energia, detalhe, aoTocar }) {
 // Campo do dono: a formação muda no botão de cima (EscolherFormacao); tocar num jogador abre as opções em volta dele.
 // Nada vale até "Salvar" (salvar_escalacao); "Desfazer" volta ao que está gravado.
 // base: { modelos, perdas, plano, auto, poupar, temAnterior, campo }; aoGravar: recarrega depois de salvar.
-export default function EditorEscalacao({ clubeId, base, elenco, titulares, numeros, fora, energias, aoGravar, aoRenovar }) {
+// atalhos: botões da tela que entram junto dos do time (BotoesPequenos).
+export default function EditorEscalacao({ clubeId, base, elenco, titulares, numeros, fora, energias, aoGravar, aoRenovar, atalhos = [] }) {
   const { modelos, perdas } = base
   const avisar = useToast()
   const { ocupado, executar } = useAcao()
@@ -122,7 +89,6 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
   const [escolha, setEscolha] = useState(null) // { tipo: 'mover', lugar } | { tipo: 'entrar', id }
   const [trocando, setTrocando] = useState(null) // índice do lugar com a lista de reservas aberta
   const [ficha, setFicha] = useState(null) // { id, aba }
-  const [verReservas, setVerReservas] = useState(false)
   const [editando, setEditando] = useState(false) // arrastar com o dedo; ao salvar, o editor recomeça desligado
   const [verFormacoes, setVerFormacoes] = useState(false)
   const fecharFormacoes = useCallback(() => setVerFormacoes(false), [])
@@ -220,6 +186,13 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
   return (
     <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-x-6">
       <div className="min-w-0">
+      <AvisosDoClube
+        className="-mx-4 mb-3 px-4 lg:mx-0 lg:px-0"
+        trocas={cobertos.map((p) => {
+          const entra = titulares.find((t) => t.slot === p.slot)?.jogador
+          return { chave: `t-${p.slot}`, texto: `${nomeCurto(porId.get(p.jogador_id)?.nome ?? 'Um titular')} não joga a próxima${entra ? `, entra ${nomeCurto(entra.nome)}` : ''}` }
+        })}
+      />
       <SectionTitle
         as="h3"
         className="mb-2"
@@ -306,41 +279,52 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
         </p>
       )}
 
-      <AcoesDoTime
-        poupar={poupar}
-        temAnterior={base.temAnterior}
-        auto={base.auto && !mudou}
-        ocupado={ocupado}
-        aoMelhores={() => {
-          setTime(distribuir(elenco, slots, valorEm))
-          setEscolha(null)
-        }}
-        aoAutomatica={() => (base.auto ? desfazer() : executar('escalacao_automatica', { p_clube: clubeId }, 'Escalação automática ligada.', aoGravar))}
-        aoAnterior={() => executar('escalacao_anterior', { p_clube: clubeId }, 'Voltou à escalação anterior.', aoGravar)}
-        aoPoupar={setPoupar}
+      <BotoesPequenos
+        className="mt-2"
+        rotulo="Ações do time"
+        itens={[
+          {
+            chave: 'melhores',
+            rotulo: 'Melhores',
+            Icone: Sparkles,
+            dica: 'Pôr os melhores nesta formação',
+            aoTocar: () => {
+              setTime(distribuir(elenco, slots, valorEm))
+              setEscolha(null)
+            },
+          },
+          {
+            chave: 'auto',
+            rotulo: 'Auto',
+            Icone: Wand2,
+            dica: base.auto && !mudou ? 'Automático ligado: o sistema escolhe o time antes de cada jogo' : 'Deixar o sistema escolher o time antes de cada jogo',
+            ligado: base.auto && !mudou,
+            desligado: (base.auto && !mudou) || ocupado,
+            aoTocar: () => (base.auto ? desfazer() : executar('escalacao_automatica', { p_clube: clubeId }, 'Escalação automática ligada.', aoGravar)),
+          },
+          {
+            chave: 'anterior',
+            rotulo: 'Anterior',
+            Icone: RotateCcw,
+            dica: 'Voltar à escalação anterior',
+            desligado: !base.temAnterior || ocupado,
+            aoTocar: () => executar('escalacao_anterior', { p_clube: clubeId }, 'Voltou à escalação anterior.', aoGravar),
+          },
+          {
+            chave: 'poupar',
+            rotulo: 'Poupar',
+            Icone: BatteryLow,
+            dica: 'Poupar quem estiver cansado',
+            ligado: poupar || (base.auto && !mudou),
+            desligado: base.auto && !mudou,
+            aoTocar: () => setPoupar((v) => !v),
+          },
+          ...atalhos,
+        ]}
       />
 
-      {cobertos.map((p) => {
-        const entra = titulares.find((t) => t.slot === p.slot)?.jogador
-        return (
-          <p key={p.slot} className="mt-2 rounded-lg border border-amber-800 bg-amber-950/50 px-3 py-2 text-xs text-amber-300">
-            {porId.get(p.jogador_id)?.nome ?? 'Um titular'} não joga a próxima
-            {entra && `; entra ${entra.nome}`}. Volta sozinho quando puder.
-          </p>
-        )
-      })}
-
-      <button
-        type="button"
-        onClick={() => setVerReservas((v) => !v)}
-        aria-expanded={verReservas}
-        className="mt-2 flex min-h-11 w-full items-center justify-between rounded-lg border border-slate-800 bg-slate-900 px-3 text-sm font-bold text-slate-300 xl:hidden"
-      >
-        Reservas ({reservas.length})
-        <span aria-hidden="true" className="text-slate-500">{verReservas ? '▲' : '▼'}</span>
-      </button>
-      <h4 className="mt-4 hidden text-sm font-bold text-slate-300 xl:block">Reservas ({reservas.length})</h4>
-      <ul className={`mt-2 grid-cols-2 gap-2 xl:grid ${verReservas ? 'grid' : 'hidden'}`}>
+      <h4 className="mt-3 text-sm font-bold text-slate-300">Reservas ({reservas.length})</h4>
+      <ul className="mt-1.5 grid grid-cols-2 gap-1.5 xl:gap-2">
         {reservas.map((j) => (
           <li key={j.id}>
             <Reserva j={j} nota={j.nota} desconto={0} fora={fora?.get(j.id)} energia={energias?.get(j.id)?.energia} aoTocar={() => setFicha({ id: j.id, aba: 'geral' })} />
