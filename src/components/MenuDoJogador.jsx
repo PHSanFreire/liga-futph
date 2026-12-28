@@ -32,7 +32,7 @@ function posicoes(x, y, w, h, n) {
 }
 
 // Opções em volta do jogador tocado. Fica dentro do Gramado (posição relativa).
-// titular: com x e y em %; opcoes: [{ chave, rotulo, Icone, aoEscolher }]
+// titular: com x e y em %; opcoes: [{ chave, rotulo, Icone, aoEscolher, destaque? }]
 export default function MenuDoJogador({ titular, opcoes, aoFechar }) {
   const caixa = useRef(null)
   const [pontos, setPontos] = useState(null)
@@ -67,7 +67,7 @@ export default function MenuDoJogador({ titular, opcoes, aoFechar }) {
         style={{ background: `radial-gradient(circle at ${titular.x}% ${titular.y}%, rgb(0 0 0 / 0.1) 0 38px, rgb(0 0 0 / 0.72) 52px)` }}
       />
       {pontos &&
-        opcoes.map(({ chave, rotulo, Icone, aoEscolher }, i) => (
+        opcoes.map(({ chave, rotulo, Icone, aoEscolher, destaque }, i) => (
           <button
             key={chave}
             type="button"
@@ -76,7 +76,7 @@ export default function MenuDoJogador({ titular, opcoes, aoFechar }) {
             className="absolute flex w-[60px] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5"
             style={{ left: pontos[i].x, top: pontos[i].y }}
           >
-            <span className="flex size-10 items-center justify-center rounded-full border border-white/50 bg-white text-[#064e36] shadow-lg transition-transform hover:scale-110">
+            <span className={`flex size-10 items-center justify-center rounded-full border border-white/50 shadow-lg transition-transform hover:scale-110 ${destaque ? 'bg-amber-400 text-[#1c1300]' : 'bg-white text-[#064e36]'}`}>
               <Icone aria-hidden="true" className="size-5" />
             </span>
             <span className="text-[10px] leading-none font-bold whitespace-nowrap text-white [text-shadow:0_1px_3px_rgb(0_0_0)]">{rotulo}</span>

@@ -73,6 +73,12 @@ self.addEventListener('push', (evento) => {
   } catch {
     // aviso sem conteúdo legível: mostra o genérico
   }
+  // Número no ícone do app, onde o celular permite: quantos avisos estão na barra. Zera ao abrir o app (lib/avisos.js)
+  const numerar = async () => {
+    if (!self.navigator.setAppBadge) return
+    const abertos = await self.registration.getNotifications()
+    await self.navigator.setAppBadge(Math.max(abertos.length, 1))
+  }
   evento.waitUntil(
     self.registration.showNotification(a.titulo || 'FutPH', {
       body: a.corpo || '',
@@ -81,7 +87,7 @@ self.addEventListener('push', (evento) => {
       renotify: Boolean(a.marca) && !a.silencioso,
       silent: Boolean(a.silencioso),
       data: { url: a.url || '/' },
-    }),
+    }).then(() => numerar().catch(() => {})),
   )
 })
 

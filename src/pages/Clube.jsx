@@ -191,6 +191,7 @@ export default function Clube() {
                   <JogadorCard
                     key={jogador.id}
                     jogador={jogador}
+                    negociar
                     numero={camisas.get(jogador.id)}
                     energia={energias.get(jogador.id)?.energia}
                     fora={disponibilidade?.fora.has(jogador.id)}

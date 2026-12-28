@@ -377,10 +377,6 @@ export default function FichaJogador({ jogador, clube, meuClube, mercadoAberto, 
         </div>
       </div>
 
-      <ScoutJogador jogadorId={jogador.id} />
-
-      <Atributos jogador={jogador} />
-
       <div className="space-y-1">
         <Linha rotulo="Valor de mercado" valor={moeda(jogador.valor)} />
         <CarreiraJogador jogadorId={jogador.id} />
@@ -398,7 +394,11 @@ export default function FichaJogador({ jogador, clube, meuClube, mercadoAberto, 
         )}
       </div>
 
-      {acoes && <div className="border-t border-slate-800 pt-4">{acoes}</div>}
+      {/* A proposta vem antes das qualidades: quem abriu esta ficha quer negociar */}
+      {acoes && <div className="border-y border-slate-800 py-4">{acoes}</div>}
+
+      <ScoutJogador jogadorId={jogador.id} />
+      <Atributos jogador={jogador} />
     </FolhaInferior>
   )
 }

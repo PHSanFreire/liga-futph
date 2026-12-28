@@ -1,5 +1,6 @@
-import { FileText, Gauge, History, User } from 'lucide-react'
+import { FileText, Gauge, Handshake, History, User } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
+import { useNegociar } from '../hooks/useNegociar.jsx'
 import { posicionarLivre } from '../lib/campoLivre.js'
 import { numeroCamisa } from '../lib/camisa.js'
 import { buscarEscalacaoDoClube } from '../lib/escalacao.js'
@@ -30,12 +31,13 @@ function Esqueleto() {
 }
 
 // Campo de um clube que não é do usuário: só consulta
-function Consulta({ dados, numeros, todos, fora, energias }) {
+function Consulta({ clubeId, dados, numeros, todos, fora, energias }) {
   const [menu, setMenu] = useState(null) // titular com o menu aberto
   const [ficha, setFicha] = useState(null) // { id, aba }
   const [verReservas, setVerReservas] = useState(false)
   const fecharFicha = useCallback(() => setFicha(null), [])
   const fecharMenu = useCallback(() => setMenu(null), [])
+  const { pode, abrir: negociar, folha } = useNegociar()
 
   const noCampo = dados.campo ? posicionarLivre(dados.campo, dados.titulares) : posicionarTitulares(dados.formacao, dados.titulares)
   const idsTitulares = new Set(dados.titulares.map((t) => t.jogador_id))
@@ -61,6 +63,20 @@ function Consulta({ dados, numeros, todos, fora, energias }) {
               { chave: 'caracteristicas', rotulo: 'Qualidades', Icone: Gauge, aoEscolher: abrir('caracteristicas') },
               { chave: 'contrato', rotulo: 'Contrato', Icone: FileText, aoEscolher: abrir('contrato') },
               { chave: 'historico', rotulo: 'Histórico', Icone: History, aoEscolher: abrir('historico') },
+              ...(pode(clubeId)
+                ? [
+                    {
+                      chave: 'negociar',
+                      rotulo: 'Negociar',
+                      Icone: Handshake,
+                      destaque: true,
+                      aoEscolher: () => {
+                        negociar({ id: menu.jogador_id, nome: menu.jogador?.nome })
+                        setMenu(null)
+                      },
+                    },
+                  ]
+                : []),
             ]}
           />
         )}
@@ -106,6 +122,7 @@ function Consulta({ dados, numeros, todos, fora, energias }) {
         </>
       )}
 
+      {folha}
       {jogador && (
         <FolhaInferior titulo={`${numeros.get(jogador.id)} · ${jogador.nome}`} icone={<BandeiraJogador id={jogador.id} className="mr-2" />} aoFechar={fecharFicha} centro larga>
           <ResumoJogador key={jogador.id} jogador={jogador} abaInicial={ficha.aba} posicaoNoTime={titular?.posicao_slot} perda={titular?.perda} />
@@ -165,5 +182,5 @@ export default function CampoEscalacao({ clubeId, fora, versao, energias, podeEd
       />
     )
   }
-  return <Consulta dados={dados} numeros={pronto.numeros} todos={pronto.todos} fora={fora} energias={energias} />
+  return <Consulta clubeId={clubeId} dados={dados} numeros={pronto.numeros} todos={pronto.todos} fora={fora} energias={energias} />
 }

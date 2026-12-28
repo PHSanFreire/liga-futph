@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Atributos from './Atributos.jsx'
 import { BandeiraJogador } from './Bandeira.jsx'
+import BotaoNegociar from './BotaoNegociar.jsx'
 import Energia from './Energia.jsx'
 import OndeRende from './OndeRende.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
@@ -12,9 +13,10 @@ import Idade from './Idade.jsx'
 // aoAbrir: se informado, o toque abre a ficha em vez de expandir os atributos
 // etiqueta: texto de destaque; rodape: conteúdo sempre visível no fim do cartão
 // numero: camisa (gerada por convenção), mostrada antes do nome
+// negociar: mostra o botão Negociar ao abrir o cartão (jogador de outro clube, fora da base)
 // energia: 0 a 100, mostrada como barrinha ao lado da idade
 // situacao: linha extra sob os detalhes; fora: destaca o cartão de quem não pode jogar
-export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, aoAbrir, situacao, fora = false, numero, energia }) {
+export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, aoAbrir, situacao, fora = false, numero, energia, negociar = false }) {
   const [aberto, setAberto] = useState(false)
 
   return (
@@ -53,6 +55,7 @@ export default function JogadorCard({ jogador, detalhes = [], etiqueta, rodape, 
 
       {aberto && (
         <div className="space-y-4 border-t border-slate-800 p-3">
+          {negociar && <BotaoNegociar jogadorId={jogador.id} nome={jogador.nome} clubeId={jogador.clube_id} className="w-full" />}
           <ScoutJogador jogadorId={jogador.jogador_id ?? jogador.id} />
           {jogador.perdas && <OndeRende jogador={jogador} />}
           <Atributos jogador={jogador} />

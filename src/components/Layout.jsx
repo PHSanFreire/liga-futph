@@ -15,7 +15,7 @@ import AvisosNoCelular from './AvisosNoCelular.jsx'
 import SaldoRake from './SaldoRake.jsx'
 import SeletorTema from './SeletorTema.jsx'
 import { contarUrgentes } from '../lib/alertas.js'
-import { conferirAvisos, desligarAvisos } from '../lib/avisos.js'
+import { conferirAvisos, desligarAvisos, limparNumero } from '../lib/avisos.js'
 import { quandoApagar } from '../lib/cache.js'
 import { data } from '../lib/formato.js'
 import { itensVisiveis } from '../lib/navegacao.js'
@@ -194,6 +194,12 @@ function useAvisosDoCelular(usuarioId) {
   useEffect(() => {
     if (usuarioId) conferirAvisos().catch(() => {})
   }, [usuarioId])
+  useEffect(() => {
+    const aoVer = () => document.visibilityState === 'visible' && limparNumero().catch(() => {})
+    aoVer()
+    document.addEventListener('visibilitychange', aoVer)
+    return () => document.removeEventListener('visibilitychange', aoVer)
+  }, [])
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return undefined
     const aoReceber = (e) => e.data?.tipo === 'abrir' && String(e.data.url).startsWith('/') && navegar(e.data.url)

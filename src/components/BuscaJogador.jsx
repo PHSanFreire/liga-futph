@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Atributos from './Atributos.jsx'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
+import BotaoNegociar from './BotaoNegociar.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import Filtro from './ui/Filtro.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
@@ -103,6 +104,7 @@ function Historico({ jogadorId, aoVoltar }) {
           </p>
         )}
 
+        {!base && <BotaoNegociar jogadorId={Number(jogadorId)} nome={jogador.nome} clubeId={atual?.clube_id ?? null} className="mt-3 w-full" />}
         <div className="mt-3 space-y-1.5 border-t border-slate-800 pt-3">
           {base ? (
             <Linha rotulo="Categoria de base">

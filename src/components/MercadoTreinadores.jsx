@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAcao } from '../hooks/useAcao.js'
+import { normalizar } from '../lib/busca.js'
 import { TEMPORADAS_PADRAO, moeda } from '../lib/formato.js'
 import { cargos, departamentos, mentalidades, momentos } from '../lib/staff.js'
 import { supabase } from '../lib/supabase.js'
@@ -67,6 +68,7 @@ function Contratacao({ t, cargo, atual, saldo, aoFechar, aoConcluir }) {
 export default function MercadoTreinadores({ comDeptos, ...props }) {
   const [params, setParams] = useSearchParams()
   const pedido = params.get('cargo')
+  const [nome, setNome] = useState('') // fica ao trocar de cargo
   const funcao = comDeptos && departamentos.includes(pedido) ? pedido : 'treinador'
   const escolher = (novo) =>
     setParams(
@@ -79,17 +81,25 @@ export default function MercadoTreinadores({ comDeptos, ...props }) {
     )
   return (
     <>
+      <input
+        type="search"
+        value={nome}
+        onChange={(e) => setNome(e.target.value)}
+        placeholder="Buscar por nome ou clube"
+        aria-label="Buscar por nome ou clube"
+        className="mb-2 min-h-11 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-base"
+      />
       {comDeptos && (
         <div className="mb-2">
           <Filtro rotulo="Cargo" valor={funcao} opcoes={['treinador', ...departamentos].map((f) => [f, cargos[f].nome])} aoMudar={escolher} />
         </div>
       )}
-      <Lista key={funcao} funcao={funcao} {...props} />
+      <Lista key={funcao} funcao={funcao} nome={nome} {...props} />
     </>
   )
 }
 
-function Lista({ funcao, meuClube, aoAtualizarBase }) {
+function Lista({ funcao, nome, meuClube, aoAtualizarBase }) {
   const cargo = cargos[funcao]
   const deTreinador = funcao === 'treinador'
   const [onde, setOnde] = useState('')
@@ -106,7 +116,14 @@ function Lista({ funcao, meuClube, aoAtualizarBase }) {
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
   if (!dados?.ativo) return <Vazio>A comissão técnica ainda não está ligada.</Vazio>
 
-  const lista = (dados.lista ?? [])
+  // Cada palavra digitada precisa aparecer no nome ou no clube, sem ligar para acento
+  const palavras = normalizar(nome).split(' ').filter(Boolean)
+  const achou = (t) => {
+    const texto = normalizar(`${t.nome} ${t.clube ?? ''}`)
+    return palavras.every((p) => texto.includes(p))
+  }
+  const comEsseNome = (dados.lista ?? []).filter(achou)
+  const lista = comEsseNome
     .filter((t) => (onde === 'livres' ? !t.clube_id : onde === 'clubes' ? t.clube_id : true) && (!pode || !t.impede) && (!mentalidade || Math.sign(t.mentalidade) === Number(mentalidade)) && (!formacao || t.formacao === formacao))
     .sort(ordenar[ordem])
   const mudar = (fn) => (v) => {
@@ -134,7 +151,7 @@ function Lista({ funcao, meuClube, aoAtualizarBase }) {
         {lista.length} {lista.length === 1 ? cargo.nome.toLowerCase() : cargo.plural}. {cargo.resumo}
       </p>
       {lista.length === 0 ? (
-        <Vazio>Ninguém com esses filtros.</Vazio>
+        <Vazio>{palavras.length > 0 && comEsseNome.length === 0 ? `Nenhum ${cargo.nome.toLowerCase()} com esse nome ou clube.` : 'Ninguém com esses filtros.'}</Vazio>
       ) : (
         <ul className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 2xl:grid-cols-3">
           {lista.slice(0, quantos).map((t) => {

@@ -18,7 +18,7 @@ import SectionTitle from './ui/SectionTitle.jsx'
 const botao = 'flex min-h-11 flex-1 items-center justify-center rounded-lg border border-slate-700 px-3 text-sm font-semibold disabled:opacity-50'
 
 // Treinador do clube, com o efeito dele no time. Só aparece com a comissão técnica ligada no banco.
-// podeGerir: mostra trocar, renovar e demitir (dono do clube) e vem fechada numa linha (#comissao abre). aoMudar: recarrega a tela (saldo, escalação).
+// Vem fechada numa linha: o toque (ou #comissao) abre. podeGerir: mostra trocar, renovar e demitir (dono do clube). aoMudar: recarrega a tela (saldo, escalação).
 export default function Treinador({ clubeId, podeGerir = false, aoMudar }) {
   const { hoje } = useLiga()
   const { ocupado, executar } = useAcao()
@@ -42,7 +42,7 @@ export default function Treinador({ clubeId, podeGerir = false, aoMudar }) {
 
   const conteudo = (
     <section>
-      <SectionTitle className={podeGerir ? 'mt-3 mb-2' : undefined}>Treinador</SectionTitle>
+      <SectionTitle className="mt-3 mb-2">Treinador</SectionTitle>
       <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
         {t ? (
           <div className="flex items-center gap-3">
@@ -97,9 +97,8 @@ export default function Treinador({ clubeId, podeGerir = false, aoMudar }) {
       {dados.deptos && <Departamentos lista={[...dados.deptos, ...(dados.deptos_novos ?? [])]} podeGerir={podeGerir} aoMudar={concluir} />}
     </section>
   )
-  if (!podeGerir) return conteudo
   return (
-    <Dobra titulo={dados.deptos ? 'Treinador e departamentos' : 'Treinador'} ancora="comissao" className="mt-5">
+    <Dobra titulo={dados.deptos ? 'Treinador e departamentos' : 'Treinador'} ancora="comissao" className={podeGerir ? 'mt-5' : 'my-3'}>
       <div className="px-3 pb-3">{conteudo}</div>
     </Dobra>
   )

@@ -9,6 +9,7 @@ import { buscarSuperligas } from '../lib/superligas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Atributos from './Atributos.jsx'
 import { BandeiraClube } from './Bandeira.jsx'
+import BotaoNegociar from './BotaoNegociar.jsx'
 import Energia from './Energia.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 import OndeRende from './OndeRende.jsx'
@@ -288,6 +289,9 @@ export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaIn
   }, [jogador.id])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar)
 
+  // Titular que já saiu do elenco vem sem clube: espera a ficha. Na base não se negocia
+  const clubeId = jogador.clube_id ?? (dados && !dados.ficha.base ? (dados.ficha.atual?.clube_id ?? null) : undefined)
+
   const qualidades = (
     <section>
       <SectionTitle className={TITULO}>Qualidades</SectionTitle>
@@ -329,6 +333,7 @@ export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaIn
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Cabecalho jogador={jogador} outras={dados?.carreira.posicoes} energia={dados?.participacao.energia} posicaoNoTime={posicaoNoTime} perda={perda} />
         {acoes}
+        <BotaoNegociar jogadorId={jogador.id} nome={jogador.nome} clubeId={clubeId} className="max-sm:w-full" />
       </div>
       {children}
       <OpiniaoComissao jogadorId={jogador.id} energia={dados?.participacao.energia} className="mb-4" />
