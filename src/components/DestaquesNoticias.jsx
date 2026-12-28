@@ -2,6 +2,7 @@ import { CalendarDays, Coins, Flame, Handshake, HeartPulse, Star, Trophy, Zap } 
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useOrigens } from '../contexts/origens.js'
+import { tempoDaLesao } from '../lib/disponibilidade.js'
 import { data, moeda } from '../lib/formato.js'
 import { dataHoraJogo } from '../lib/partidas.js'
 import { nomeDaCompeticao } from '../lib/superligas.js'
@@ -135,7 +136,7 @@ function Lesao({ item, nome }) {
           </span>
         </span>
         <span className="flex items-baseline justify-between gap-2">
-          <span className="text-sm font-bold text-red-400">Fora por {Number(item.valor)} jogos</span>
+          <span className="text-sm font-bold text-red-400">Fora por {tempoDaLesao(item.valor)}</span>
           <span className="shrink-0 text-[11px] text-slate-500">{data(item.dia)}</span>
         </span>
       </Card>

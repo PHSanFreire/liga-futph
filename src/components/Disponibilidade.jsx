@@ -1,11 +1,14 @@
 import { BandeiraJogador } from './Bandeira.jsx'
-import { textoAmarelos, textoFora, textoGravidade } from '../lib/disponibilidade.js'
+import { useLiga } from '../contexts/liga.js'
+import { diasFora, textoAmarelos, textoFora, textoGravidade } from '../lib/disponibilidade.js'
+import { data } from '../lib/formato.js'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 import PosBadge from './PosBadge.jsx'
 
 export function SeloFora({ indisponivel }) {
+  const { hoje } = useLiga()
   const cor = indisponivel.motivo === 'lesao' ? 'bg-red-950 text-red-300' : 'bg-amber-950 text-amber-300'
-  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${cor}`}>{textoFora(indisponivel)}</span>
+  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${cor}`}>{textoFora(indisponivel, hoje)}</span>
 }
 
 // Linha "Situação" de um jogador do elenco
@@ -21,10 +24,11 @@ export function Situacao({ indisponivel, cartoes }) {
 
 // Indisponíveis do clube, de quem volta primeiro para quem demora mais
 export function Enfermaria({ jogadores, fora }) {
+  const { hoje } = useLiga()
   const lista = jogadores
     .filter((j) => fora.has(j.id))
     .map((j) => ({ ...j, indisponivel: fora.get(j.id) }))
-    .sort((a, b) => a.indisponivel.jogos_restantes - b.indisponivel.jogos_restantes || a.nome.localeCompare(b.nome))
+    .sort((a, b) => diasFora(a.indisponivel, hoje) - diasFora(b.indisponivel, hoje) || a.nome.localeCompare(b.nome))
 
   return (
     <>
@@ -41,7 +45,7 @@ export function Enfermaria({ jogadores, fora }) {
                   {j.nome}
                 </span>
                 <span className="text-xs text-slate-500">
-                  <PosBadge pos={j.posicao} className="mr-1.5" />{textoGravidade(j.indisponivel)}
+                  <PosBadge pos={j.posicao} className="mr-1.5" />{textoGravidade(j.indisponivel)}{j.indisponivel.volta_em && ` · volta ${data(j.indisponivel.volta_em)}`}
                 </span>
               </span>
               <span className="shrink-0">

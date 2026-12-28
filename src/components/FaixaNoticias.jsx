@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { tempoDaLesao } from '../lib/disponibilidade.js'
 import { data, moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
@@ -34,7 +35,7 @@ function Item({ item, nome }) {
         ) : item.item_tipo === 'lesao' ? (
           <>
             <span className="truncate">{item.jogador_nome}</span>
-            <span className="text-xs text-red-400">fora por {Number(item.valor)} jogos</span>
+            <span className="text-xs text-red-400">fora por {tempoDaLesao(item.valor)}</span>
           </>
         ) : (
           <>

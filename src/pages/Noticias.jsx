@@ -1,3 +1,4 @@
+import { tempoDaLesao } from '../lib/disponibilidade.js'
 import { HeartPulse, Pause, Play } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -180,7 +181,7 @@ function CartaoLesao({ item, nomes, meuClubeId }) {
           </span>
         </p>
         <p className="mt-1 text-xs text-slate-400">
-          <b className="text-red-400">{item.status}</b>: fica fora por {Number(item.valor)} jogos
+          <b className="text-red-400">{item.status}</b>: fica fora por {tempoDaLesao(item.valor)}
         </p>
       </div>
     </li>

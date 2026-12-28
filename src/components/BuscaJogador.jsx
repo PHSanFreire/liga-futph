@@ -4,6 +4,7 @@ import { useOrigens } from '../contexts/origens.js'
 import { useSuperligas } from '../hooks/useSuperligas.js'
 import { data, moeda } from '../lib/formato.js'
 import { posicoesDoSetor } from '../lib/posicao.js'
+import { tempoDaLesao } from '../lib/disponibilidade.js'
 import { nomeCurto, nomeDaSerie } from '../lib/superligas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
@@ -55,10 +56,9 @@ function Clube({ id, nome }) {
 }
 
 function Lesao({ l }) {
-  const jogos = Number(l.jogos)
   return (
     <>
-      {data(l.data)} · fora por {jogos} {jogos === 1 ? 'jogo' : 'jogos'}
+      {data(l.data)} · fora por {tempoDaLesao(l.jogos)}
       {l.clube && (
         <>
           {' · '}

@@ -1,4 +1,5 @@
 import { exigir } from './dados.js'
+import { diasEntre } from './formato.js'
 import { supabase } from './supabase.js'
 
 export const AMARELOS_PARA_SUSPENDER = 5
@@ -11,7 +12,7 @@ export async function buscarDisponibilidade(jogadorIds) {
     await supabase.from('temporadas').select('id').eq('ativa', true).order('id', { ascending: false }).limit(1).maybeSingle(),
   )
   const [indisponiveis, cartoes] = await Promise.all([
-    supabase.from('indisponibilidades').select('jogador_id, motivo, jogos_restantes, gravidade, desde').in('jogador_id', jogadorIds).then(exigir),
+    supabase.from('indisponibilidades').select('jogador_id, motivo, jogos_restantes, gravidade, desde, volta_em').in('jogador_id', jogadorIds).then(exigir),
     temporada
       ? supabase.from('cartoes').select('jogador_id, amarelos, vermelhos').eq('temporada_id', temporada.id).in('jogador_id', jogadorIds).then(exigir)
       : [],
@@ -25,7 +26,22 @@ export async function buscarDisponibilidade(jogadorIds) {
 
 export const textoJogos = (n) => `${n} ${n === 1 ? 'jogo' : 'jogos'}`
 
-export const textoFora = (i) => `${i.motivo === 'lesao' ? 'Lesionado' : 'Suspenso'} (${textoJogos(i.jogos_restantes)})`
+// "5 dias", "3 semanas", "4 meses"
+export function textoTempo(dias) {
+  const conta = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
+  if (dias < 14 && dias !== 7) return conta(Math.max(dias, 1), 'dia', 'dias')
+  if (dias < 60) return conta(Math.round(dias / 7), 'semana', 'semanas')
+  return conta(Math.round(dias / 30), 'mês', 'meses')
+}
+
+// Notícias e histórico guardam a lesão em "jogos": cada um vale 7 dias (mesma conta do banco, _lesao_volta)
+export const tempoDaLesao = (jogos) => textoTempo(Number(jogos) * 7)
+
+// Dias até voltar. Lesão tem data (volta_em); suspensão é contada em jogos, um por semana só para ordenar
+export const diasFora = (i, hoje) => (i.volta_em && hoje ? diasEntre(hoje, i.volta_em) : i.jogos_restantes * 7)
+
+export const textoFora = (i, hoje) =>
+  i.motivo === 'lesao' ? `Volta em ${textoTempo(diasFora(i, hoje))}` : `Suspenso (${textoJogos(i.jogos_restantes)})`
 
 const gravidades = { leve: 'Lesão leve', media: 'Lesão média', grave: 'Lesão grave', vermelho: 'Cartão vermelho', amarelos: 'Acúmulo de amarelos' }
 

@@ -3,7 +3,9 @@ import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSuperligas } from '../hooks/useSuperligas.js'
 import { exigir } from '../lib/dados.js'
-import { textoGravidade } from '../lib/disponibilidade.js'
+import { useLiga } from '../contexts/liga.js'
+import { diasFora, textoGravidade } from '../lib/disponibilidade.js'
+import { data } from '../lib/formato.js'
 import { buscarEmBlocos } from '../lib/partidas.js'
 import { nomeCurto, nomeDaSerie } from '../lib/superligas.js'
 import { supabase } from '../lib/supabase.js'
@@ -18,7 +20,7 @@ const seletor = 'min-w-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py
 // Todos os indisponíveis, com o clube do contrato ativo
 async function buscarDesfalques() {
   const indisponiveis = await buscarEmBlocos(
-    () => supabase.from('indisponibilidades').select('jogador_id, motivo, jogos_restantes, gravidade').order('jogador_id'),
+    () => supabase.from('indisponibilidades').select('jogador_id, motivo, jogos_restantes, gravidade, volta_em').order('jogador_id'),
     (i) => i.jogador_id,
   )
   const ids = indisponiveis.map((i) => i.jogador_id)
@@ -37,7 +39,6 @@ async function buscarDesfalques() {
   return indisponiveis
     .filter((i) => porJogador.has(i.jogador_id))
     .map((i) => ({ ...i, clubeId: porJogador.get(i.jogador_id).clube_id, ...porJogador.get(i.jogador_id).jogadores }))
-    .sort((a, b) => a.jogos_restantes - b.jogos_restantes || b.nota - a.nota || a.nome.localeCompare(b.nome))
 }
 
 // clubes: Map id -> { nome, superliga_id, nivel }; versao: muda quando a Liga se atualiza
@@ -46,6 +47,7 @@ export default function Desfalques({ clubes, versao, meuClubeId, soClubes }) {
   const buscar = useCallback(async () => ({ data: await buscarDesfalques(), versao }), [versao])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
   const { superligas, textoDoClube } = useSuperligas()
+  const { hoje } = useLiga()
   const [superliga, setSuperliga] = useState('')
   const [serie, setSerie] = useState('')
   const [clube, setClube] = useState('')
@@ -58,7 +60,9 @@ export default function Desfalques({ clubes, versao, meuClubeId, soClubes }) {
     const c = clubes.get(clubeId)
     return (!superliga || c?.superliga_id === Number(superliga)) && (!serie || c?.nivel === Number(serie))
   }
-  const lista = dados.filter((d) => noFiltro(d.clubeId) && (!clube || d.clubeId === Number(clube)))
+  const lista = dados
+    .filter((d) => noFiltro(d.clubeId) && (!clube || d.clubeId === Number(clube)))
+    .sort((a, b) => diasFora(a, hoje) - diasFora(b, hoje) || b.nota - a.nota || a.nome.localeCompare(b.nome))
   const opcoesDeClube = [...clubes.values()].filter((c) => noFiltro(c.id)).sort((a, b) => a.nome.localeCompare(b.nome))
   const lesionados = lista.filter((d) => d.motivo === 'lesao').length
 
@@ -112,7 +116,7 @@ export default function Desfalques({ clubes, versao, meuClubeId, soClubes }) {
                     <PosBadge pos={d.posicao} className="mr-1.5" />{d.nota} · <BandeiraClube id={d.clubeId} className="mx-0.5" /> {clubes.get(d.clubeId)?.nome ?? '—'}
                   </span>
                   <span className="block truncate text-xs text-slate-500">
-                    {[textoDoClube(clubes.get(d.clubeId)), textoGravidade(d)].filter(Boolean).join(' · ')}
+                    {[textoDoClube(clubes.get(d.clubeId)), textoGravidade(d), d.volta_em && `volta ${data(d.volta_em)}`].filter(Boolean).join(' · ')}
                   </span>
                 </span>
                 <span className="shrink-0">
