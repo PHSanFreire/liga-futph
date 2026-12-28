@@ -3,9 +3,8 @@ import { useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import AvisoDuelo from '../components/AvisoDuelo.jsx'
 import AvisoVendaClube from '../components/AvisoVendaClube.jsx'
-import { BandeiraJogador } from '../components/Bandeira.jsx'
 import CentroDoClube from '../components/CentroDoClube.jsx'
-import DestaquesNoticias from '../components/DestaquesNoticias.jsx'
+import ConviteAvisos from '../components/ConviteAvisos.jsx'
 import Escudo from '../components/Escudo.jsx'
 import { Carregando, Erro } from '../components/Estado.jsx'
 import FaixaNoticias from '../components/FaixaNoticias.jsx'
@@ -71,30 +70,6 @@ function MiniTabela({ clube, tabela }) {
   )
 }
 
-function Artilheiros({ linhas, meuClubeId }) {
-  return (
-    <section>
-      <SectionTitle className="mb-2" direita={<Link to="/liga?aba=chuteira" className={verMais}>Ver todos</Link>}>
-        Artilheiros
-      </SectionTitle>
-      <ol className="divide-y divide-slate-800 overflow-hidden rounded-xl border border-slate-800 bg-slate-900 text-sm">
-        {linhas.map((l) => (
-          <li key={l.jogador_id} className={l.clube_id === meuClubeId ? 'bg-sky-950/70 font-semibold' : ''}>
-            <Link to={`/jogadores?jogador=${l.jogador_id}`} className="flex min-h-11 items-center gap-2 px-3">
-              <span className="w-6 shrink-0 text-slate-400 tabular-nums">{l.pos}</span>
-              <BandeiraJogador id={l.jogador_id} />
-              <span className="min-w-0 flex-1 truncate">
-                {l.jogador} <span className="text-xs font-normal text-slate-400">{l.clube}</span>
-              </span>
-              <b className="shrink-0 tabular-nums">{l.gols} {l.gols === 1 ? 'gol' : 'gols'}</b>
-            </Link>
-          </li>
-        ))}
-      </ol>
-    </section>
-  )
-}
-
 // Tela inicial (/): roda de acesso com o meu clube no centro e o que está acontecendo na liga
 export default function Inicio() {
   const { usuario } = useAuth()
@@ -114,10 +89,9 @@ export default function Inicio() {
     )
   }
 
-  const { temporadaId, meuClube, porId, destaques, resultados, tabela, artilheiros } = dados
-  const colunas = destaques.length > 0 ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-6' : ''
+  const { temporadaId, meuClube, porId, resultados, tabela } = dados
   return (
-    <section className={`space-y-5 lg:space-y-0 ${colunas}`}>
+    <section className="space-y-5 lg:space-y-6">
       <h2 className="sr-only">Início</h2>
       <div className="space-y-4 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
         <div className="space-y-2">
@@ -133,6 +107,7 @@ export default function Inicio() {
         <div className="min-w-0 space-y-4">
         {!meuClube && <SemClube />}
         <AvisoDuelo />
+        <ConviteAvisos />
         <AvisoVendaClube />
         {recebidas > 0 && (
           <Link to="/mercado?aba=propostas" className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-emerald-400/60 bg-emerald-950 px-3 text-sm font-semibold text-emerald-400">
@@ -144,13 +119,7 @@ export default function Inicio() {
         {tabela.length > 0 && <MiniTabela clube={meuClube} tabela={tabela} />}
         </div>
       </div>
-      {destaques.length > 0 && (
-        <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <DestaquesNoticias itens={destaques} nomes={porId} direita={<Link to="/noticias" className={verMais}>Ver todas</Link>} />
-        </div>
-      )}
-      <div className={`min-w-0 space-y-5 lg:col-start-1 lg:space-y-6 ${destaques.length > 0 ? '' : 'lg:mt-6'}`}>
-        {artilheiros.length > 0 && <Artilheiros linhas={artilheiros} meuClubeId={meuClube?.id} />}
+      <div className="min-w-0">
         {meuClube && temporadaId && <JogosDoClube key={`${meuClube.id}-${temporadaId}`} clubeId={meuClube.id} temporadaId={temporadaId} nomes={porId} />}
       </div>
     </section>

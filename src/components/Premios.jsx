@@ -87,7 +87,7 @@ function DaCompeticao({ temporadaId, alcance, nome, meuClubeId, versao }) {
   return (
     <>
       <p className="mb-3 text-xs text-slate-400">
-        {dados.encerrada ? `Quem foi melhor: ${nome}.` : `Se acabasse hoje: ${nome}.`} Conta só os jogos daqui; quem jogou pouco não concorre.
+        {dados.encerrada ? `Quem foi melhor: ${nome}.` : `Se acabasse hoje: ${nome}.`} Quem jogou pouco não concorre.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Vencedor p={melhor} titulo="Melhor jogador" detalhe={melhor && `Média ${textoDaNota(melhor.media)} · ${jogosEGols(melhor)}`} />
@@ -175,7 +175,7 @@ export default function Premios({ temporadaId, superligas, meuClubeId, versao })
             <div>
               <SectionTitle>Bola de Ouro: os 10 primeiros</SectionTitle>
               <Lista>{bola.map((p) => <Linha key={p.pos} p={p} rotulo={p.pos} {...comum} />)}</Lista>
-              <p className="mt-2 text-xs text-slate-500">Conta a média das notas, a força da liga, a série e os títulos. Por isso a maior média nem sempre vence.</p>
+              <p className="mt-2 text-xs text-slate-500">Conta média das notas, força da liga, série e títulos.</p>
             </div>
             <div>
               <SectionTitle>Chuteira de Ouro</SectionTitle>

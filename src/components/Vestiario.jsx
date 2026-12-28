@@ -4,8 +4,8 @@ import { confirmar } from '../lib/confirmar.js'
 import { data } from '../lib/formato.js'
 import { BandeiraJogador } from './Bandeira.jsx'
 import { HUMOR_BAIXO } from './CaraZangada.jsx'
+import Dobra from './Dobra.jsx'
 import PosBadge from './PosBadge.jsx'
-import SectionTitle from './ui/SectionTitle.jsx'
 
 function clima(valor) {
   if (valor <= -0.2) return [Frown, 'text-red-400', 'Clima ruim: o time rende menos.']
@@ -18,12 +18,7 @@ export default function Vestiario({ dados, recarregar, aoNegociar }) {
   const { ocupado, executar } = useAcao()
   if (!dados) return null
   if (!dados.lista?.length) {
-    return (
-      <section>
-        <SectionTitle>Vestiário</SectionTitle>
-        <p className="rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm text-slate-400">O humor do elenco aparece depois da primeira revisão, que é feita a cada 7 dias da liga.</p>
-      </section>
-    )
+    return <p id="vestiario" className="mt-3 scroll-mt-24 text-xs text-slate-400"><b className="font-semibold text-slate-300">Vestiário:</b> o humor aparece em até 7 dias da liga.</p>
   }
 
   const [Icone, cor, texto] = clima(Number(dados.clima))
@@ -31,10 +26,10 @@ export default function Vestiario({ dados, recarregar, aoNegociar }) {
 
   if (chateados.length === 0) {
     return (
-      <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-400">
+      <p id="vestiario" className="mt-3 flex scroll-mt-24 items-center gap-1.5 text-xs text-slate-400">
         <Icone aria-hidden="true" className={`size-4 shrink-0 ${cor}`} />
         <span>
-          <b className="font-semibold text-slate-300">Vestiário:</b> {texto} Ninguém está reclamando agora.
+          <b className="font-semibold text-slate-300">Vestiário:</b> {texto}
         </span>
       </p>
     )
@@ -46,9 +41,7 @@ export default function Vestiario({ dados, recarregar, aoNegociar }) {
   }
 
   return (
-    <section>
-      <SectionTitle>Vestiário</SectionTitle>
-      <div className="rounded-xl border border-slate-800 bg-slate-900">
+    <Dobra titulo={`Vestiário (${chateados.length} ${chateados.length === 1 ? 'chateado' : 'chateados'})`} ancora="vestiario">
         <p className="flex items-center gap-2 p-3 text-sm">
           <Icone aria-hidden="true" className={`size-5 shrink-0 ${cor}`} />
           <span>{texto}</span>
@@ -76,12 +69,12 @@ export default function Vestiario({ dados, recarregar, aoNegociar }) {
                 {(j.pode_prometer || !j.emprestado) && (
                   <div className="flex gap-2">
                     {j.pode_prometer && (
-                      <button type="button" disabled={ocupado} onClick={() => prometer(j)} className="min-h-10 flex-1 rounded-lg border border-emerald-400/60 text-xs font-semibold text-emerald-400 disabled:opacity-50">
+                      <button type="button" disabled={ocupado} onClick={() => prometer(j)} className="min-h-9 rounded-lg border border-emerald-400/60 px-2.5 text-xs font-semibold text-emerald-400 disabled:opacity-50">
                         Prometer mais jogos
                       </button>
                     )}
                     {!j.emprestado && (
-                      <button type="button" disabled={ocupado} onClick={() => aoNegociar(j.id)} className="min-h-10 flex-1 rounded-lg border border-slate-700 text-xs font-semibold disabled:opacity-50">
+                      <button type="button" disabled={ocupado} onClick={() => aoNegociar(j.id)} className="min-h-9 rounded-lg border border-slate-700 px-2.5 text-xs font-semibold disabled:opacity-50">
                         Vender ou emprestar
                       </button>
                     )}
@@ -90,7 +83,6 @@ export default function Vestiario({ dados, recarregar, aoNegociar }) {
               </li>
             ))}
           </ul>
-      </div>
-    </section>
+    </Dobra>
   )
 }

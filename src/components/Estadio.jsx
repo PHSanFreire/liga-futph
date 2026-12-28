@@ -52,7 +52,7 @@ export default function Estadio({ porId, aoMudar }) {
             </button>
           ))}
         </div>
-        <p className="mt-1.5 text-xs text-slate-400">Barato enche o estádio e ajuda o time em casa. Caro pode render mais, mas esvazia.</p>
+        <p className="mt-1.5 text-xs text-slate-400">Barato enche e ajuda em casa. Caro esvazia.</p>
         {previsao != null && (
           <p className="mt-2 text-sm">
             Próximo em casa, {data(d.proximo.data)}, contra {porId.get(d.proximo.adversario_id)?.nome ?? '—'}: cerca de <b>{inteiro(previsao)}</b> pessoas ({Math.round((previsao / d.capacidade) * 100)}% do estádio).

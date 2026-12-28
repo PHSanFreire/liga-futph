@@ -9,15 +9,15 @@ import Odds from './Odds.jsx'
 import { BandeiraClube } from './Bandeira.jsx'
 
 const TREINOS = [
-  ['leve', 'Leve', 'O time se recupera melhor e se machuca menos, mas perde forma aos poucos. Bom em semana cheia.'],
+  ['leve', 'Leve', 'Recupera e machuca menos, mas perde forma. Bom em semana cheia.'],
   ['normal', 'Normal', 'Mantém o time equilibrado, sem ganho e com pouco risco.'],
-  ['forte', 'Forte', 'O time ganha forma a cada dia, mas cansa mais nos jogos e pode se machucar até no treino. Bom em pausas; alivie uma semana antes de voltar.'],
+  ['forte', 'Forte', 'Ganha forma, mas cansa e machuca mais. Bom em pausas; alivie uma semana antes de voltar.'],
 ]
 const FOCOS = [
   ['geral', 'Geral', 'Todos os setores por igual.'],
-  ['ataque', 'Ataque', 'Ataque e finalização melhoram; meio e defesa pioram. Jogo mais aberto, bom para quem é favorito.'],
+  ['ataque', 'Ataque', 'Ataque melhora; meio e defesa pioram. Bom para o favorito.'],
   ['meio', 'Meio', 'O meio melhora; ataque e defesa pioram.'],
-  ['defesa', 'Defesa', 'A defesa melhora; ataque e meio pioram. Jogo com menos gols, bom para quem é mais fraco.'],
+  ['defesa', 'Defesa', 'Defesa melhora; ataque e meio pioram. Bom para o mais fraco.'],
 ]
 const PRIORIDADES = [
   ['equilibrado', 'Todas'],
@@ -122,7 +122,7 @@ export default function Preparacao({ porId }) {
         <div className="grid grid-cols-2 gap-4 sm:col-span-2">
           <Barra rotulo="Forma física" valor={Number(dados.forma)} cor="bg-emerald-500" texto={textoDaForma(Number(dados.forma))} />
           <Barra rotulo="Desgaste do treino" valor={Math.max(Math.min((Number(dados.desgaste) + 30) / 0.95, 100), 4)} cor={Number(dados.desgaste) >= 30 ? 'bg-red-400' : Number(dados.desgaste) >= 10 ? 'bg-amber-400' : 'bg-emerald-500'} texto={textoDoDesgaste(Number(dados.desgaste))} />
-          <p className="col-span-2 text-xs text-slate-400">O treino conta todo dia. A forma sobe e desce devagar; o desgaste muda em poucos dias.</p>
+          <p className="col-span-2 text-xs text-slate-400">A forma muda devagar; o desgaste, em poucos dias.</p>
         </div>
       )}
       <div className="border-t border-slate-800 pt-3 text-xs text-slate-400 sm:col-span-2">

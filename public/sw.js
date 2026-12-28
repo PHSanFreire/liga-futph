@@ -63,3 +63,39 @@ self.addEventListener('fetch', (evento) => {
       }),
   )
 })
+
+// Avisos no celular (Edge Function enviar-avisos): { titulo, corpo, url, marca, silencioso }.
+// A mesma marca troca o aviso anterior: só o último resultado fica na barra
+self.addEventListener('push', (evento) => {
+  let a = {}
+  try {
+    a = evento.data?.json() ?? {}
+  } catch {
+    // aviso sem conteúdo legível: mostra o genérico
+  }
+  evento.waitUntil(
+    self.registration.showNotification(a.titulo || 'FutPH', {
+      body: a.corpo || '',
+      icon: '/icons/icon-192.png',
+      tag: a.marca,
+      renotify: Boolean(a.marca) && !a.silencioso,
+      silent: Boolean(a.silencioso),
+      data: { url: a.url || '/' },
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (evento) => {
+  evento.notification.close()
+  const destino = new URL(evento.notification.data?.url || '/', self.location.origin)
+  if (destino.origin !== self.location.origin) return
+  evento.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (janelas) => {
+      const aberta = janelas.find((j) => new URL(j.url).origin === self.location.origin)
+      if (!aberta) return self.clients.openWindow(destino.href)
+      await aberta.focus()
+      // O app troca de tela sem recarregar (Layout.jsx escuta)
+      aberta.postMessage({ tipo: 'abrir', url: destino.pathname + destino.search + destino.hash })
+    }),
+  )
+})

@@ -77,7 +77,7 @@ export default function CupomAposta({ escolhas, regras, nomes, aoTirar, aoLimpar
               </li>
             ))}
           </ul>
-          {escolhas.length > 1 && <p className="text-sm text-slate-400">Na múltipla, as odds se multiplicam, mas você precisa acertar todos os jogos.</p>}
+          {escolhas.length > 1 && <p className="text-sm text-slate-400">Múltipla: precisa acertar todos os jogos.</p>}
           <form onSubmit={enviar} className="space-y-3">
             <label className="block text-sm font-medium">
               Quanto apostar, em rake (você tem {qtdRake(regras.saldo)})
@@ -89,7 +89,7 @@ export default function CupomAposta({ escolhas, regras, nomes, aoTirar, aoLimpar
             <button type="submit" disabled={ocupado || Boolean(aviso)} className="min-h-12 w-full rounded-lg bg-emerald-500 font-semibold text-slate-950 disabled:opacity-40">
               {ocupado ? 'Aguarde…' : 'Confirmar aposta'}
             </button>
-            <p className="text-xs text-slate-500">Vale o placar do jogo, sem contar pênaltis. Depois de confirmar, não dá para cancelar. O rake é fictício e não vale dinheiro.</p>
+            <p className="text-xs text-slate-500">Pênaltis não contam. Não dá para cancelar. Rake é fictício.</p>
           </form>
         </FolhaInferior>
       )}

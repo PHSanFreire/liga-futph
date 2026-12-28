@@ -109,7 +109,7 @@ export default function Base() {
   return (
     <section>
       <h2 className="text-xl font-semibold">Base</h2>
-      <p className="mb-3 text-xs text-slate-500">Todos os garotos de 13 a 18 anos da liga. Eles podem subir ao profissional a partir dos 16.</p>
+      <p className="mb-3 text-xs text-slate-500">Garotos de 13 a 18 anos. Sobem a partir dos 16.</p>
       <input
         type="search"
         value={busca}

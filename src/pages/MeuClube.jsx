@@ -184,7 +184,6 @@ export default function MeuClube() {
 
       <div id="elenco" className="scroll-mt-[var(--topo)]">
       <SectionTitle>Elenco ({elenco.length})</SectionTitle>
-      <p className="mb-2 text-xs text-slate-500">Toque no jogador para ver tudo: contrato, números e a opinião da comissão.</p>
       {elenco.length === 0 ? (
         <Vazio>Seu clube não tem jogadores.</Vazio>
       ) : (
@@ -205,9 +204,7 @@ export default function MeuClube() {
         </ul>
       )}
 
-      <div id="vestiario" className="scroll-mt-24">
-        <Vestiario dados={humor} recarregar={recarregarHumor} aoNegociar={setNegociando} />
-      </div>
+      <Vestiario dados={humor} recarregar={recarregarHumor} aoNegociar={setNegociando} />
       {!disponibilidade && (
         <p className="mt-3 rounded-xl border border-amber-800 bg-amber-950/50 p-3 text-xs text-amber-300">
           Não foi possível carregar lesões e suspensões.

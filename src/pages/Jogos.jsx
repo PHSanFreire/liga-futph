@@ -194,7 +194,7 @@ export default function Jogos() {
       <Tabs opcoes={[['jogos', 'Jogos'], ['apostas', 'Minhas apostas'], ['ranking', 'Ranking'], ['casa', 'A casa']]} ativa={aba} aoMudar={(a) => setParams(a === 'jogos' ? {} : { aba: a }, { replace: true })} className="mt-3 mb-2" />
       {aba === 'jogos' && (
         <p className="mb-3 text-sm text-slate-400">
-          {dados && `Até ${data(dados.ate)}. `}A odd do meio é a do empate. Quanto menor a odd, mais chance. Toque numa odd para apostar rake, que é fictício e não vale dinheiro.
+          {dados && `Até ${data(dados.ate)}. `}Toque numa odd para apostar. Rake é fictício e não vale dinheiro.
         </p>
       )}
       {conteudo}

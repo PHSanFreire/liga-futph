@@ -1,6 +1,6 @@
 import { Download, House, LogOut, Menu, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { LigaProvider } from '../contexts/LigaContext.jsx'
 import { useLiga } from '../contexts/liga.js'
 import { useAuth } from '../contexts/auth.js'
@@ -11,9 +11,11 @@ import { PalpitesProvider } from '../contexts/PalpitesContext.jsx'
 import { useToast } from '../contexts/toast.js'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import { useDicaIos, useInstalar } from '../hooks/useInstalar.js'
+import AvisosNoCelular from './AvisosNoCelular.jsx'
 import SaldoRake from './SaldoRake.jsx'
 import SeletorTema from './SeletorTema.jsx'
 import { contarUrgentes } from '../lib/alertas.js'
+import { conferirAvisos, desligarAvisos } from '../lib/avisos.js'
 import { quandoApagar } from '../lib/cache.js'
 import { data } from '../lib/formato.js'
 import { itensVisiveis } from '../lib/navegacao.js'
@@ -132,8 +134,10 @@ function MenuGeral({ itens, aoFechar, aoSair }) {
             })}
           </ul>
           <BotaoInstalar className="min-h-12 text-base" />
-          <div className="mt-2 border-t border-slate-800 px-3 pt-3">
-            <p className="mb-1.5 text-xs text-slate-500">Tema do app</p>
+          <div className="mt-2 border-t border-slate-800 pt-1">
+            <AvisosNoCelular />
+          </div>
+          <div className="px-3 pt-1">
             <SeletorTema />
           </div>
           <button type="button" onClick={aoSair} className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-base text-slate-200">
@@ -184,6 +188,20 @@ function useTelasProntas(usuarioId) {
   }, [usuarioId])
 }
 
+// Avisos do celular: confere o aparelho ao entrar e abre a tela do aviso tocado (mensagem do public/sw.js)
+function useAvisosDoCelular(usuarioId) {
+  const navegar = useNavigate()
+  useEffect(() => {
+    if (usuarioId) conferirAvisos().catch(() => {})
+  }, [usuarioId])
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return undefined
+    const aoReceber = (e) => e.data?.tipo === 'abrir' && String(e.data.url).startsWith('/') && navegar(e.data.url)
+    navigator.serviceWorker.addEventListener('message', aoReceber)
+    return () => navigator.serviceWorker.removeEventListener('message', aoReceber)
+  }, [navegar])
+}
+
 // Tela nova começa do topo (a volta do navegador mantém o lugar). Quem abre numa parte da tela desce depois disso
 function useTopoAoTrocar() {
   const { pathname } = useLocation()
@@ -203,10 +221,13 @@ export default function Layout() {
   useDicaIos(avisar)
   useTelasProntas(usuario?.id)
   useTopoAoTrocar()
+  useAvisosDoCelular(usuario?.id)
   const [menuAberto, setMenuAberto] = useState(false)
   const fecharMenu = useCallback(() => setMenuAberto(false), [])
 
   async function aoSair() {
+    // O próximo a entrar neste aparelho não pode receber os avisos de quem saiu
+    await desligarAvisos().catch(() => {})
     try {
       await sair()
     } catch (e) {

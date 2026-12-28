@@ -12,8 +12,8 @@ import Idade from './Idade.jsx'
 
 const GRUPOS = [
   ['liberar', 'Pode liberar', 'Não fazem falta. Aceite até abaixo do valor de mercado.'],
-  ['futuro', 'Não devem virar titulares', 'Jovens que, pela estimativa do scout, não chegam ao nível do seu time.'],
-  ['aproveitar', 'Venda se vier oferta boa', 'Ainda ajudam, mas pela idade o valor só tende a cair. Compre o substituto antes.'],
+  ['futuro', 'Não devem virar titulares', 'Jovens que não devem chegar ao nível do time.'],
+  ['aproveitar', 'Venda se vier oferta boa', 'Pela idade, o valor só cai. Compre o substituto antes.'],
 ]
 
 function motivo(j) {

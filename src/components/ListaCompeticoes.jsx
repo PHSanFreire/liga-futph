@@ -75,7 +75,6 @@ export default function ListaCompeticoes({ superligas, divisoes, copas, ondeEsto
     ...(copa ? [{ lugar: 'copa', copa, rotulo: 'Copa', nome: copa.nome, para: destinoDaCopa(copa, temp) }] : []),
     ...continentais.filter((c) => c.tipo !== 'pre_champions').map((c) => ({ lugar: c.tipo, copa: c.copa, rotulo: NOMES[c.tipo], nome: NOMES[c.tipo], para: c.para, minha: c.tipo === minhaContinental })),
   ]
-  const minhaSerie = fatias.find((f) => f.minha && typeof f.lugar === 'number')
 
   const vista = escolha.vista ?? 'tabela'
   // Sem escolha, abre a série do clube
@@ -112,10 +111,7 @@ export default function ListaCompeticoes({ superligas, divisoes, copas, ondeEsto
           vista={<CaixaVista vista={vista} aoMudar={(nova) => mudar({ vista: nova })} />}
         />
         <div className="max-lg:order-3">
-        <p className="text-center text-xs text-slate-400 lg:mt-1">
-          {temporada?.fase === 'encerrada' && `${temporada.nome} encerrada. `}
-          Cor cheia: o que está aberto.{minhaSerie && ' Com contorno: onde seu clube joga.'}
-        </p>
+        {temporada?.fase === 'encerrada' && <p className="text-center text-xs text-slate-400 lg:mt-1">{temporada.nome} encerrada.</p>}
         {previa && (
           <Link to={destinoDaCopa(previa, temp)} className="mx-auto mt-2 flex min-h-12 max-w-[22rem] items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 px-3 text-sm font-semibold hover:border-emerald-400/60 active:bg-slate-800">
             <Emblema tipo="pre_champions" className="size-8" />

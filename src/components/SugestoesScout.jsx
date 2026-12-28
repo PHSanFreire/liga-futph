@@ -15,10 +15,10 @@ import Tabs from './ui/Tabs.jsx'
 import Idade from './Idade.jsx'
 
 const GRUPOS = [
-  ['elenco', 'Para completar o elenco', 'Posições em que você tem poucas opções. Gastam até 35% do seu caixa cada um.'],
+  ['elenco', 'Para completar o elenco', 'Posições com poucas opções. Até 35% do caixa cada.'],
   ['agora', 'Reforços para agora', 'Melhoram o time já, mas custam caro.'],
-  ['barato', 'Bons e baratos', 'Também entram no time, gastando até 15% do seu caixa.'],
-  ['futuro', 'Apostas para o futuro', 'Jovens que podem passar o seu titular. Os números são a estimativa do scout.'],
+  ['barato', 'Bons e baratos', 'Entram no time por até 15% do caixa.'],
+  ['futuro', 'Apostas para o futuro', 'Jovens que podem passar o seu titular, na estimativa do scout.'],
 ]
 
 const VONTADE = {
@@ -129,7 +129,7 @@ function QuemContratar({ meuClube, porId, parametros, mercadoAberto, emprestados
   return (
     <>
       <p className="text-sm text-slate-400">
-        <b className="text-slate-200">{dados.scout}</b> comparou o mercado com o seu time. Toque num jogador para ver a ficha e fazer proposta.
+        <b className="text-slate-200">{dados.scout}</b> comparou o mercado com o seu time.
       </p>
       <PerfilScout regiao={dados.regiao} estilo={dados.estilo} className="mt-2" />
       {dados.lista.length === 0 && <Vazio>Nenhuma sugestão que caiba no seu caixa agora.</Vazio>}

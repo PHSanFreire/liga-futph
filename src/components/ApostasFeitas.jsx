@@ -84,7 +84,7 @@ export function RankingApostas() {
           </li>
         ))}
       </ol>
-      <p className="mt-2 text-xs text-slate-500">Lucro da temporada: o que recebeu menos o que apostou. Só conta aposta encerrada.</p>
+      <p className="mt-2 text-xs text-slate-500">Lucro na temporada, só apostas encerradas.</p>
     </>
   )
 }

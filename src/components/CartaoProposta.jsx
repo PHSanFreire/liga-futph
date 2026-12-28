@@ -129,7 +129,7 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
       )}
       {acertados && !preAcordo && item.pedido_jogador == null && (
         <p role="status" className="mt-3 rounded-lg border border-sky-900 bg-sky-950 p-3 text-sm text-sky-300">
-          <b>{enviada ? `O ${outraParte} aceitou!` : 'Você aceitou a proposta!'}</b> Agora falta {nome} dizer se quer ir. A resposta sai em {data(item.jogador_em)}, no calendário da liga.
+          <b>{enviada ? `O ${outraParte} aceitou!` : 'Você aceitou a proposta!'}</b> Falta {nome} aceitar. Resposta em {data(item.jogador_em)}.
         </p>
       )}
       {acertados && item.pedido_jogador != null && !enviada && (

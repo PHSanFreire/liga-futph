@@ -147,7 +147,6 @@ function Jogos({ partidas, pausas, nomes, meuClubeId, hoje }) {
         <button type="button" aria-label="Próxima rodada" disabled={indice >= rodadas.length - 1} onClick={() => setEscolhida(rodadas[indice + 1])} className={seta}>›</button>
       </div>
       <PartidasPorDia partidas={daRodada} nomes={nomes} meuClubeId={meuClubeId} pausas={pausas} desde={desde} />
-      <p className="mt-3 text-xs text-slate-500">Datas da liga, horário da Bahia. Os jogos acontecem quando o calendário avança.</p>
     </>
   )
 }

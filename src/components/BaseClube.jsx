@@ -39,7 +39,7 @@ export default function BaseClube({ clubeId, podeGerir = false, aoSubir, classNa
     conteudo = (
       <>
         <p className="mb-2 text-xs text-slate-500">
-          Garotos de 13 a 18 anos. Não jogam nem contam no elenco até subir, o que é possível a partir dos 16.
+          Não contam no elenco até subir, a partir dos 16 anos.
         </p>
         <ul className={className ?? 'space-y-2'}>
           {dados.map((j) => (

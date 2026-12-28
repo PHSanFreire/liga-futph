@@ -69,7 +69,7 @@ export default function Playoffs({ encerrada, divisao, inscritos, linhas, partid
   return (
     <>
       <p className="mb-3 rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm text-slate-300">
-        O playoff começa quando a liga terminar: 2º x 3º, ida e volta. O vencedor sobe junto com o campeão.
+        2º x 3º, ida e volta, quando a liga terminar. O vencedor sobe com o campeão.
       </p>
       {naZona.length > 0 && (
         <section className="rounded-xl border border-slate-800 bg-slate-900 p-3">

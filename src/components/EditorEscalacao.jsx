@@ -276,9 +276,8 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
         </div>
       ) : (
         <p className="mt-2 text-center text-xs text-slate-500 xl:text-left">
-          {base.auto ? 'Automática: o sistema escolhe antes de cada jogo.' : 'Escalação sua.'} Toque no jogador para ver as opções.{' '}
-          <span className="any-pointer-coarse:hidden">Arraste para mudar de lugar.</span>
-          <span className="hidden any-pointer-coarse:inline">{editando ? 'Arraste para mudar de lugar.' : 'Para arrastar, ligue Editar time.'}</span>
+          {base.auto ? 'Automática: o sistema escolhe antes de cada jogo.' : 'Escalação sua.'}
+          {editando && <span className="hidden any-pointer-coarse:inline"> Arraste para mudar de lugar.</span>}
         </p>
       )}
 

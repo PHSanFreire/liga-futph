@@ -1,6 +1,5 @@
 import { buscarClubes, exigir } from './dados.js'
 import { montarTabela } from './divisoes.js'
-import { buscarArtilhariaGeral } from './gols.js'
 import { buscarResultados, ultimosResultados } from './partidas.js'
 import { supabase } from './supabase.js'
 
@@ -16,24 +15,20 @@ async function buscarTabela(temporadaId, clube, nomes) {
 
 // Tudo o que a tela inicial mostra
 export async function buscarInicio(usuarioId) {
-  const [{ meuClube, porId }, temporada, destaques] = await Promise.all([
+  const [{ meuClube, porId }, temporada] = await Promise.all([
     buscarClubes(usuarioId),
     semQuebrar(supabase.from('temporadas').select('id').eq('ativa', true).order('id', { ascending: false }).limit(1).maybeSingle().then(exigir), null),
-    semQuebrar(supabase.rpc('noticias_destaque', { p_limite: 10, p_tudo: true }).then(exigir), []),
   ])
-  const [resultados, tabela, artilheiros] = await Promise.all([
+  const [resultados, tabela] = await Promise.all([
     meuClube ? semQuebrar(buscarResultados(meuClube.id), []) : [],
     meuClube?.nivel && temporada ? semQuebrar(buscarTabela(temporada.id, meuClube, porId), []) : [],
-    temporada ? semQuebrar(buscarArtilhariaGeral(temporada.id, 'gols'), []) : [],
   ])
   return {
     temporadaId: temporada?.id,
     meuClube,
     porId,
-    destaques,
     resultados: meuClube ? ultimosResultados(resultados, meuClube.id) : [],
     tabela,
-    artilheiros: artilheiros.slice(0, 5),
   }
 }
 

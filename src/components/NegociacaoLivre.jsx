@@ -108,7 +108,7 @@ function Formulario({ jogador, meuClube, iniciais, aoConcluir }) {
         {ocupado ? 'Aguarde…' : 'Fazer oferta'}
       </button>
       <p className="text-xs text-slate-500">
-        Seu clube vai disputar com outros. O jogador responde em até 30 dias da liga. As luvas só são cobradas se você for o escolhido. Salário e luvas acima do mínimo aumentam suas chances.
+        Resposta em até 30 dias da liga. Luvas só são cobradas se ele escolher você. Pagar mais aumenta a chance.
       </p>
     </form>
   )

@@ -75,7 +75,7 @@ export default function JogosRodadas({ partidas: daLiga, partidasDeCopa = [], pa
       </div>
 
       <PartidasPorDia partidas={daRodada} nomes={nomes} meuClubeId={meuClubeId} pausas={pausas} desde={desde} />
-      <p className="mt-3 text-xs text-slate-500">Datas da liga. Todos os jogos de um dia da liga acontecem juntos, na hora real que aparece com o reloginho (horário da Bahia).</p>
+      <p className="mt-3 text-xs text-slate-500">Os jogos do mesmo dia da liga acontecem juntos, na hora real.</p>
     </>
   )
 }

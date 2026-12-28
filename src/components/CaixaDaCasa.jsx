@@ -32,7 +32,7 @@ function Simulacao({ jogos, margem }) {
     <>
       <SectionTitle>Dá para ganhar da casa?</SectionTitle>
       <p className="mb-3 text-sm text-slate-400">
-        Simulação com {PESSOAS.toLocaleString('pt-BR')} apostadores, as odds de hoje e palpites sorteados. Não mexe no rake de ninguém.
+        {PESSOAS.toLocaleString('pt-BR')} apostadores sorteados, só simulação.
       </p>
       <Tabs
         opcoes={[['1', 'Simples'], ['3', 'Múltipla de 3']]}
@@ -97,7 +97,7 @@ export default function CaixaDaCasa({ jogos }) {
       )}
       <SectionTitle>Como a casa ganha</SectionTitle>
       <p className="text-sm text-slate-300">
-        A odd paga um pouco menos do que seria justo. Num cara ou coroa, a odd justa é 2,00; com {pct(c.margem)} de margem, a casa paga {(2 / (1 + Number(c.margem) / 100)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. Parece pouco, mas é em toda aposta. Na múltipla, essa diferença se repete a cada jogo.
+        Num cara ou coroa, a odd justa é 2,00; com {pct(c.margem)} de margem, a casa paga {(2 / (1 + Number(c.margem) / 100)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. Na múltipla, isso se repete a cada jogo.
       </p>
       {jogos.length > 0 && <Simulacao jogos={jogos} margem={c.margem} />}
     </>

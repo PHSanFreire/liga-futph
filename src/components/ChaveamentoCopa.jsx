@@ -208,7 +208,6 @@ export default function ChaveamentoCopa({ copa, nomes, meuClubeId, fase, aoEscol
           ))}
         </ul>
       )}
-      {escolhida === dadosCopa.etapa_atual && <p className="mt-3 text-xs text-slate-500">Etapa atual da copa. Datas da liga, horário da Bahia.</p>}
     </>
   )
 }
