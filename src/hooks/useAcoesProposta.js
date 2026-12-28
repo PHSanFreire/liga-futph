@@ -114,5 +114,11 @@ export function useAcoesProposta(aoConcluir) {
     executar('responder_pedido_jogador', { p_id: item.id, p_aceitar: aceitar }, aceitar ? `Fechado com ${nome}!` : 'Você desistiu da compra.', aoConcluir)
   }
 
-  return { ocupado, responder, cancelar, contrapropor, contraproporEmprestimo, melhorar, responderContra, responderPedido }
+  // O vendedor deixa o comprador tentar de novo antes do fim da espera
+  async function liberar(espera, comprador) {
+    if (!(await confirmar(`Deixar o ${comprador} negociar ${espera.jogador} de novo agora?`))) return
+    executar('liberar_negociacao', { p_tipo: espera.tipo, p_clube: espera.clube_id, p_jogador: espera.jogador_id }, `${comprador} já pode mandar outra proposta.`, aoConcluir)
+  }
+
+  return { ocupado, liberar, responder, cancelar, contrapropor, contraproporEmprestimo, melhorar, responderContra, responderPedido }
 }
