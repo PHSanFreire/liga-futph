@@ -1,4 +1,5 @@
 import { comCache } from './cache.js'
+import { comCaixa } from './caixa.js'
 import { buscarCopasDecididas } from './copas.js'
 import { exigir } from './dados.js'
 import { buscarSuperligas, textoSuperligaSerie } from './superligas.js'
@@ -7,10 +8,10 @@ import { buscarEmBlocos } from './partidas.js'
 import { buscarTitulos } from './titulos.js'
 
 async function buscar() {
-  const [clubes, ranking, titulos, copas, superligas] = await Promise.all([
+  const [clubes, ranking, titulos, copas, superligas, caixas] = await Promise.all([
     supabase
       .from('clubes')
-      .select('id, nome, saldo, rating, superliga_id, ligas_reais(nome), perfis!dono_id(apelido)')
+      .select('id, nome, rating, superliga_id, ligas_reais(nome), perfis!dono_id(apelido)')
       .order('rating', { ascending: false })
       .order('nome')
       .then(exigir),
@@ -19,6 +20,7 @@ async function buscar() {
     buscarTitulos(),
     buscarCopasDecididas(),
     buscarSuperligas(),
+    supabase.rpc('clubes_caixa').then(exigir),
   ])
   const superligaPorId = new Map(superligas.map((s) => [s.id, s]))
   const porClube = new Map(ranking.map((r) => [r.clube_id, r]))
@@ -28,7 +30,7 @@ async function buscar() {
     totalTitulos.set(id, (totalTitulos.get(id) ?? 0) + 1)
   }
 
-  return clubes.map((c) => ({
+  return comCaixa(clubes, caixas).map((c) => ({
     ...c,
     pos: porClube.get(c.id)?.pos_rating,
     nivel: porClube.get(c.id)?.nivel,

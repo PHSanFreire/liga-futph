@@ -20,7 +20,7 @@ function Item({ item, nome }) {
   const jogo = item.item_tipo === 'partida' || item.item_tipo === 'proximo'
   return (
     <Link
-      to={jogo ? `/clubes/${item.clube_a_id}` : `/jogadores?jogador=${item.jogador_id}`}
+      to={jogo || item.item_tipo === 'caixa' ? `/clubes/${item.clube_a_id}` : `/jogadores?jogador=${item.jogador_id}`}
       draggable="false"
       className="flex h-16 max-w-[24rem] flex-col justify-center gap-1 rounded-xl border border-slate-800 bg-slate-900 px-3 text-sm font-medium whitespace-nowrap hover:border-emerald-400/60"
     >
@@ -40,6 +40,12 @@ function Item({ item, nome }) {
           <>
             <span className="truncate">{item.jogador_nome}</span>
             <span className="text-xs text-red-400">fora por {tempoDaLesao(item.valor)}</span>
+          </>
+        ) : item.item_tipo === 'caixa' ? (
+          // Boato da imprensa sobre o dinheiro do clube: o texto vem em jogador_nome
+          <>
+            <Escudo id={item.clube_a_id} className="size-4" />
+            <span className="line-clamp-2 text-xs leading-tight whitespace-normal">{item.jogador_nome}</span>
           </>
         ) : item.item_tipo === 'aposentadoria' ? (
           <>
@@ -63,7 +69,7 @@ function Item({ item, nome }) {
 // Notícias da competição passando devagar para o lado
 export default function FaixaNoticias({ superligaId, nivel, copaId, nomes, className = '' }) {
   const buscar = useCallback(
-    () => (copaId ? supabase.rpc('noticias_competicao', { p_copa: copaId }) : buscarNoticiasDaSerie(superligaId, nivel)),
+    () => (copaId ? supabase.rpc('noticias_competicao', { p_copa: copaId, p_imprensa: true }) : buscarNoticiasDaSerie(superligaId, nivel)),
     [superligaId, nivel, copaId],
   )
   const { dados } = useConsulta(buscar, { guardar: chaves.noticias(superligaId, nivel, copaId) })

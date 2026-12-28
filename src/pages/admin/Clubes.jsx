@@ -10,11 +10,13 @@ import { lerValor } from '../../lib/valores.js'
 import { botao, botaoPrincipal, campo, Secao } from './comum.jsx'
 
 async function buscarClubesAdmin() {
-  const [clubes, perfis] = await Promise.all([
-    supabase.from('clubes').select('id, nome, tipo, dono_id, saldo, ativo').order('nome').then(exigir),
+  const [clubes, perfis, caixas] = await Promise.all([
+    supabase.from('clubes').select('id, nome, tipo, dono_id, ativo').order('nome').then(exigir),
     supabase.from('perfis').select('id, apelido').then(exigir),
+    supabase.rpc('admin_clubes_caixa').then(exigir),
   ])
-  return { data: { clubes, donos: new Map(perfis.map((p) => [p.id, p.apelido])) } }
+  const saldos = new Map(caixas.map((c) => [c.clube_id, c.saldo]))
+  return { data: { clubes: clubes.map((c) => ({ ...c, saldo: saldos.get(c.id) })), donos: new Map(perfis.map((p) => [p.id, p.apelido])) } }
 }
 
 function Formulario({ clube, aoConcluir }) {

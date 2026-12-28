@@ -28,6 +28,7 @@ import { buscarArtilhariaDoClube } from '../lib/gols.js'
 import { buscarResultados, dataHoraJogo, ultimosResultados } from '../lib/partidas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import { comCaixa, ordemDoCaixa, rotuloDoCaixa } from '../lib/caixa.js'
 import Card from '../components/ui/Card.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 import Stat from '../components/ui/Stat.jsx'
@@ -40,18 +41,20 @@ export default function Clube() {
   const [aba, setAba] = useState('geral')
 
   const buscar = useCallback(async () => {
-    const [clube, elenco, partidas, nomes] = await Promise.all([
-      supabase.from('clubes').select('id, nome, saldo, rating, dono_id, nivel, superliga_id').eq('id', id).maybeSingle(),
+    const [clube, elenco, partidas, nomes, caixas] = await Promise.all([
+      supabase.from('clubes').select('id, nome, rating, dono_id, nivel, superliga_id').eq('id', id).maybeSingle(),
       supabase.from('elenco_atual').select('*').eq('clube_id', id).order('nota', { ascending: false }).order('nome'),
       buscarResultados(Number(id) || -1).then(comRotuloDeCopa),
       supabase.from('clubes').select('id, nome'),
+      supabase.rpc('clubes_caixa'),
     ])
     // Se a leitura de lesões falhar, o resto da página continua funcionando
     const disponibilidade = await buscarDisponibilidade((elenco.data ?? []).map((j) => j.id)).catch(() => null)
     return {
       data: {
         disponibilidade,
-        clube: clube.data,
+        // Se a leitura do caixa falhar, só não mostra a situação
+        clube: clube.data && comCaixa([clube.data], caixas.data ?? [])[0],
         elenco: elenco.data,
         resultados: ultimosResultados(partidas, Number(id)),
         nomes: new Map((nomes.data ?? []).map((c) => [c.id, c.nome])),
@@ -98,7 +101,7 @@ export default function Clube() {
           </h2>
           {clube.nivel && <p className="text-xs text-slate-400">{textoDoClube(clube)}</p>}
           <div className="mt-2 flex gap-6 sm:mt-3">
-            <Stat rotulo="Saldo" valor={moeda(clube.saldo)} destaque />
+            {clube.saldo != null ? <Stat rotulo="Saldo" valor={moeda(clube.saldo)} destaque /> : clube.faixa && <Stat rotulo="Caixa, diz a imprensa" valor={rotuloDoCaixa(clube.faixa)} destaque={ordemDoCaixa(clube.faixa) >= 3} />}
             <Stat rotulo="Rating" valor={clube.rating} />
           </div>
           {disponibilidade ? (

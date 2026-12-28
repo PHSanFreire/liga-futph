@@ -210,10 +210,10 @@ function CartaoAposentadoria({ item, nomes, meuClubeId }) {
   )
 }
 
-function CartaoTexto({ item }) {
+function CartaoTexto({ item, meuClubeId }) {
   return (
-    <li className={`${caixa(false)} flex gap-3 p-3`}>
-      <span aria-hidden="true" className="text-xl">📰</span>
+    <li className={`${caixa(Boolean(meuClubeId) && item.clube_a_id === meuClubeId)} flex items-center gap-3 p-3`}>
+      {item.clube_a_id ? <BandeiraClube id={item.clube_a_id} /> : <span aria-hidden="true" className="text-xl">📰</span>}
       <p className="min-w-0 text-sm break-words">{item.detalhe ?? item.origem}</p>
     </li>
   )
@@ -224,7 +224,7 @@ function Cartao({ item, nomes, meuClubeId }) {
   if (item.item_tipo === 'transferencia' || item.item_tipo === 'emprestimo') return <CartaoProposta item={item} nomes={nomes} meuClubeId={meuClubeId} />
   if (item.item_tipo === 'lesao') return <CartaoLesao item={item} nomes={nomes} meuClubeId={meuClubeId} />
   if (item.item_tipo === 'aposentadoria') return <CartaoAposentadoria item={item} nomes={nomes} meuClubeId={meuClubeId} />
-  return <CartaoTexto item={item} />
+  return <CartaoTexto item={item} meuClubeId={meuClubeId} />
 }
 
 // Já vem em ordem (dia desc, quando desc): só agrupa dias vizinhos

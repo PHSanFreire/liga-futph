@@ -153,7 +153,7 @@ export const buscarEnergia = (clubeId) => supabase.rpc('energia_elenco', { p_clu
 export const buscarBaseDoClube = (clubeId) => supabase.rpc('base_clube', { p_clube: clubeId })
 export const buscarStaff = (clubeId) => supabase.rpc('staff_clube', { p_clube: clubeId })
 export const buscarJanela = () => supabase.rpc('mercado_janela')
-export const buscarNoticiasDaSerie = (superligaId, nivel) => supabase.rpc('noticias_competicao', { p_superliga: superligaId, p_nivel: nivel })
+export const buscarNoticiasDaSerie = (superligaId, nivel) => supabase.rpc('noticias_competicao', { p_superliga: superligaId, p_nivel: nivel, p_imprensa: true })
 
 // Chaves do cache: a tela e o adiantamento precisam usar a mesma
 export const chaves = {

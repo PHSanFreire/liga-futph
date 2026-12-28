@@ -1,3 +1,4 @@
+import { comCaixa } from './caixa.js'
 import { supabase } from './supabase.js'
 
 // Lança o erro do Supabase para o useConsulta tratar
@@ -6,11 +7,14 @@ export function exigir({ data, error }) {
   return data
 }
 
+// saldo só vem no meu clube; nos outros, a faixa (lib/caixa.js).
 // Todos os clubes + qual deles é o do usuário logado (ou null)
 export async function buscarClubes(usuarioId) {
-  const clubes = exigir(
-    await supabase.from('clubes').select('id, nome, liga_real_id, tipo, dono_id, saldo, rating, nivel, grupo, superliga_id').order('id'),
-  )
+  const [todos, caixas] = await Promise.all([
+    supabase.from('clubes').select('id, nome, liga_real_id, tipo, dono_id, rating, nivel, grupo, superliga_id').order('id').then(exigir),
+    supabase.rpc('clubes_caixa').then(exigir),
+  ])
+  const clubes = comCaixa(todos, caixas)
   return {
     clubes,
     porId: new Map(clubes.map((c) => [c.id, c])),

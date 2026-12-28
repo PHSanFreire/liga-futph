@@ -6,6 +6,7 @@ import Skeleton from '../components/ui/Skeleton.jsx'
 import { normalizar } from '../lib/busca.js'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import { useSuperligas } from '../hooks/useSuperligas.js'
+import { corDoCaixa, ordemDoCaixa, rotuloDoCaixa } from '../lib/caixa.js'
 import { moeda } from '../lib/formato.js'
 import { buscarListaClubes, buscarValoresDeElenco } from '../lib/listaClubes.js'
 import { nomeCurto, nomeDaSerie } from '../lib/superligas.js'
@@ -27,7 +28,7 @@ const numero = (v) => Number(v ?? 0)
 function chaveDeOrdem(ordem, clube, valores) {
   switch (ordem) {
     case 'caixa':
-      return numero(clube.saldo)
+      return ordemDoCaixa(clube.faixa)
     case 'titulos':
       return clube.titulos
     case 'valor':
@@ -154,9 +155,8 @@ function Esqueleto() {
   )
 }
 
-// O destaque da direita: o número da ordenação escolhida (rating, se for nome ou divisão)
+// O destaque da direita: o número da ordenação escolhida (rating, se for nome, divisão ou caixa)
 function Destaque({ clube, ordem, valores }) {
-  if (ordem === 'caixa') return <><span className="block text-sm font-bold text-success-400">{moeda(clube.saldo)}</span><span className="text-xs text-slate-500">caixa</span></>
   if (ordem === 'titulos') return <><span className="block text-2xl font-bold">{clube.titulos}</span><span className="text-xs text-slate-500">títulos</span></>
   if (ordem === 'valor')
     return (
@@ -192,7 +192,7 @@ function Lista({ clubes, ordem, valores }) {
               <span className="block truncate text-xs text-slate-500">
                 {[clube.ligas_reais?.nome, clube.perfis?.apelido ?? 'Máquina'].filter(Boolean).join(' · ')}
               </span>
-              <span className="block text-sm text-success-400">{moeda(clube.saldo)}</span>
+              {clube.faixa && <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold ${corDoCaixa(clube.faixa)}`}>{rotuloDoCaixa(clube.faixa)}</span>}
             </span>
             <span className="max-w-28 shrink-0 text-center">
               <Destaque clube={clube} ordem={ordem} valores={valores} />
