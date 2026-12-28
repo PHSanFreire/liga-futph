@@ -19,6 +19,20 @@ export function posicaoNoLugar(x, y) {
   return y >= 18 ? 'CAM' : 'ST'
 }
 
+// Funções que cabem naquele ponto sem mudar o jogador de lugar: a do ponto e as vizinhas (zagueiro nunca aparece no ataque).
+// Olha as funções de quem estivesse a até ALCANCE % dali
+const ALCANCE = 15
+export function funcoesPerto(x, y) {
+  const perto = new Set([posicaoNoLugar(x, y)])
+  for (let r = 5; r <= ALCANCE; r += 5) {
+    for (let g = 0; g < 16; g += 1) {
+      const a = (g * Math.PI) / 8
+      perto.add(posicaoNoLugar(x + r * Math.cos(a), y + r * Math.sin(a)))
+    }
+  }
+  return [...perto]
+}
+
 // O FC 27 não tem segundo atacante: meia ofensivo bem adiantado ganha esse nome na tela (no jogo conta como CAM)
 export const funcaoNoCampo = (pos, y) => (pos === 'CAM' && y < Y_SEGUNDO_ATACANTE ? 'SS' : pos)
 

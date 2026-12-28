@@ -1,8 +1,8 @@
-import { ArrowLeftRight, BatteryLow, Check, ChevronDown, FileText, Gauge, History, Move, Pencil, RotateCcw, Sparkles, Wand2 } from 'lucide-react'
+import { ArrowLeftRight, BatteryLow, Check, ChevronDown, FileText, Gauge, History, Move, Pencil, RotateCcw, Shirt, Sparkles, Wand2 } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useToast } from '../contexts/toast.js'
 import { useAcao } from '../hooks/useAcao.js'
-import { erroDoDesenho, nomeDoDesenho, posicaoNoLugar, posicionarLivre } from '../lib/campoLivre.js'
+import { erroDoDesenho, funcaoNoCampo, funcoesPerto, nomeDoDesenho, posicaoNoLugar, posicionarLivre } from '../lib/campoLivre.js'
 import { distribuir, modeloDe, perdaNoLugar } from '../lib/escalacao.js'
 import { posicionarTitulares } from '../lib/formacoes.js'
 import { nomeCurto } from '../lib/nomes.js'
@@ -90,6 +90,8 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
   const [menu, setMenu] = useState(null) // índice do lugar com as opções abertas
   const [escolha, setEscolha] = useState(null) // { tipo: 'mover', lugar } | { tipo: 'entrar', id }
   const [trocando, setTrocando] = useState(null) // índice do lugar com a lista de reservas aberta
+  const [funcaoDe, setFuncaoDe] = useState(null) // índice do lugar com a lista de funções aberta
+  const fecharFuncao = useCallback(() => setFuncaoDe(null), [])
   const [ficha, setFicha] = useState(null) // { id, aba }
   const [editando, setEditando] = useState(false) // arrastar com o dedo; ao salvar, o editor recomeça desligado
   const [verFormacoes, setVerFormacoes] = useState(false)
@@ -151,6 +153,29 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
     setSlots(novos)
     setCampo(novoCampo)
     setModeloId(null)
+  }
+
+  // Muda só a função: ninguém sai do lugar. O desenho vira campo livre com os pontos de agora
+  const pontosDeAgora = () => [...noCampo].sort((a, b) => a.slot - b.slot).map((t) => [t.x, t.y].map((v) => Math.round(v * 10) / 10))
+  function opcoesDeFuncao(i) {
+    const pontos = pontosDeAgora()
+    const [x, y] = pontos[i]
+    const jogador = porId.get(time[i])
+    return [...new Set([slots[i], ...funcoesPerto(x, y)])]
+      .map((posicao) => {
+        const novos = slots.map((p, k) => (k === i ? posicao : p))
+        const erro = posicao === slots[i] ? null : erroDoDesenho(novos, pontos)
+        return { posicao, funcao: funcaoNoCampo(posicao, y), nota: notaEm(jogador, posicao), desconto: perda(jogador, posicao), impede: erro?.split('. ')[0], novos, pontos }
+      })
+      .sort((a, b) => b.nota - a.nota)
+  }
+  function mudarFuncao({ posicao, novos, pontos }) {
+    if (posicao !== slots[funcaoDe]) {
+      setSlots(novos)
+      setCampo(pontos)
+      setModeloId(null)
+    }
+    setFuncaoDe(null)
   }
 
   function mudarFormacao(id) {
@@ -249,9 +274,11 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
             opcoes={[
               { chave: 'substituir', rotulo: 'Substituir', Icone: ArrowLeftRight, aoEscolher: () => { setTrocaCom('reservas'); setTrocando(menu); setMenu(null) } },
               ...(menu === 0 ? [] : [{ chave: 'mover', rotulo: 'Mover', Icone: Move, aoEscolher: () => { setEscolha({ tipo: 'mover', lugar: menu }); setMenu(null) } }]),
+              ...(menu === 0 ? [] : [{ chave: 'funcao', rotulo: 'Função', Icone: Shirt, aoEscolher: () => { setFuncaoDe(menu); setMenu(null) } }]),
               { chave: 'caracteristicas', rotulo: 'Qualidades', Icone: Gauge, aoEscolher: verFicha('caracteristicas') },
               { chave: 'contrato', rotulo: 'Contrato', Icone: FileText, aoEscolher: verFicha('contrato') },
-              { chave: 'historico', rotulo: 'Histórico', Icone: History, aoEscolher: verFicha('historico') },
+              // Com seis opções o arco não cabe no celular: na linha, o histórico fica só na aba da janela de Qualidades
+              ...(menu === 0 ? [{ chave: 'historico', rotulo: 'Histórico', Icone: History, aoEscolher: verFicha('historico') }] : []),
             ]}
           />
         )}
@@ -344,6 +371,39 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
             if (id !== modeloId) mudarFormacao(id)
           }}
         />
+      )}
+
+      {funcaoDe != null && (
+        <FolhaInferior titulo={`Função de ${nomeCurto(porId.get(time[funcaoDe]).nome)}`} aoFechar={fecharFuncao} centro>
+          <p className="text-xs text-slate-400">Ele fica no mesmo lugar. A nota é a de cada função.</p>
+          <ul className="space-y-2">
+            {opcoesDeFuncao(funcaoDe).map((o) => {
+              const atual = o.posicao === slots[funcaoDe]
+              return (
+                <li key={o.posicao}>
+                  <button
+                    type="button"
+                    disabled={Boolean(o.impede)}
+                    aria-pressed={atual}
+                    onClick={() => mudarFuncao(o)}
+                    className={`flex min-h-12 w-full items-center gap-2 rounded-lg border bg-slate-900 px-3 py-1.5 text-left disabled:opacity-50 ${atual ? 'border-emerald-400' : 'border-slate-800'}`}
+                  >
+                    <PosBadge pos={o.funcao} />
+                    <span className="min-w-0 flex-1 text-sm">
+                      {nomeDaPosicao(o.funcao)}
+                      {atual && <span className="text-xs text-emerald-400"> · agora</span>}
+                      {o.impede && <span className="block text-xs text-slate-400">{o.impede}</span>}
+                    </span>
+                    <span className={`text-sm font-bold tabular-nums ${o.desconto > 0 ? 'text-amber-300' : 'text-slate-200'}`}>
+                      {o.nota}
+                      {o.desconto > 0 && '▼'}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </FolhaInferior>
       )}
 
       {trocando != null && (
