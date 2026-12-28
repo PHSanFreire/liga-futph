@@ -68,6 +68,7 @@ export function useAcoesProposta(aoConcluir) {
       aceita: () => `${outro} aceitou! Agora falta ${nome} responder.`,
       pediu: () => `${outro} agora pede ${r.valor != null ? moeda(r.valor) : `${moeda(r.taxa)} de taxa e ${Number(r.pct)}% do salário`}.${r.ultima ? ' É a última proposta deles.' : ''}`,
       recusou: () => `${outro} não aceitou e encerrou a negociação.`,
+      melhorada: () => `Oferta melhorada para ${r.valor != null ? moeda(r.valor) : `${moeda(r.taxa)} de taxa e ${Number(r.pct)}% do salário`}.${r.rapido ? ` O ${outro} responde em até 2 dias da liga.` : ''}`,
     })[r?.resultado]?.() ?? padrao
 
   // Comprador oferece um valor entre a oferta dele e o pedido do vendedor

@@ -2,14 +2,17 @@ import { useState } from 'react'
 import { moeda } from '../lib/formato.js'
 import { lerValor } from '../lib/valores.js'
 
-// O comprador responde ao pedido com um valor entre a oferta atual e o que o vendedor pede.
+// O comprador aumenta a oferta. pedem: o que o vendedor pediu (o valor fica entre a oferta e isso);
+// sem pedem, ainda não houve resposta e dá para subir livremente.
 export default function FormMelhorarOferta({ valor, pedem, maquina, ultima, ocupado, aoEnviar, aoFechar }) {
   const oferta = Number(valor)
-  const pedido = Number(pedem)
+  const respondendo = pedem != null
+  // Sem pedido do outro lado, a barra vai até 50% acima da oferta e dá para digitar mais
+  const pedido = respondendo ? Number(pedem) : oferta * 1.5
   const no = (parte) => Math.round((oferta + (pedido - oferta) * parte) / 1000) * 1000
-  const [texto, setTexto] = useState(() => String(no(0.5)))
+  const [texto, setTexto] = useState(() => String(no(respondendo ? 0.5 : 0.2)))
   const novo = lerValor(texto)
-  const valido = novo != null && novo > oferta && novo < pedido
+  const valido = novo != null && novo > oferta && (!respondendo || novo < pedido)
   return (
     <form
       onSubmit={(e) => {
@@ -22,7 +25,9 @@ export default function FormMelhorarOferta({ valor, pedem, maquina, ultima, ocup
         <p className="text-xs text-slate-400">Você oferece</p>
         <p className="font-display text-2xl font-bold text-emerald-400 tabular-nums">{novo == null ? '—' : moeda(novo)}</p>
         <p aria-live="polite" className={`text-xs ${valido ? 'text-slate-400' : 'text-amber-300'}`}>
-          {novo == null ? 'Valor não reconhecido' : valido ? `Faltam ${moeda(pedido - novo)} para o que eles pedem` : `Fique entre ${moeda(oferta)} e ${moeda(pedido)}`}
+          {novo == null ? 'Valor não reconhecido' : !respondendo
+              ? valido ? `${Math.round((novo / oferta - 1) * 100)}% a mais que a oferta atual` : `Precisa ser maior que ${moeda(oferta)}`
+              : valido ? `Faltam ${moeda(pedido - novo)} para o que eles pedem` : `Fique entre ${moeda(oferta)} e ${moeda(pedido)}`}
         </p>
       </div>
       <input
@@ -37,7 +42,7 @@ export default function FormMelhorarOferta({ valor, pedem, maquina, ultima, ocup
         className="h-11 w-full accent-emerald-500"
       />
       <div className="grid grid-cols-3 gap-2">
-        {[['Um pouco mais', 0.25], ['Meio-termo', 0.5], ['Quase lá', 0.75]].map(([rotulo, parte]) => (
+        {(respondendo ? [['Um pouco mais', 0.25], ['Meio-termo', 0.5], ['Quase lá', 0.75]] : [['+5%', 0.1], ['+10%', 0.2], ['+20%', 0.4]]).map(([rotulo, parte]) => (
           <button key={parte} type="button" onClick={() => setTexto(String(no(parte)))} className="min-h-10 rounded-lg border border-slate-700 px-1 text-xs font-medium">
             {rotulo}
           </button>
@@ -54,7 +59,11 @@ export default function FormMelhorarOferta({ valor, pedem, maquina, ultima, ocup
         />
       </label>
       <p className={`text-xs ${ultima ? 'text-amber-300' : 'text-slate-500'}`}>
-        {ultima
+        {!respondendo
+          ? maquina
+            ? 'Com 5% ou mais, o clube responde em até 2 dias da liga. Não gasta rodada.'
+            : 'O dono do outro clube vê a oferta nova. Não gasta rodada.'
+          : ultima
           ? 'Última rodada: depois desta oferta, eles só podem aceitar ou recusar.'
           : maquina
             ? 'O clube responde na hora: aceita, pede menos ou encerra.'

@@ -7,8 +7,9 @@ const PORCENTAGENS = [0, 30, 50, 70, 100]
 
 // Contraproposta de empréstimo: taxa e parte do salário. O que decide é a soma dos dois no período.
 // item: a proposta, com `salario` (mensal do jogador); pegando: o jogador viria para mim (quero pagar menos).
+// subindo: aumento o meu próprio pedido, ainda sem resposta.
 // limite: { taxa, pct } que o dono pede; aí respondo com algo entre a minha oferta e isso.
-export default function FormContraEmprestimo({ item, pegando, limite, maquina, tentativa, ocupado, aoEnviar, aoFechar }) {
+export default function FormContraEmprestimo({ item, pegando, limite, subindo, maquina, tentativa, ocupado, aoEnviar, aoFechar }) {
   const atualTaxa = Number(item.taxa)
   const atualPct = Number(item.pct_salario_destino)
   const [texto, setTexto] = useState(() => String(Math.round((limite ? (atualTaxa + limite.taxa) / 2 : atualTaxa * (pegando ? 0.9 : 1.1)) / 1000) * 1000))
@@ -40,7 +41,7 @@ export default function FormContraEmprestimo({ item, pegando, limite, maquina, t
         <span className="text-xs text-slate-500">{taxa == null ? 'Valor não reconhecido' : moeda(taxa)} · oferta atual: {moeda(atualTaxa)}</span>
       </label>
       <div>
-        <p className="text-sm text-slate-300">{pegando || limite ? 'Parte do salário que você paga' : 'Parte do salário que eles pagam'}</p>
+        <p className="text-sm text-slate-300">{pegando || limite || subindo ? 'Parte do salário que você paga' : 'Parte do salário que eles pagam'}</p>
         <div className="mt-1 grid grid-cols-5 gap-1.5">
           {[...new Set([...PORCENTAGENS, atualPct, limite?.pct ?? atualPct])].sort((a, b) => a - b).slice(0, 7).map((p) => (
             <button
@@ -56,7 +57,7 @@ export default function FormContraEmprestimo({ item, pegando, limite, maquina, t
         </div>
       </div>
       <p aria-live="polite" className="text-sm">
-        {pegando || limite ? 'Você gastaria' : 'Você ganharia'} <b className="tabular-nums">{novo == null ? '—' : moeda(Math.round(novo))}</b> somando tudo
+        {pegando || limite || subindo ? 'Você gastaria' : 'Você ganharia'} <b className="tabular-nums">{novo == null ? '—' : moeda(Math.round(novo))}</b> somando tudo
         <span className={`block text-xs ${valido || novo == null ? 'text-slate-500' : 'text-red-400'}`}>
           {limite ? (
             <>{valido || novo == null ? 'Entre' : 'Fique entre'} a sua oferta, {moeda(Math.round(atual))}, e o que eles pedem, {moeda(Math.round(pedem))}</>
@@ -66,7 +67,9 @@ export default function FormContraEmprestimo({ item, pegando, limite, maquina, t
         </span>
       </p>
       <p className="text-xs text-slate-500">
-        {maquina
+        {subindo
+          ? 'O outro clube vê a oferta nova. Não gasta rodada.'
+          : maquina
           ? `Rodada ${tentativa} de no máximo ${RODADAS}. O clube responde na hora: aceita, muda o valor ou encerra. Exagerar pode fazer ele desistir.`
           : `Rodada ${tentativa} de ${RODADAS}${tentativa >= RODADAS ? ', a última' : ''}. O dono do outro clube vai receber e responder. A oferta atual continua valendo.`}
       </p>

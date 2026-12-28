@@ -46,6 +46,8 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
   const textoContra = emprestimo ? `${moeda(item.contra_taxa)} de taxa e ${Number(item.contra_pct)}% do salário` : moeda(item.contra_valor)
   const podeContrapropor = pendente && !vencida && !enviada && !acertados && (item.contra_n ?? 0) < RODADAS && !contra
   const rodada = item.contra_n ?? 0
+  // Mandei e ninguém respondeu ainda: dá para subir a oferta sem cancelar
+  const podeMelhorar = pendente && !vencida && enviada && !acertados && !contra && !livre
   const ultimaRodada = rodada >= RODADAS
   const outroClubeId = enviada || oferta ? (item.vendedorId ?? item.clube_origem_id ?? item.clube_dono_id) : item.clube_destino_id
 
@@ -152,7 +154,7 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
       )}
 
       {pendente && !vencida && !acertados && enviada && outroMaquina && !contra && (
-        <p className="mt-2 text-xs text-amber-300">Clube controlado pela máquina: responde em até 10 minutos</p>
+        <p className="mt-2 text-xs text-amber-300">{disputa ? 'Clube controlado pela máquina: responde em até 30 dias da liga. Melhorar a oferta em 5% ou mais apressa a resposta.' : 'Clube controlado pela máquina: responde em até 10 minutos'}</p>
       )}
 
       {pendente && !vencida && !acertados && item.contra_n > 0 && !enviada && (
@@ -228,10 +230,23 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
         </div>
       )}
 
-      {pendente && enviada && !acertados && (
-        <button type="button" disabled={ocupado} onClick={aoCancelar} className="mt-3 w-full rounded-lg border border-slate-700 py-2 text-sm font-medium disabled:opacity-50">
-          Cancelar
-        </button>
+      {podeMelhorar && negociando && !emprestimo && (
+        <FormMelhorarOferta valor={item.valor} maquina={outroMaquina} ocupado={ocupado} aoEnviar={aoMelhorar} aoFechar={() => setNegociando(false)} />
+      )}
+      {podeMelhorar && negociando && emprestimo && (
+        <FormContraEmprestimo item={item} subindo ocupado={ocupado} aoEnviar={aoMelhorar} aoFechar={() => setNegociando(false)} />
+      )}
+      {pendente && enviada && !acertados && !(podeMelhorar && negociando) && (
+        <div className={`mt-3 grid gap-2 ${podeMelhorar ? 'grid-cols-2' : ''}`}>
+          <button type="button" disabled={ocupado} onClick={aoCancelar} className="min-h-11 rounded-lg border border-slate-700 text-sm font-medium disabled:opacity-50">
+            Cancelar
+          </button>
+          {podeMelhorar && (
+            <button type="button" disabled={ocupado} onClick={() => setNegociando(true)} className="min-h-11 rounded-lg border border-emerald-400/60 text-sm font-semibold text-emerald-400 disabled:opacity-50">
+              Melhorar oferta
+            </button>
+          )}
+        </div>
       )}
     </li>
   )

@@ -111,7 +111,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
     return (
       <CartaoProposta
         // Oferta nova: o cartão recomeça com o formulário fechado
-        key={`${item.tipo}-${item.id}-${item.contra_n ?? 0}-${item.contra_valor ?? item.contra_taxa ?? ''}`}
+        key={`${item.tipo}-${item.id}-${item.contra_n ?? 0}-${item.contra_valor ?? item.contra_taxa ?? ''}-${item.valor ?? item.taxa}-${item.pct_salario_destino ?? ''}`}
         item={item}
         abertura={janela?.aberta === false ? janela.muda_em : null}
         vontade={vontadePorId.get(`${item.tipo}-${item.id}`)}
