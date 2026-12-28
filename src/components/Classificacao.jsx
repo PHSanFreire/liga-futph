@@ -20,6 +20,7 @@ const colunas = [
 
 const zonas = {
   champions: { cor: 'bg-blue-600', fundo: 'bg-blue-500/10', rotulo: 'Liga dos Campeões' },
+  previa: { cor: 'bg-cyan-400', fundo: 'bg-cyan-400/10', rotulo: 'Pré-Champions' },
   continental: { cor: 'bg-orange-500', fundo: 'bg-orange-500/10', rotulo: 'Liga Continental' },
   sobe: { cor: 'bg-success-500', fundo: 'bg-success-500/10', rotulo: 'Sobe direto' },
   playoff: { cor: 'bg-amber-500', fundo: 'bg-amber-500/10', rotulo: 'Playoff de acesso (ida e volta)' },
@@ -34,6 +35,7 @@ export default function Classificacao({ encerrada, divisao, superligaId, inscrit
   const vagas = divisao.nivel === 1 ? vagasPorLiga?.get(superligaId) : null
   const legenda = [
     vagas?.champions > 0 && zonas.champions,
+    vagas?.previa > 0 && zonas.previa,
     vagas?.continental > 0 && zonas.continental,
     divisao.sobe_direto > 0 && zonas.sobe,
     divisao.sobe_playoff > 0 && zonas.playoff,

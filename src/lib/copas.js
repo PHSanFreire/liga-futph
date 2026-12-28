@@ -3,7 +3,7 @@ import { exigir } from './dados.js'
 import { buscarEmBlocos, colunasDoCartao, jogada } from './partidas.js'
 import { supabase } from './supabase.js'
 
-const ORDEM = ['nacional', 'champions', 'continental', 'aberta', 'topo', 'meio', 'base']
+const ORDEM = ['nacional', 'champions', 'continental', 'pre_champions', 'aberta', 'topo', 'meio', 'base']
 const ordenar = (copas) => [...copas].sort((a, b) => ORDEM.indexOf(a.codigo) - ORDEM.indexOf(b.codigo))
 
 const colunasDaCopa = 'id, temporada_id, codigo, nome, etapa_atual, etapas, pernas, qual_por_grupo, finalizada, campeao_id, vice_id, superliga_id'
@@ -26,6 +26,9 @@ export const rotuloEtapa = (etapa) => rotulos[etapa] ?? etapa
 
 // Copas continentais (Fase 3): fase de liga (etapa 'grupos', 8 rodadas) e depois mata-mata
 export const ehContinental = (codigo) => codigo === 'champions' || codigo === 'continental'
+
+// Prévia da Liga dos Campeões: um clube por superliga, jogo único
+export const ehPreChampions = (codigo) => codigo === 'pre_champions'
 
 // "Liga dos Campeões · Rodada 3" (fase de liga) ou "Liga dos Campeões · Oitavas" (mata-mata)
 export const rotuloDoJogoContinental = (copa, p) =>
@@ -82,6 +85,8 @@ export function buscarCopasDecididas() {
           .from('copas')
           .select('id, temporada_id, codigo, nome, campeao_id, vice_id, superliga_id')
           .eq('finalizada', true)
+          // A Pré-Champions acaba sem campeão
+          .not('campeao_id', 'is', null)
           .order('temporada_id', { ascending: false })
           .order('id'),
       ),

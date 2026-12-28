@@ -8,14 +8,15 @@ export function posicoesDoPlayoff(divisao) {
   return { primeira, ultima: divisao.sobe_direto + divisao.sobe_playoff }
 }
 
-// vagas: { champions, continental } da Série A (lidas de superliga_vagas); nulo nas outras séries
+// vagas: { champions, previa, continental } da Série A (lidas de superliga_vagas); nulo nas outras séries
 export function zonaDa(pos, total, divisao, vagas) {
   if (pos <= divisao.sobe_direto) return 'sobe'
   const playoff = posicoesDoPlayoff(divisao)
   if (playoff && pos >= playoff.primeira && pos <= playoff.ultima) return 'playoff'
   if (divisao.cai > 0 && pos > total - divisao.cai) return 'cai'
   if (vagas && pos <= vagas.champions) return 'champions'
-  if (vagas && pos <= vagas.champions + vagas.continental) return 'continental'
+  if (vagas && pos <= vagas.champions + vagas.previa) return 'previa'
+  if (vagas && pos <= vagas.champions + vagas.previa + vagas.continental) return 'continental'
   return null
 }
 

@@ -48,8 +48,24 @@ const SIMBOLOS = {
       <path d="M22 24.3 27 16l5.2 8.5-3 2.5-2.7-2.5-2.3 2.5Z" fill="#9b7bf0" />
     </>
   ),
+  // Folha de palmeira
+  8: (
+    <>
+      <path d="M32 43V24" stroke="#ffd84d" strokeWidth="3.5" strokeLinecap="round" />
+      {[-100, -60, -20, 20, 60, 100].map((a) => <path key={a} d="M32 25q-4.5-7 0-15 4.5 8 0 15Z" transform={`rotate(${a} 32 25)`} fill="#fff" />)}
+      <circle cx="32" cy="25" r="3" fill="#ffd84d" />
+    </>
+  ),
+  // Barco à vela
+  9: (
+    <>
+      <path d="M31 10v21H17Z" fill="#fff" />
+      <path d="M34 14v17h12Z" fill="#ffd34d" />
+      <path d="M15 34h34l-5 7H20Z" fill="#fff" />
+    </>
+  ),
 }
-const CORES = { 1: ['#e0293f', '#241a6b'], 2: ['#12c4c9', '#0b4fb3'], 4: ['#d31f2f', '#26070c'], 5: ['#4cc3ff', '#123a86'], 6: ['#ff8a1f', '#b3160f'], 7: ['#9a5cff', '#3a1478'] }
+const CORES = { 1: ['#e0293f', '#241a6b'], 2: ['#12c4c9', '#0b4fb3'], 4: ['#d31f2f', '#26070c'], 5: ['#4cc3ff', '#123a86'], 6: ['#ff8a1f', '#b3160f'], 7: ['#9a5cff', '#3a1478'], 8: ['#19b35a', '#06402b'], 9: ['#1690a8', '#0a2540'] }
 const SERIES = { 1: ['A', '#ffcf40', '#5a3c00'], 2: ['B', '#dfe6ee', '#2b3a4a'], 3: ['C', '#e39a5b', '#4a2207'] }
 const TACA = 'M20 14h24v9c0 8-4.5 13-9.5 14.5V44H41v5H23v-5h6.5v-6.5C24.5 36 20 31 20 23Z'
 const ALCAS = 'M20 18h-6c0 8 3 12 8.5 13M44 18h6c0 8-3 12-8.5 13'
@@ -65,13 +81,13 @@ function Fundo({ id, cores }) {
   )
 }
 
-// tipo: 'liga' (superliga e, opcional, nivel), 'nacional' (superliga), 'champions' ou 'continental'
+// tipo: 'liga' (superliga e, opcional, nivel), 'nacional' (superliga), 'champions', 'pre_champions' (mesmo desenho da champions) ou 'continental'
 export default function Emblema({ tipo, superliga, nivel, className = 'size-14' }) {
   const id = `emb${useId().replace(/\W/g, '')}`
   const cor = `url(#${id})`
   const svg = { viewBox: '0 0 64 64', 'aria-hidden': true, className: `shrink-0 ${className}` }
 
-  if (tipo === 'champions') {
+  if (tipo === 'champions' || tipo === 'pre_champions') {
     return (
       <svg {...svg}>
         <Fundo id={id} cores={['#6a2bff', '#070b3f']} />

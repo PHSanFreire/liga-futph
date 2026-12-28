@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useLiga } from '../contexts/liga.js'
 import { irmasContinentais, irmasDaSuperliga } from '../lib/competicoes.js'
-import { buscarCopa, buscarCopas, ehContinental } from '../lib/copas.js'
+import { buscarCopa, buscarCopas, ehContinental, ehPreChampions } from '../lib/copas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { ArtilhariaCopa, Grupos } from './Copa.jsx'
 import Chaveamento from './Chaveamento.jsx'
@@ -12,6 +12,7 @@ import FaseDeLiga from './FaseDeLiga.jsx'
 import SeletorCompeticao from './SeletorCompeticao.jsx'
 import SeletorTemporada from './SeletorTemporada.jsx'
 import Tabs from './ui/Tabs.jsx'
+import VagasContinentais from './VagasContinentais.jsx'
 
 function GruposDaCopa({ temporadaId, copa, nomes, meuClubeId }) {
   const buscar = useCallback(async () => ({ data: await buscarCopa(temporadaId, copa.id) }), [temporadaId, copa.id])
@@ -58,14 +59,15 @@ export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, s
   const nacional = copa?.codigo === 'nacional'
   // Continentais: fase de liga (etapa_atual 'grupos') e depois mata-mata; usam o mesmo chaveamento da Nacional
   const continental = ehContinental(copa?.codigo)
-  const subPadrao = temGrupos && copa.etapa_atual === 'grupos' ? 'grupos' : continental && copa.etapa_atual === 'grupos' ? 'liga' : 'mata'
+  const preChampions = ehPreChampions(copa?.codigo)
+  const subPadrao = temGrupos && copa.etapa_atual === 'grupos' ? 'grupos' : continental && copa.etapa_atual === 'grupos' ? 'liga' : preChampions ? 'vagas' : 'mata'
   const pedida = busca.get('sub')
   const sub =
-    pedida === 'artilharia' || pedida === 'mata' || (pedida === 'grupos' && temGrupos) || ((pedida === 'liga' || pedida === 'jogos') && continental) ? pedida : subPadrao
+    pedida === 'artilharia' || pedida === 'mata' || (pedida === 'grupos' && temGrupos) || (pedida === 'vagas' && preChampions) || ((pedida === 'liga' || pedida === 'jogos') && continental) ? pedida : subPadrao
 
   const temp = busca.get('temp')
   const superliga = superligas.find((s) => s.id === superligaId)
-  const irmas = continental
+  const irmas = continental || preChampions
     ? irmasContinentais({ copas: todas, ativa: copa.codigo, temp })
     : superliga
       ? irmasDaSuperliga({ superliga, divisoes, copas: todas, ativa: 'copa', temp })
@@ -83,7 +85,8 @@ export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, s
             opcoes={[
               ...(temGrupos ? [['grupos', 'Grupos']] : []),
               ...(continental ? [['liga', 'Tabela'], ['jogos', 'Jogos']] : []),
-              ['mata', nacional ? 'Confrontos' : 'Mata-mata'],
+              ...(preChampions ? [['vagas', 'Vagas']] : []),
+              ['mata', nacional || preChampions ? 'Confrontos' : 'Mata-mata'],
               ['artilharia', 'Artilharia'],
             ]}
             ativa={sub}
@@ -91,6 +94,7 @@ export default function AbaCopas({ temporadas, temporada, aoEscolherTemporada, s
           />
           {sub === 'grupos' && <GruposDaCopa key={copa.id} temporadaId={temporadaId} copa={copa} nomes={nomes} meuClubeId={meuClubeId} />}
           {(sub === 'liga' || sub === 'jogos') && <FaseDeLiga key={copa.id} parte={sub === 'jogos' ? 'jogos' : 'tabela'} copa={copa} temporadaId={temporadaId} nomes={nomes} meuClubeId={meuClubeId} hoje={hoje} versao={versao} />}
+          {sub === 'vagas' && <VagasContinentais key={copa.id} copaId={copa.id} superligas={superligas} nomes={nomes} meuClubeId={meuClubeId} />}
           {sub === 'mata' && continental && !copa.finalizada && copa.etapa_atual === 'grupos' && (
             <Vazio>Começa após a fase de liga.</Vazio>
           )}

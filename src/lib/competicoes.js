@@ -1,4 +1,4 @@
-import { ehContinental } from './copas.js'
+import { ehContinental, ehPreChampions } from './copas.js'
 import { nomeCurto, nomeDaSerie } from './superligas.js'
 
 // Endereço de cada competição. Tudo mora em /liga; a temporada escolhida (?temp) vai junto.
@@ -13,7 +13,7 @@ export const destinoDaSerie = (superligaId, nivel, temp, aba = 'tabela') => mont
 export const destinoDaCopa = (copa, temp) =>
   montar({ aba: 'copas', copa: copa.codigo, ...(copa.superliga_id ? { liga: copa.superliga_id } : {}) }, temp)
 
-export const continentaisDe = (copas) => copas.filter((c) => ehContinental(c.codigo))
+export const continentaisDe = (copas) => copas.filter((c) => ehContinental(c.codigo) || ehPreChampions(c.codigo))
 export const nacionalDe = (copas, superligaId) => copas.find((c) => c.codigo === 'nacional' && c.superliga_id === superligaId)
 
 // "Britânica · Série A"
@@ -32,7 +32,7 @@ export function irmasDaSuperliga({ superliga, divisoes, copas, ativa, temp, aba 
 export const irmasContinentais = ({ copas, ativa, temp }) =>
   continentaisDe(copas).map((c) => ({
     chave: c.codigo,
-    rotulo: c.codigo === 'champions' ? 'Campeões' : 'Continental',
+    rotulo: { champions: 'Campeões', continental: 'Continental' }[c.codigo] ?? 'Prévia',
     para: destinoDaCopa(c, temp),
     ativa: ativa === c.codigo,
   }))
