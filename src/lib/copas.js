@@ -27,6 +27,12 @@ export const rotuloEtapa = (etapa) => rotulos[etapa] ?? etapa
 // Copas continentais (Fase 3): fase de liga (etapa 'grupos', 8 rodadas) e depois mata-mata
 export const ehContinental = (codigo) => codigo === 'champions' || codigo === 'continental'
 
+// Fase de liga: até que posição vai direto às oitavas e até qual joga o playoff.
+// Na Continental, 9º ao 16º pegam os 8 eliminados no playoff da Liga dos Campeões
+const comPlayoff = (copa) => copa.etapas?.includes('playoff') ?? true
+export const diretosNasOitavas = (copa) => (comPlayoff(copa) ? 8 : 16)
+export const ultimoDoPlayoff = (copa) => (!comPlayoff(copa) || copa.codigo === 'continental' ? 16 : 24)
+
 // Prévia da Liga dos Campeões: um clube por superliga, jogo único
 export const ehPreChampions = (codigo) => codigo === 'pre_champions'
 
@@ -34,7 +40,7 @@ export const ehPreChampions = (codigo) => codigo === 'pre_champions'
 export const rotuloDoJogoContinental = (copa, p) =>
   p.etapa === 'grupos' ? `${copa.nome} · Rodada ${p.rodada}` : `${copa.nome} · ${rotuloEtapa(p.etapa)}`
 
-// Ranking da fase de liga (36 linhas, já ordenadas por pos)
+// Ranking da fase de liga (uma linha por clube, já ordenadas por pos)
 export async function buscarRankingContinental(copaId) {
   return exigir(await supabase.rpc('ranking_continental', { p_copa: copaId }))
 }
@@ -126,8 +132,8 @@ function situacao(copa, clubeId, jogos, posGrupo) {
   }
   if (ehContinental(copa.codigo) && posGrupo) {
     if (copa.etapa_atual === 'grupos') return `Fase de liga · ${posGrupo}º lugar`
-    if (posGrupo <= 8) return 'Classificado direto às oitavas'
-    if (posGrupo <= 24) return 'Foi ao playoff'
+    if (posGrupo <= diretosNasOitavas(copa)) return 'Classificado direto às oitavas'
+    if (posGrupo <= ultimoDoPlayoff(copa)) return 'Foi ao playoff'
     return 'Eliminado na fase de liga'
   }
   if (posGrupo) {

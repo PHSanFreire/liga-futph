@@ -24,7 +24,9 @@ async function continentalDoClube(copas, clubeId) {
   const criadas = copas.filter((c) => ehContinental(c.codigo))
   if (criadas.length > 0) {
     const linhas = exigir(await supabase.from('copa_clubes').select('copa_id').eq('clube_id', clubeId).in('copa_id', criadas.map((c) => c.id)))
-    return criadas.find((c) => linhas.some((l) => l.copa_id === c.id))?.codigo ?? null
+    const dele = criadas.filter((c) => linhas.some((l) => l.copa_id === c.id))
+    // Nas duas: caiu no playoff da Champions e foi para a Continental
+    return (dele.find((c) => c.codigo === 'continental') ?? dele[0])?.codigo ?? null
   }
   const previa = copas.find((c) => ehPreChampions(c.codigo))
   if (!previa) return null

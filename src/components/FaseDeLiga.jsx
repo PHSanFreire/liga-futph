@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { buscarJogosFaseDeLiga, buscarRankingContinental } from '../lib/copas.js'
+import { buscarJogosFaseDeLiga, buscarRankingContinental, diretosNasOitavas, ultimoDoPlayoff } from '../lib/copas.js'
 import { buscarPausas } from '../lib/partidas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { BandeiraClube } from './Bandeira.jsx'
@@ -21,18 +21,19 @@ const colunas = [
   ['GC', 'gols_contra', true],
 ]
 
-// 1–8 direto às oitavas; 9–24 playoff; 25–36 eliminados
+// 1–8 direto às oitavas; dali até ultimoDoPlayoff (24 na Champions, 16 na Continental), playoff; o resto sai.
+// Copa sem a etapa 'playoff': os 16 primeiros vão às oitavas
 const zonas = {
   oitavas: { cor: 'bg-success-500', fundo: 'bg-success-500/10', rotulo: 'Oitavas' },
   playoff: { cor: 'bg-amber-500', fundo: 'bg-amber-500/10', rotulo: 'Playoff' },
   fora: { cor: 'bg-red-500', fundo: 'bg-red-500/10', rotulo: 'Eliminado' },
 }
-const zonaDaPos = (pos) => (pos <= 8 ? 'oitavas' : pos <= 24 ? 'playoff' : 'fora')
+const zonaDaPos = (pos, copa) => (pos <= diretosNasOitavas(copa) ? 'oitavas' : pos <= ultimoDoPlayoff(copa) ? 'playoff' : 'fora')
 
 const seta = 'rounded-lg border border-slate-700 px-4 py-2 disabled:opacity-30'
 const doClube = (p, id) => p.mandante_id === id || p.visitante_id === id
 
-function Ranking({ linhas, nomes, meuClubeId }) {
+function Ranking({ linhas, copa, nomes, meuClubeId }) {
   if (linhas.length === 0) return <Vazio>Nenhum clube nesta copa.</Vazio>
   // Sem nenhum jogo disputado, a ordem é só desempate de id: não mostra posição nem faixas
   const comecou = linhas.some((l) => Number(l.jogos) > 0)
@@ -55,7 +56,7 @@ function Ranking({ linhas, nomes, meuClubeId }) {
           </thead>
           <tbody>
             {linhas.map((l) => {
-              const zona = comecou ? zonas[zonaDaPos(l.pos)] : null
+              const zona = comecou ? zonas[zonaDaPos(l.pos, copa)] : null
               return (
                 <tr key={l.clube_id} className={`border-t border-slate-800 ${l.clube_id === meuClubeId ? 'bg-sky-900/60 font-semibold text-sky-200' : (zona?.fundo ?? '')}`}>
                   <td className="relative py-2.5 pr-1 pl-2 text-center text-slate-400">
@@ -87,13 +88,15 @@ function Ranking({ linhas, nomes, meuClubeId }) {
       {!comecou && <p className="mt-2 text-xs text-slate-500">A classificação começa após a 1ª rodada.</p>}
       {comecou && (
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-        {Object.entries(zonas).map(([chave, z]) => (
+        {Object.entries(zonas).map(([chave, z]) => {
+          const posicoes = linhas.filter((l) => zonaDaPos(l.pos, copa) === chave).map((l) => l.pos)
+          return posicoes.length > 0 && (
           <li key={chave} className="flex items-center gap-1.5">
             <span aria-hidden="true" className={`size-2.5 rounded-sm ${z.cor}`} />
-            {chave === 'oitavas' ? '1º ao 8º · ' : chave === 'playoff' ? '9º ao 24º · ' : '25º ao 36º · '}
-            {z.rotulo}
+            {Math.min(...posicoes)}º ao {Math.max(...posicoes)}º · {z.rotulo}{chave === 'playoff' && copa.codigo === 'continental' && ' contra quem cai no playoff da Champions'}
           </li>
-        ))}
+          )
+        })}
       </ul>
       )}
     </>
@@ -150,7 +153,7 @@ function Jogos({ partidas, pausas, nomes, meuClubeId, hoje }) {
 }
 
 // Fase de liga de uma copa continental, uma parte por aba, como nas séries.
-// parte: 'tabela' (ranking de 36 clubes) ou 'jogos' (por rodada, 1 a 8)
+// parte: 'tabela' (ranking de todos os clubes) ou 'jogos' (por rodada, 1 a 8)
 export default function FaseDeLiga({ parte, copa, temporadaId, nomes, meuClubeId, hoje, versao }) {
   const copaId = copa.id
   const buscar = useCallback(
@@ -173,7 +176,7 @@ export default function FaseDeLiga({ parte, copa, temporadaId, nomes, meuClubeId
   if (parte === 'jogos') return <Jogos partidas={dados.partidas} pausas={dados.pausas} nomes={nomes} meuClubeId={meuClubeId} hoje={hoje} />
   return (
     <ComUltimaRodada partidas={dados.partidas} nomes={nomes} meuClubeId={meuClubeId}>
-      <Ranking linhas={dados.ranking} nomes={nomes} meuClubeId={meuClubeId} />
+      <Ranking linhas={dados.ranking} copa={copa} nomes={nomes} meuClubeId={meuClubeId} />
     </ComUltimaRodada>
   )
 }
