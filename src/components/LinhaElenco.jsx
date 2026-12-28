@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { BandeiraJogador } from './Bandeira.jsx'
+import CaraZangada from './CaraZangada.jsx'
 import Energia from './Energia.jsx'
 import Idade from './Idade.jsx'
 import { SeloFase } from './OpiniaoComissao.jsx'
@@ -8,7 +9,7 @@ import NotaBadge from './ui/NotaBadge.jsx'
 
 // Jogador do meu elenco em uma linha curta: o toque abre a página dele com o resto.
 // avisos: lista de textos curtos em destaque (contrato, lesão, à venda)
-export default function LinhaElenco({ jogador, numero, energia, opiniao, avisos = [], fora = false, aoAbrir }) {
+export default function LinhaElenco({ jogador, numero, energia, opiniao, humor, avisos = [], fora = false, aoAbrir }) {
   return (
     <li>
       <button
@@ -24,6 +25,7 @@ export default function LinhaElenco({ jogador, numero, energia, opiniao, avisos 
               <BandeiraJogador id={jogador.id} className="mr-1.5" />
               {jogador.nome}
             </span>
+            <CaraZangada humor={humor} />
             <SeloFase opiniao={opiniao} />
           </span>
           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">

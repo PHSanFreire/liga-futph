@@ -1,7 +1,7 @@
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
 import { Dumbbell, Landmark, Lightbulb, UserMinus, UserPlus } from 'lucide-react'
-import { useCallback, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import BaseClube from '../components/BaseClube.jsx'
 import CampoEscalacao from '../components/CampoEscalacao.jsx'
 import { Enfermaria, Situacao } from '../components/Disponibilidade.jsx'
@@ -80,10 +80,7 @@ function AlertaContrato({ fim, hoje, emprestimo }) {
   )
 }
 
-// O alerta de contrato da comissão abre a tela já nesta parte (/meu-clube#comissao)
-const irParaComissao = (el) => {
-  if (el && window.location.hash === '#comissao') el.scrollIntoView()
-}
+const buscarHumor = async () => ({ data: exigir(await supabase.rpc('humor_elenco')) })
 
 export default function MeuClube() {
   const { usuario } = useAuth()
@@ -122,6 +119,14 @@ export default function MeuClube() {
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
 
   const energias = useEnergiaElenco(dados?.meuClube?.id)
+  const { dados: humor, recarregar: recarregarHumor } = useConsulta(buscarHumor, { manter: true })
+
+  // Avisos que levam a uma parte desta tela (/meu-clube#comissao, #vestiario), abrindo agora ou já nela
+  const { hash, key: visita } = useLocation()
+  const pronto = Boolean(dados)
+  useEffect(() => {
+    if (pronto && hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+  }, [pronto, hash, visita])
 
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
@@ -177,6 +182,11 @@ export default function MeuClube() {
     )
   }
 
+  const humores = new Map((humor?.lista ?? []).map((j) => [j.id, j]))
+  const pediramParaSair = (humor?.lista ?? [])
+    .filter((j) => j.pediu)
+    .map((j) => ({ chave: `h-${j.id}`, urgente: true, curto: `${j.nome} pediu para sair`, para: '/meu-clube#vestiario' }))
+
   // Ficam junto dos botões do time, embaixo do campo
   const atalhos = [
     ...(Number(parametros.motor_deptos) === 1
@@ -215,7 +225,7 @@ export default function MeuClube() {
       </header>
 
       <div className="mt-3">
-        <CampoEscalacao key={meuClube.id} clubeId={meuClube.id} fora={disponibilidade?.fora} energias={energias} podeEditar aoRenovar={setRenovando} atalhos={atalhos} />
+        <CampoEscalacao key={meuClube.id} clubeId={meuClube.id} fora={disponibilidade?.fora} energias={energias} podeEditar aoRenovar={setRenovando} atalhos={atalhos} urgentes={pediramParaSair} humores={humores} />
       </div>
 
       <div>
@@ -232,6 +242,7 @@ export default function MeuClube() {
               numero={camisas.get(j.id)}
               energia={energias.get(j.id)?.energia}
               opiniao={opiniao?.jogadores?.[j.id]}
+              humor={humores.get(j.id)}
               fora={disponibilidade?.fora.has(j.id)}
               avisos={avisosDe(j)}
               aoAbrir={() => setVendo(j.id)}
@@ -240,7 +251,9 @@ export default function MeuClube() {
         </ul>
       )}
 
-      <Vestiario key={`vest-${meuClube.id}`} aoNegociar={setNegociando} />
+      <div id="vestiario" className="scroll-mt-24">
+        <Vestiario dados={humor} recarregar={recarregarHumor} aoNegociar={setNegociando} />
+      </div>
       {!disponibilidade && (
         <p className="mt-3 rounded-xl border border-amber-800 bg-amber-950/50 p-3 text-xs text-amber-300">
           Não foi possível carregar lesões e suspensões.
@@ -281,7 +294,7 @@ export default function MeuClube() {
         </>
       )}
 
-      <div id="comissao" ref={irParaComissao}>
+      <div id="comissao" className="scroll-mt-24">
         <Treinador key={`tec-${meuClube.id}`} clubeId={meuClube.id} podeGerir aoMudar={recarregar} />
       </div>
       </div>

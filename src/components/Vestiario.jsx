@@ -1,16 +1,11 @@
 import { Angry, Frown, Meh, Smile } from 'lucide-react'
-import { useCallback } from 'react'
 import { useAcao } from '../hooks/useAcao.js'
 import { confirmar } from '../lib/confirmar.js'
-import { exigir } from '../lib/dados.js'
 import { data } from '../lib/formato.js'
-import { supabase } from '../lib/supabase.js'
-import { useConsulta } from '../lib/useConsulta.js'
 import { BandeiraJogador } from './Bandeira.jsx'
+import { HUMOR_BAIXO } from './CaraZangada.jsx'
 import PosBadge from './PosBadge.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
-
-const LIMITE = 45 // abaixo disso o jogador aparece na lista
 
 function clima(valor) {
   if (valor <= -0.2) return [Frown, 'text-red-400', 'Clima ruim: o time rende menos.']
@@ -18,11 +13,9 @@ function clima(valor) {
   return [Smile, 'text-success-400', 'Clima bom: o time rende um pouco mais.']
 }
 
-// Humor do elenco (RPC humor_elenco; nula com o motor desligado)
-export default function Vestiario({ aoNegociar }) {
+// Humor do elenco. dados: RPC humor_elenco, lida em MeuClube (nula com o motor desligado)
+export default function Vestiario({ dados, recarregar, aoNegociar }) {
   const { ocupado, executar } = useAcao()
-  const buscar = useCallback(async () => ({ data: exigir(await supabase.rpc('humor_elenco')) }), [])
-  const { dados, recarregar } = useConsulta(buscar, { manter: true })
   if (!dados) return null
   if (!dados.lista?.length) {
     return (
@@ -34,7 +27,7 @@ export default function Vestiario({ aoNegociar }) {
   }
 
   const [Icone, cor, texto] = clima(Number(dados.clima))
-  const chateados = dados.lista.filter((j) => j.pediu || j.humor < LIMITE || j.promessa_ate)
+  const chateados = dados.lista.filter((j) => j.pediu || j.humor < HUMOR_BAIXO || j.promessa_ate)
 
   if (chateados.length === 0) {
     return (

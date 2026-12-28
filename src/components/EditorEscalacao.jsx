@@ -11,6 +11,7 @@ import AvisosDoClube from './AvisosDoClube.jsx'
 import { BandeiraJogador } from './Bandeira.jsx'
 import BotoesPequenos from './BotoesPequenos.jsx'
 import { BarraEnergia } from './Energia.jsx'
+import CaraZangada from './CaraZangada.jsx'
 import EscolherFormacao from './EscolherFormacao.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import Gramado from './Gramado.jsx'
@@ -25,7 +26,7 @@ const FORA = 100 // indisponível só entra se não houver mais ninguém
 const MOTIVOS = { suspensao: 'suspenso', lesao: 'machucado' }
 
 // Linha de um jogador: a nota já é a do lugar pedido (lugar nulo = a de origem). detalhe: linha extra
-function Reserva({ j, nota, desconto, fora, energia, detalhe, aoTocar }) {
+function Reserva({ j, nota, desconto, fora, energia, humor, detalhe, aoTocar }) {
   return (
     <button type="button" onClick={aoTocar} className="flex min-h-11 w-full items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-2 py-1.5 text-left hover:border-emerald-400/50">
       <PosBadge pos={j.posicao} />
@@ -33,6 +34,7 @@ function Reserva({ j, nota, desconto, fora, energia, detalhe, aoTocar }) {
         <span className="flex items-center gap-1 text-xs">
           <BandeiraJogador id={j.id} />
           <span className="min-w-0 truncate">{nomeCurto(j.nome)}</span>
+          <CaraZangada humor={humor} className="size-3.5" />
         </span>
         {fora && <span className="block text-[10px] font-semibold text-red-300">{MOTIVOS[fora.motivo] ?? 'indisponível'}</span>}
         {detalhe && <span className="block text-[11px] text-slate-400">{detalhe}</span>}
@@ -50,8 +52,8 @@ function Reserva({ j, nota, desconto, fora, energia, detalhe, aoTocar }) {
 // Campo do dono: a formação muda no botão de cima (EscolherFormacao); tocar num jogador abre as opções em volta dele.
 // Nada vale até "Salvar" (salvar_escalacao); "Desfazer" volta ao que está gravado.
 // base: { modelos, perdas, plano, auto, poupar, temAnterior, campo }; aoGravar: recarrega depois de salvar.
-// atalhos: botões da tela que entram junto dos do time (BotoesPequenos).
-export default function EditorEscalacao({ clubeId, base, elenco, titulares, numeros, fora, energias, aoGravar, aoRenovar, atalhos = [] }) {
+// atalhos: botões da tela que entram junto dos do time (BotoesPequenos). urgentes: avisos da tela para a barrinha (AvisosDoClube). humores: Map jogador -> linha de humor_elenco.
+export default function EditorEscalacao({ clubeId, base, elenco, titulares, numeros, fora, energias, aoGravar, aoRenovar, atalhos = [], urgentes, humores }) {
   const { modelos, perdas } = base
   const avisar = useToast()
   const { ocupado, executar } = useAcao()
@@ -188,6 +190,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
       <div className="min-w-0">
       <AvisosDoClube
         className="-mx-4 mb-3 px-4 lg:mx-0 lg:px-0"
+        urgentes={urgentes}
         trocas={cobertos.map((p) => {
           const entra = titulares.find((t) => t.slot === p.slot)?.jogador
           return { chave: `t-${p.slot}`, texto: `${nomeCurto(porId.get(p.jogador_id)?.nome ?? 'Um titular')} não joga a próxima${entra ? `, entra ${nomeCurto(entra.nome)}` : ''}` }
@@ -327,7 +330,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
       <ul className="mt-1.5 grid grid-cols-2 gap-1.5 xl:gap-2">
         {reservas.map((j) => (
           <li key={j.id}>
-            <Reserva j={j} nota={j.nota} desconto={0} fora={fora?.get(j.id)} energia={energias?.get(j.id)?.energia} aoTocar={() => setFicha({ id: j.id, aba: 'geral' })} />
+            <Reserva j={j} nota={j.nota} desconto={0} fora={fora?.get(j.id)} energia={energias?.get(j.id)?.energia} humor={humores?.get(j.id)} aoTocar={() => setFicha({ id: j.id, aba: 'geral' })} />
           </li>
         ))}
       </ul>
@@ -365,6 +368,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
                       desconto={perda(t.jogador, lugarTrocando)}
                       fora={fora?.get(t.jogador_id)}
                       energia={energias?.get(t.jogador_id)?.energia}
+                      humor={humores?.get(t.jogador_id)}
                       detalhe={`${nomeCurto(porId.get(time[trocando]).nome)} vai para ${t.posicao_slot}: ${notaEm(porId.get(time[trocando]), t.posicao_slot)}`}
                       aoTocar={() => inverter(trocando, t.slot - 1)}
                     />
@@ -381,6 +385,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
                     desconto={perda(j, lugarTrocando)}
                     fora={fora?.get(j.id)}
                     energia={energias?.get(j.id)?.energia}
+                    humor={humores?.get(j.id)}
                     aoTocar={() => porNoLugar(trocando, j.id)}
                   />
                 </li>
