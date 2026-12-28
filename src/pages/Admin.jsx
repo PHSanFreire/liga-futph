@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
 import { Carregando } from '../components/Estado.jsx'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
@@ -31,7 +31,9 @@ const secoes = {
 
 export default function Admin() {
   const { admin, carregando } = useEhAdmin()
-  const [aba, setAba] = useState('tempo')
+  const [busca] = useSearchParams()
+  // O aviso de convite aceito abre em /admin?aba=convites
+  const [aba, setAba] = useState(() => (Object.hasOwn(secoes, busca.get('aba') ?? '') ? busca.get('aba') : 'tempo'))
 
   if (carregando) return <Carregando />
   if (!admin) return <Navigate to="/clubes" replace />
