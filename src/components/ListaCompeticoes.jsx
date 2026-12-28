@@ -112,7 +112,7 @@ export default function ListaCompeticoes({ superligas, divisoes, copas, ondeEsto
         />
         <p className="mt-1 text-center text-xs text-slate-400">
           {temporada?.fase === 'encerrada' && `${temporada.nome} encerrada. `}
-          Dourado: o que está aberto.{minhaSerie && ' Branco: onde seu clube joga.'}
+          Cor cheia: o que está aberto.{minhaSerie && ' Com contorno: onde seu clube joga.'}
         </p>
         {previa && (
           <Link to={destinoDaCopa(previa, temp)} className="mx-auto mt-2 flex min-h-12 max-w-[21rem] items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 px-3 text-sm font-semibold hover:border-emerald-400/60 active:bg-slate-800 xl:max-w-[24rem]">

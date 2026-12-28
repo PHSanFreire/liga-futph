@@ -11,13 +11,19 @@ const DENTRO = [102, 154]
 const TEXTO = [124, 177.5]
 // Fatias em graus a partir do topo, no sentido do relógio. volta: texto no sentido contrário, para não ficar de cabeça para baixo
 const LUGARES = {
-  1: { de: -36, ate: 36, cor: '#15925a' },
-  champions: { de: 36, ate: 90, cor: '#4a1596' },
-  continental: { de: 90, ate: 144, cor: '#c2410c' },
-  copa: { de: 144, ate: 216, cor: '#a87508', volta: true },
-  3: { de: 216, ate: 270, cor: '#0f857c', volta: true },
-  2: { de: 270, ate: 324, cor: '#2268a8' },
+  1: { de: -36, ate: 36 },
+  champions: { de: 36, ate: 90 },
+  continental: { de: 90, ate: 144 },
+  copa: { de: 144, ate: 216, volta: true },
+  3: { de: 216, ate: 270, volta: true },
+  2: { de: 270, ate: 324 },
 }
+
+// Uma cor só por superliga, a do emblema dela. A fatia aberta é cheia; as outras, um tom bem claro da mesma cor
+const CORES = { 1: '#c2243d', 2: '#0a7a9e', 4: '#8f1220', 5: '#2b62c9', 6: '#c2470c', 7: '#6d35c9', 8: '#0d7f42', 9: '#155e75' }
+// Misturado com o fundo e o texto do tema: serve no claro e no escuro
+const suave = (cor) => `color-mix(in oklab, ${cor} 24%, var(--color-slate-900))`
+const letra = (cor) => `color-mix(in oklab, ${cor} 45%, var(--color-slate-100))`
 
 const ponto = ([rx, ry], graus) => {
   const t = (graus * Math.PI) / 180
@@ -46,10 +52,10 @@ function Fatia({ lugar, rotulo, nome, para, cor, minha, aberta, aoAbrir }) {
       aria-label={minha ? `${nome} (seu clube)` : nome}
       className="group cursor-pointer outline-none"
     >
-      <path d={forma} fill={cor} stroke={cor} strokeWidth="6" strokeLinejoin="round" className="transition group-hover:brightness-125 group-active:brightness-90" />
-      <path d={forma} fill="none" stroke={aberta ? '#ffd34d' : '#fff'} strokeWidth={aberta ? 4 : 2.5} strokeLinejoin="round" className={minha || aberta ? '' : 'opacity-0 group-focus-visible:opacity-100'} />
+      <path d={forma} strokeWidth="6" strokeLinejoin="round" style={{ fill: aberta ? cor : suave(cor), stroke: aberta ? cor : suave(cor) }} className="transition group-hover:brightness-110 group-active:brightness-90" />
+      <path d={forma} fill="none" strokeWidth="2.5" strokeLinejoin="round" style={{ stroke: aberta ? '#fff' : letra(cor) }} className={minha ? '' : 'opacity-0 group-focus-visible:opacity-100'} />
       <path id={id} d={linha} fill="none" />
-      <text className="font-display pointer-events-none" fill="#fff" fontSize={rotulo.length > 12 ? 16.5 : 20} fontWeight="700" letterSpacing=".3">
+      <text className="font-display pointer-events-none" style={{ fill: aberta ? '#fff' : letra(cor) }} fontSize={rotulo.length > 12 ? 16.5 : 20} fontWeight="700" letterSpacing=".3">
         <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">{rotulo}</textPath>
       </text>
     </Link>
@@ -99,7 +105,7 @@ export default function RodaCompeticoes({ superligas, superliga, fatias, aoEscol
           <ellipse cx={CX} cy={CY} rx="164" ry="219" className="fill-slate-900 stroke-slate-700" strokeWidth="2" />
           <ellipse cx={CX} cy={CY} rx="88" ry="140" className="fill-slate-950 stroke-slate-800" strokeWidth="2" />
           {fatias.map((f) => (
-            <Fatia key={f.lugar} {...f} lugar={LUGARES[f.lugar]} cor={LUGARES[f.lugar].cor} aberta={f.lugar === aberta} aoAbrir={() => aoAbrir(f.lugar)} />
+            <Fatia key={f.lugar} {...f} lugar={LUGARES[f.lugar]} cor={CORES[superliga.id] ?? '#0d7f42'} aberta={f.lugar === aberta} aoAbrir={() => aoAbrir(f.lugar)} />
           ))}
         </svg>
         <div className="pointer-events-none absolute inset-x-0 top-[28.5%] flex flex-col items-center">

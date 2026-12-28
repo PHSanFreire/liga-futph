@@ -4,6 +4,7 @@ import Abas from '../components/Abas.jsx'
 import { Carregando } from '../components/Estado.jsx'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import BaseFutura from './admin/BaseFutura.jsx'
+import CarteiraAdmin from './admin/CarteiraAdmin.jsx'
 import Convites from './admin/Convites.jsx'
 import Clubes from './admin/Clubes.jsx'
 import Escudos from './admin/Escudos.jsx'
@@ -16,8 +17,9 @@ import Usuarios from './admin/Usuarios.jsx'
 
 const secoes = {
   tempo: ['Tempo', Tempo],
-  convites: ['Convites', Convites],
   usuarios: ['Usuários', Usuarios],
+  carteira: ['Carteira', CarteiraAdmin],
+  convites: ['Convites', Convites],
   clubes: ['Clubes', Clubes],
   nomes: ['Nomes', NomesClubes],
   escudos: ['Escudos', Escudos],
@@ -40,7 +42,7 @@ export default function Admin() {
     <section>
       <h2 className="mb-3 text-xl font-semibold">Admin</h2>
       <Abas opcoes={Object.entries(secoes).map(([chave, [rotulo]]) => [chave, rotulo])} ativa={aba} aoMudar={setAba} />
-      <Secao />
+      <Secao irPara={setAba} />
     </section>
   )
 }
