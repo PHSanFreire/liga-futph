@@ -121,7 +121,7 @@ export default function MeuClube() {
   const energias = useEnergiaElenco(dados?.meuClube?.id)
   const { dados: humor, recarregar: recarregarHumor } = useConsulta(buscarHumor, { manter: true })
 
-  // Avisos que levam a uma parte desta tela (/meu-clube#comissao, #vestiario), abrindo agora ou já nela
+  // Aviso que leva ao vestiário (/meu-clube#vestiario), abrindo agora ou já nesta tela. #comissao abre sozinha (Dobra)
   const { hash, key: visita } = useLocation()
   const pronto = Boolean(dados)
   useEffect(() => {
@@ -143,7 +143,7 @@ export default function MeuClube() {
   const avisosDe = (j) => {
     const emprestado = j.contrato_tipo === 'emprestimo'
     return [
-      disponibilidade?.fora.has(j.id) && textoFora(disponibilidade.fora.get(j.id)),
+      disponibilidade?.fora.has(j.id) && textoFora(disponibilidade.fora.get(j.id), hoje),
       emprestado && `Emprestado de ${porId.get(j.clube_dono_id)?.nome ?? 'outro clube'}`,
       venceLogo(j) && (diasEntre(hoje, j.contrato_fim) > 0 ? `${emprestado ? 'Volta' : 'Contrato até'} ${data(j.contrato_fim)}` : 'Contrato vencido'),
       aVenda.has(j.id) && 'À venda',
@@ -259,7 +259,7 @@ export default function MeuClube() {
           Não foi possível carregar lesões e suspensões.
         </p>
       )}
-      {elenco.some((j) => disponibilidade?.fora.has(j.id)) && <Enfermaria jogadores={elenco} fora={disponibilidade.fora} />}
+      {disponibilidade && <Enfermaria jogadores={elenco} fora={disponibilidade.fora} />}
 
       <BaseClube
         key={`base-${meuClube.id}`}
@@ -294,9 +294,7 @@ export default function MeuClube() {
         </>
       )}
 
-      <div id="comissao" className="scroll-mt-24">
-        <Treinador key={`tec-${meuClube.id}`} clubeId={meuClube.id} podeGerir aoMudar={recarregar} />
-      </div>
+      <Treinador key={`tec-${meuClube.id}`} clubeId={meuClube.id} podeGerir aoMudar={recarregar} />
       </div>
 
       {aberto && (

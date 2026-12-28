@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Bandeira from './Bandeira.jsx'
 import Departamentos from './Departamentos.jsx'
+import Dobra from './Dobra.jsx'
 import EstiloTreinador from './EstiloTreinador.jsx'
 import RenovarStaff from './RenovarStaff.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
@@ -17,7 +18,7 @@ import SectionTitle from './ui/SectionTitle.jsx'
 const botao = 'flex min-h-11 flex-1 items-center justify-center rounded-lg border border-slate-700 px-3 text-sm font-semibold disabled:opacity-50'
 
 // Treinador do clube, com o efeito dele no time. Só aparece com a comissão técnica ligada no banco.
-// podeGerir: mostra trocar, renovar e demitir (dono do clube). aoMudar: recarrega a tela (saldo, escalação).
+// podeGerir: mostra trocar, renovar e demitir (dono do clube) e vem fechada numa linha (#comissao abre). aoMudar: recarrega a tela (saldo, escalação).
 export default function Treinador({ clubeId, podeGerir = false, aoMudar }) {
   const { hoje } = useLiga()
   const { ocupado, executar } = useAcao()
@@ -39,9 +40,9 @@ export default function Treinador({ clubeId, podeGerir = false, aoMudar }) {
     executar('demitir_staff', { p_staff: t.id }, `${t.nome} foi demitido.`, concluir)
   }
 
-  return (
+  const conteudo = (
     <section>
-      <SectionTitle>Treinador</SectionTitle>
+      <SectionTitle className={podeGerir ? 'mt-3 mb-2' : undefined}>Treinador</SectionTitle>
       <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
         {t ? (
           <div className="flex items-center gap-3">
@@ -95,5 +96,11 @@ export default function Treinador({ clubeId, podeGerir = false, aoMudar }) {
       {renovando && t && <RenovarStaff pessoa={t} hoje={hoje} aoFechar={fechar} aoConcluir={concluir} />}
       {dados.deptos && <Departamentos lista={[...dados.deptos, ...(dados.deptos_novos ?? [])]} podeGerir={podeGerir} aoMudar={concluir} />}
     </section>
+  )
+  if (!podeGerir) return conteudo
+  return (
+    <Dobra titulo={dados.deptos ? 'Treinador e departamentos' : 'Treinador'} ancora="comissao" className="mt-5">
+      <div className="px-3 pb-3">{conteudo}</div>
+    </Dobra>
   )
 }

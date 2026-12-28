@@ -2,7 +2,7 @@ import { BandeiraJogador } from './Bandeira.jsx'
 import { useLiga } from '../contexts/liga.js'
 import { diasFora, textoAmarelos, textoFora, textoGravidade } from '../lib/disponibilidade.js'
 import { data } from '../lib/formato.js'
-import SectionTitle from '../components/ui/SectionTitle.jsx'
+import Dobra from './Dobra.jsx'
 import PosBadge from './PosBadge.jsx'
 
 export function SeloFora({ indisponivel }) {
@@ -22,7 +22,7 @@ export function Situacao({ indisponivel, cartoes }) {
   )
 }
 
-// Indisponíveis do clube, de quem volta primeiro para quem demora mais
+// Indisponíveis do clube, de quem volta primeiro para quem demora mais. Fechada: o elenco já mostra quem está fora
 export function Enfermaria({ jogadores, fora }) {
   const { hoje } = useLiga()
   const lista = jogadores
@@ -30,31 +30,27 @@ export function Enfermaria({ jogadores, fora }) {
     .map((j) => ({ ...j, indisponivel: fora.get(j.id) }))
     .sort((a, b) => diasFora(a.indisponivel, hoje) - diasFora(b.indisponivel, hoje) || a.nome.localeCompare(b.nome))
 
+  if (lista.length === 0) return null
   return (
-    <>
-      <SectionTitle>Enfermaria ({lista.length})</SectionTitle>
-      {lista.length === 0 ? (
-        <p className="rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm text-slate-500">Todo o elenco está disponível.</p>
-      ) : (
-        <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
-          {lista.map((j) => (
-            <li key={j.id} className="flex items-center justify-between gap-3 p-3">
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-medium">
-                  <BandeiraJogador id={j.id} className="mr-1.5" />
-                  {j.nome}
-                </span>
-                <span className="text-xs text-slate-500">
-                  <PosBadge pos={j.posicao} className="mr-1.5" />{textoGravidade(j.indisponivel)}{j.indisponivel.volta_em && ` · volta ${data(j.indisponivel.volta_em)}`}
-                </span>
+    <Dobra titulo={`Enfermaria (${lista.length})`}>
+      <ul className="divide-y divide-slate-800">
+        {lista.map((j) => (
+          <li key={j.id} className="flex items-center justify-between gap-3 p-3">
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium">
+                <BandeiraJogador id={j.id} className="mr-1.5" />
+                {j.nome}
               </span>
-              <span className="shrink-0">
-                <SeloFora indisponivel={j.indisponivel} />
+              <span className="text-xs text-slate-500">
+                <PosBadge pos={j.posicao} className="mr-1.5" />{textoGravidade(j.indisponivel)}{j.indisponivel.volta_em && ` · volta ${data(j.indisponivel.volta_em)}`}
               </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
+            </span>
+            <span className="shrink-0">
+              <SeloFora indisponivel={j.indisponivel} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Dobra>
   )
 }
