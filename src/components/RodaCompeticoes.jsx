@@ -1,11 +1,10 @@
 import { useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { arco, corDaLiga, CX, CY, fatia as desenho, letra, ponto, suave } from '../lib/roda.js'
 import { nomeCurto } from '../lib/superligas.js'
 import Emblema from './Emblema.jsx'
 
 // Oval em pé: tudo é calculado em volta deste centro
-const CX = 170
-const CY = 225
 const FORA = [146, 201]
 const DENTRO = [102, 154]
 const TEXTO = [124, 177.5]
@@ -19,23 +18,11 @@ const LUGARES = {
   2: { de: 270, ate: 324 },
 }
 
-// Uma cor só por superliga, a do emblema dela. A fatia aberta é cheia; as outras, um tom bem claro da mesma cor
-const CORES = { 1: '#c2243d', 2: '#0a7a9e', 4: '#8f1220', 5: '#2b62c9', 6: '#c2470c', 7: '#6d35c9', 8: '#0d7f42', 9: '#155e75' }
-// Misturado com o fundo e o texto do tema: serve no claro e no escuro
-const suave = (cor) => `color-mix(in oklab, ${cor} 24%, var(--color-slate-900))`
-const letra = (cor) => `color-mix(in oklab, ${cor} 45%, var(--color-slate-100))`
-
-const ponto = ([rx, ry], graus) => {
-  const t = (graus * Math.PI) / 180
-  return `${(CX + rx * Math.sin(t)).toFixed(2)} ${(CY - ry * Math.cos(t)).toFixed(2)}`
-}
-const arco = ([rx, ry], de, ate) => `A${rx} ${ry} 0 0 ${ate > de ? 1 : 0} ${ponto([rx, ry], ate)}`
-
 function Fatia({ lugar, rotulo, nome, para, cor, minha, aberta, aoAbrir }) {
   const id = `roda${useId().replace(/\W/g, '')}`
   const { de, ate, volta } = lugar
   const [a, b] = [de + 1.6, ate - 1.6]
-  const forma = `M${ponto(FORA, a)}${arco(FORA, a, b)}L${ponto(DENTRO, b)}${arco(DENTRO, b, a)}Z`
+  const forma = desenho(FORA, DENTRO, a, b)
   // Texto de volta corre por dentro da curva: o raio desce um pouco para ficar no meio da faixa
   const raio = TEXTO.map((r) => r + (volta ? 6 : -6))
   const linha = volta ? `M${ponto(raio, b)}${arco(raio, b, a)}` : `M${ponto(raio, a)}${arco(raio, a, b)}`
@@ -105,7 +92,7 @@ export default function RodaCompeticoes({ superligas, superliga, fatias, aoEscol
           <ellipse cx={CX} cy={CY} rx="164" ry="219" className="fill-slate-900 stroke-slate-700" strokeWidth="2" />
           <ellipse cx={CX} cy={CY} rx="88" ry="140" className="fill-slate-950 stroke-slate-800" strokeWidth="2" />
           {fatias.map((f) => (
-            <Fatia key={f.lugar} {...f} lugar={LUGARES[f.lugar]} cor={CORES[superliga.id] ?? '#0d7f42'} aberta={f.lugar === aberta} aoAbrir={() => aoAbrir(f.lugar)} />
+            <Fatia key={f.lugar} {...f} lugar={LUGARES[f.lugar]} cor={corDaLiga(superliga.id)} aberta={f.lugar === aberta} aoAbrir={() => aoAbrir(f.lugar)} />
           ))}
         </svg>
         <div className="pointer-events-none absolute inset-x-0 top-[28.5%] flex flex-col items-center">

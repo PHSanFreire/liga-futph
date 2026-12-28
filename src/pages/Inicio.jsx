@@ -4,15 +4,15 @@ import { Link } from 'react-router-dom'
 import AlertasDoClube from '../components/AlertasDoClube.jsx'
 import AvisoMercado from '../components/AvisoMercado.jsx'
 import AvisoVendaClube from '../components/AvisoVendaClube.jsx'
-import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
+import { BandeiraJogador } from '../components/Bandeira.jsx'
 import DestaquesNoticias from '../components/DestaquesNoticias.jsx'
 import Escudo from '../components/Escudo.jsx'
 import { Carregando, Erro } from '../components/Estado.jsx'
 import JogosDoClube from '../components/JogosDoClube.jsx'
 import Odds from '../components/Odds.jsx'
+import RodaInicio from '../components/RodaInicio.jsx'
 import SemClube from '../components/SemClube.jsx'
 import UltimosResultados from '../components/UltimosResultados.jsx'
-import Card from '../components/ui/Card.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useLiga } from '../contexts/liga.js'
@@ -21,104 +21,67 @@ import { useSuperligas } from '../hooks/useSuperligas.js'
 import { moeda } from '../lib/formato.js'
 import { buscarInicio, recorteDaTabela } from '../lib/inicio.js'
 import { dataHoraJogo } from '../lib/partidas.js'
+import { corDaLiga } from '../lib/roda.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
-// Doze quadros: fecham a grade com 3, 4 ou 6 por linha
-const quadros = (temClube) => [
-  ['/meu-clube', 'Meu Clube', Star],
-  ['/liga', 'Competições', Trophy],
-  ['/mercado', 'Mercado', Briefcase, true],
-  ['/jogos', 'Bets', Dices],
-  temClube ? ['/mercado?aba=sugestoes', 'Contratar', UserPlus] : ['/escolher-clube', 'Escolher clube', UserPlus],
-  ['/clubes', 'Clubes', Shield],
-  ['/jogadores', 'Jogadores', Search],
-  ['/noticias', 'Notícias', Newspaper],
-  ['/mercado?aba=treinadores', 'Comissão', Users],
-  ['/base', 'Base', Sprout],
-  ['/carteira', 'Carteira', Coins],
-  ['/dicas', 'Dicas', Lightbulb],
-]
+// Doze acessos em volta da roda, do topo no sentido do relógio. Os nomes compridos ficam em cima e embaixo
+const acessos = (temClube, recebidas) =>
+  [
+    ['/liga', 'Competições', Trophy],
+    ['/mercado', 'Mercado', Briefcase, recebidas],
+    ['/jogos', 'Bets', Dices],
+    ['/jogadores', 'Jogadores', Search],
+    ['/noticias', 'Notícias', Newspaper],
+    ['/clubes', 'Clubes', Shield],
+    ['/mercado?aba=treinadores', 'Comissão', Users],
+    ['/base', 'Base', Sprout],
+    ['/carteira', 'Carteira', Coins],
+    ['/dicas', 'Dicas', Lightbulb],
+    temClube ? ['/mercado?aba=sugestoes', 'Contratar', UserPlus] : ['/escolher-clube', 'Escolher', UserPlus],
+    ['/meu-clube', 'Meu Clube', Star],
+  ].map(([para, rotulo, Icone, selo]) => ({ para, rotulo, Icone, selo }))
 
-function Grade({ temClube, recebidas }) {
-  return (
-    <nav aria-label="Acesso rápido">
-      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6 lg:gap-3">
-        {quadros(temClube).map(([para, rotulo, Icone, comSelo]) => (
-          <li key={para}>
-            <Link
-              to={para}
-              className="relative flex min-h-22 flex-col items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-1 text-center text-xs font-semibold text-slate-200 transition-colors hover:border-emerald-400/60 lg:min-h-24 lg:text-sm"
-            >
-              <span className="flex size-10 items-center justify-center rounded-lg bg-emerald-400/10 text-emerald-400">
-                <Icone aria-hidden="true" className="size-6" />
-              </span>
-              {rotulo}
-              {comSelo && recebidas > 0 && (
-                <span
-                  aria-label={`${recebidas} esperando resposta`}
-                  className="absolute top-2 right-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-400 px-1.5 text-[11px] leading-none font-bold text-slate-950 tabular-nums"
-                >
-                  {recebidas > 99 ? '99+' : recebidas}
-                </span>
-              )}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  )
-}
-
-// Meu clube em um cartão: posição, saldo, próximo jogo e últimos resultados
-function ResumoDoClube({ clube, posicao, proximo, resultados, porId }) {
+// Centro da roda: escudo, posição, saldo e próximo jogo
+function MeuClubeNoCentro({ clube, posicao, proximo, porId }) {
   const { textoDoClube } = useSuperligas()
   const emCasa = proximo?.mandante_id === clube.id
   const adversarioId = emCasa ? proximo?.visitante_id : proximo?.mandante_id
   return (
-    <Card className="p-3 lg:p-4">
-      <div className="lg:grid lg:grid-cols-2 lg:gap-6">
-        <Link to="/meu-clube" className="flex items-center gap-3">
-          <Escudo id={clube.id} className="size-12" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-lg font-bold">
-              <BandeiraClube id={clube.id} className="mr-2" />
-              {clube.nome}
-            </span>
-            <span className="block truncate text-xs text-slate-400">
-              {posicao && <b className="text-slate-200">{posicao}º lugar</b>}
-              {posicao && ' · '}
-              {textoDoClube(clube)}
-            </span>
-            <span className="block text-xs text-slate-400">
-              Saldo <b className="text-slate-200 tabular-nums">{moeda(clube.saldo)}</b>
-            </span>
-          </span>
-          <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-slate-500 lg:hidden" />
-        </Link>
-        <div className="mt-3 border-t border-slate-800 pt-3 lg:mt-0 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
-          {proximo ? (
-            <p className="text-sm">
-              <span className="block text-xs text-slate-400">
-                Próximo jogo · {dataHoraJogo(proximo.agendada_para)} · {proximo.rotulo ?? (proximo.fase === 'playoff' ? 'Playoff de acesso' : 'Liga')}
-              </span>
-              <Link to={`/clubes/${adversarioId}`} className="mt-0.5 flex min-h-8 items-center gap-1.5 font-semibold">
-                <span className="shrink-0 font-normal text-slate-400">{emCasa ? 'Em casa contra' : 'Fora contra'}</span>
-                <Escudo id={adversarioId} />
-                <span className="truncate">{porId.get(adversarioId)?.nome ?? '—'}</span>
-              </Link>
-            </p>
-          ) : (
-            <p className="text-sm text-slate-400">Nenhum jogo marcado.</p>
-          )}
-          <Odds id={proximo?.id} className="block" />
-          <div className="mt-1.5">
-            <UltimosResultados resultados={resultados} />
-          </div>
-        </div>
-      </div>
-    </Card>
+    <>
+      <Link to="/meu-clube" className="flex max-w-full flex-col items-center">
+        <Escudo id={clube.id} className="size-14" />
+        <span className="mt-1 line-clamp-2 font-display text-lg leading-tight font-bold">{clube.nome}</span>
+        <span className="text-[11px] leading-tight text-slate-400">
+          {posicao && <b className="text-slate-200">{posicao}º · </b>}
+          {textoDoClube(clube)}
+        </span>
+        <span className="mt-1 text-[11px] text-slate-400">Saldo</span>
+        <b className="text-sm leading-tight tabular-nums">{moeda(clube.saldo)}</b>
+      </Link>
+      <span aria-hidden="true" className="my-1.5 h-px w-16 bg-slate-700" />
+      {proximo ? (
+        <>
+          <span className="text-[11px] leading-tight text-slate-400">Próximo jogo, {emCasa ? 'em casa' : 'fora'}</span>
+          <Link to={`/clubes/${adversarioId}`} className="flex max-w-full items-center gap-1 py-1 text-xs leading-tight font-semibold">
+            <Escudo id={adversarioId} />
+            <span className="truncate">{porId.get(adversarioId)?.nome ?? '—'}</span>
+          </Link>
+          <span className="text-[11px] leading-tight text-slate-400">{dataHoraJogo(proximo.agendada_para)}</span>
+          <Odds id={proximo.id} className="block text-[10px]! whitespace-nowrap" />
+        </>
+      ) : (
+        <span className="text-xs text-slate-400">Nenhum jogo marcado</span>
+      )}
+    </>
   )
 }
+
+const SemClubeNoCentro = () => (
+  <Link to="/escolher-clube" className="flex flex-col items-center gap-2 text-sm font-semibold text-emerald-400">
+    <Shield aria-hidden="true" className="size-14" />
+    Escolha seu clube
+  </Link>
+)
 
 const verMais = 'inline-flex min-h-8 items-center text-xs font-semibold tracking-normal text-emerald-400 normal-case'
 
@@ -169,7 +132,7 @@ function Artilheiros({ linhas, meuClubeId }) {
   )
 }
 
-// Tela inicial (/): meu clube, grade de acesso e o que está acontecendo na liga
+// Tela inicial (/): roda de acesso com o meu clube no centro e o que está acontecendo na liga
 export default function Inicio() {
   const { usuario } = useAuth()
   const { hoje } = useLiga()
@@ -179,12 +142,12 @@ export default function Inicio() {
   const { dados, erro, recarregar } = useConsulta(buscar, { manter: true })
 
   if (!dados) {
-    // A grade aparece na hora, sem esperar o banco
+    // A roda aparece na hora, sem esperar o banco
     return (
       <section className="space-y-4">
         <h2 className="sr-only">Início</h2>
-        {erro ? <Erro erro={erro} aoTentar={recarregar} /> : <Carregando />}
-        <Grade temClube recebidas={recebidas} />
+        {erro && <Erro erro={erro} aoTentar={recarregar} />}
+        <RodaInicio itens={acessos(true, recebidas)} cor={corDaLiga()}>{!erro && <Carregando />}</RodaInicio>
       </section>
     )
   }
@@ -195,8 +158,19 @@ export default function Inicio() {
   return (
     <section className={`space-y-5 lg:space-y-0 ${colunas}`}>
       <h2 className="sr-only">Início</h2>
-      <div className="space-y-4">
-        {meuClube ? <ResumoDoClube clube={meuClube} posicao={posicao} proximo={proximo} resultados={resultados} porId={porId} /> : <SemClube />}
+      <div className="space-y-4 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
+        <div className="space-y-2">
+          <RodaInicio itens={acessos(Boolean(meuClube), recebidas)} cor={corDaLiga(meuClube?.superliga_id)}>
+            {meuClube ? <MeuClubeNoCentro clube={meuClube} posicao={posicao} proximo={proximo} porId={porId} /> : <SemClubeNoCentro />}
+          </RodaInicio>
+          {resultados.length > 0 && (
+            <div className="flex justify-center">
+              <UltimosResultados resultados={resultados} />
+            </div>
+          )}
+        </div>
+        <div className="min-w-0 space-y-4">
+        {!meuClube && <SemClube />}
         <AvisoVendaClube />
         {recebidas > 0 && (
           <Link to="/mercado?aba=propostas" className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-emerald-400/60 bg-emerald-950 px-3 text-sm font-semibold text-emerald-400">
@@ -206,7 +180,7 @@ export default function Inicio() {
         )}
         <AlertasDoClube />
         <AvisoMercado />
-        <Grade temClube={Boolean(meuClube)} recebidas={recebidas} />
+        </div>
       </div>
       {destaques.length > 0 && (
         <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
