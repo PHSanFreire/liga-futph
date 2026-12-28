@@ -37,6 +37,27 @@ export const preferencias = {
   experiencia: 'Confia nos experientes',
 }
 
+// Scout: a região que ele conhece melhor e o tipo de jogador que procura (vêm do banco, em regiao e estilo)
+export const regioesDoScout = {
+  sulamericano: 'América do Sul',
+  iberico: 'Espanha e Portugal',
+  britanico: 'Ilhas Britânicas',
+  frances: 'França, Bélgica e Holanda',
+  germanico: 'Alemanha e centro da Europa',
+  nordico: 'Países nórdicos',
+  mediterraneo: 'Itália, Grécia e Turquia',
+  leste: 'Leste da Europa',
+  africano: 'África',
+  resto: 'Ásia, Oceania e América do Norte',
+}
+export const estilosDoScout = {
+  jovem: 'Procura jovens',
+  experiente: 'Procura experientes',
+  tecnico: 'Procura os técnicos',
+  veloz: 'Procura os velozes',
+  forte: 'Procura os fortes',
+}
+
 const pct = (n) => `${Math.abs(Math.round(n))}%`
 const sinal = (n) => (n > 0 ? 1 : n < 0 ? -1 : 0)
 
@@ -70,7 +91,7 @@ export const cargos = {
   scout: {
     nome: 'Scout',
     plural: 'scouts',
-    resumo: 'Diz até onde um jogador pode evoluir. Quanto melhor, menor a margem.',
+    resumo: 'Diz até onde um jogador pode evoluir. Quanto melhor, menor a margem. As sugestões puxam para a região e o tipo de jogador dele.',
     efeito: (x) => `Margem de ${Math.round(1 + (50 - 50 * x) * 0.09)} pontos para cima ou para baixo`,
   },
   analista: {

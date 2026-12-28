@@ -6,6 +6,7 @@ import { confirmar } from '../lib/confirmar.js'
 import { moeda, textoContrato } from '../lib/formato.js'
 import { cargos, momentos } from '../lib/staff.js'
 import Bandeira from './Bandeira.jsx'
+import PerfilScout from './PerfilScout.jsx'
 import RenovarStaff from './RenovarStaff.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
@@ -48,6 +49,7 @@ export default function Departamentos({ lista, podeGerir, aoMudar }) {
                   <span className="block text-sm text-amber-300">Cargo vago</span>
                 )}
                 <span className={`block ${n > 0.1 ? 'text-success-400' : n < -0.1 ? 'text-red-400' : ''}`}>{cargo.efeito(n)}</span>
+                {p && <PerfilScout regiao={p.regiao} estilo={p.estilo} className="my-1" />}
                 {p && (
                   <span className="flex flex-wrap gap-x-3">
                     <span>{moeda(p.salario)}/mês</span>

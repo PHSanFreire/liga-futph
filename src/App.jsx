@@ -14,6 +14,7 @@ import Inicio from './pages/Inicio.jsx'
 import Jogos from './pages/Jogos.jsx'
 import Liga from './pages/Liga.jsx'
 import Convite from './pages/Convite.jsx'
+import LigaEmMontagem from './pages/LigaEmMontagem.jsx'
 import Login from './pages/Login.jsx'
 import Mercado from './pages/Mercado.jsx'
 import Noticias from './pages/Noticias.jsx'
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/meu-clube" element={<MeuClube />} />
           <Route path="/clubes" element={<Clubes />} />
           <Route path="/clubes/inseridos" element={<ClubesInseridos />} />
+          <Route path="/clubes/sul-americana" element={<LigaEmMontagem />} />
           <Route path="/clubes/:id" element={<Clube />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/escolher-clube" element={<EscolherClube />} />

@@ -9,6 +9,7 @@ import Bandeira, { BandeiraClube } from './Bandeira.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import EstiloTreinador from './EstiloTreinador.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
+import PerfilScout from './PerfilScout.jsx'
 import SeletorTemporadas from './SeletorTemporadas.jsx'
 import Filtro from './ui/Filtro.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
@@ -45,6 +46,7 @@ function Contratacao({ t, cargo, atual, saldo, aoFechar, aoConcluir }) {
         <Linha rotulo="Total a pagar hoje">{moeda(hoje)}</Linha>
       </div>
       <EstiloTreinador t={t} />
+      <PerfilScout regiao={t.regiao} estilo={t.estilo} />
       <SeletorTemporadas valor={temporadas} aoMudar={setTemporadas} />
       {falta && <p className="text-sm text-red-400">Saldo insuficiente.</p>}
       <p className="text-xs text-slate-500">Depois de trocar, só dá para trocar de novo em 28 dias da liga.</p>
@@ -164,6 +166,7 @@ function Lista({ funcao, meuClube, aoAtualizarBase }) {
                     {moeda(t.salario)}/mês{Number(t.multa) > 0 && ` · multa ${moeda(t.multa)}`}
                   </p>
                   <EstiloTreinador t={t} className="my-1" />
+                  <PerfilScout regiao={t.regiao} estilo={t.estilo} className="my-1" />
                   {meuClube && t.impede && <p className="text-amber-300">{t.impede}</p>}
                 </div>
                 {meuClube && !t.impede && (

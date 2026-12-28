@@ -6,6 +6,7 @@ import { useConsulta } from '../lib/useConsulta.js'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import FichaDaDisputa from './FichaDaDisputa.jsx'
+import PerfilScout from './PerfilScout.jsx'
 import PosBadge from './PosBadge.jsx'
 import QuemNegociar from './QuemNegociar.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
@@ -130,6 +131,7 @@ function QuemContratar({ meuClube, porId, parametros, mercadoAberto, emprestados
       <p className="text-sm text-slate-400">
         <b className="text-slate-200">{dados.scout}</b> comparou o mercado com o seu time. Toque num jogador para ver a ficha e fazer proposta.
       </p>
+      <PerfilScout regiao={dados.regiao} estilo={dados.estilo} className="mt-2" />
       {dados.lista.length === 0 && <Vazio>Nenhuma sugestão que caiba no seu caixa agora.</Vazio>}
       {GRUPOS.map(([grupo, titulo, texto]) => {
         const lista = dados.lista.filter((s) => s.grupo === grupo)

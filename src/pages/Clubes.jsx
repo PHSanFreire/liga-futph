@@ -4,6 +4,7 @@ import { Erro, Vazio } from '../components/Estado.jsx'
 import { BandeiraClube } from '../components/Bandeira.jsx'
 import Skeleton from '../components/ui/Skeleton.jsx'
 import { normalizar } from '../lib/busca.js'
+import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import { useSuperligas } from '../hooks/useSuperligas.js'
 import { moeda } from '../lib/formato.js'
 import { buscarListaClubes, buscarValoresDeElenco } from '../lib/listaClubes.js'
@@ -204,6 +205,7 @@ function Lista({ clubes, ordem, valores }) {
 }
 
 export default function Clubes() {
+  const { admin } = useEhAdmin()
   const { dados, erro, carregando, recarregar } = useConsulta(buscarListaClubes)
 
   // Ordenação na URL (?ordem=caixa&dir=desc): sobrevive ao recarregar e ao voltar
@@ -273,6 +275,12 @@ export default function Clubes() {
           Clubes inseridos →
         </Link>
       </div>
+      {admin && (
+        <Link to="/clubes/sul-americana" className="mb-2 flex min-h-12 items-center justify-between gap-3 rounded-xl border border-emerald-400/40 bg-slate-900 px-3 text-sm font-semibold">
+          Liga Sul-Americana (em montagem)
+          <span aria-hidden="true" className="text-emerald-400">→</span>
+        </Link>
+      )}
       <CampoBusca texto={texto} aoMudar={setTexto} total={(termo || superliga || serie) && !carregando && !erro ? filtrados.length : null} />
       <div className="mb-2 grid grid-cols-2 gap-2">
         <select
