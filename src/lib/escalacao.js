@@ -32,7 +32,7 @@ export async function buscarEscalacaoDoClube(clubeId, paraEditar = false) {
   const porId = new Map(elenco.map((j) => [j.id, j]))
   const faltando = titulares.map((t) => t.jogador_id).filter((id) => !porId.has(id))
   if (faltando.length) {
-    const extras = exigir(await supabase.from('jogadores').select('id, nome, posicao, nota, posicoes, perdas').in('id', faltando))
+    const extras = exigir(await supabase.from('jogadores').select('id, nome, posicao, nota, idade, posicoes, perdas').in('id', faltando))
     extras.forEach((j) => porId.set(j.id, j))
   }
 
