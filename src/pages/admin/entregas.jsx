@@ -57,7 +57,7 @@ export function DarEurofic({ usuario, jogadores = [], reserva, aoConcluir }) {
   return (
     <form onSubmit={enviar} className="space-y-3">
       <p className="text-sm text-slate-400">
-        Entra direto na carteira{usuario ? ` de ${usuario.apelido}` : ''}, sem passar pela cotação do rake: o mesmo valor compra a mesma coisa para todos. Na reserva: <b className="text-slate-200">{moeda(reserva)}</b>.
+        Entra direto na carteira{usuario ? ` de ${usuario.apelido}` : ''}, sem passar pela cotação do rake: o mesmo valor compra a mesma coisa para todos. Só pode virar rake depois do prazo da trava. Na reserva: <b className="text-slate-200">{moeda(reserva)}</b>.
       </p>
       {!usuario && (
         <fieldset>

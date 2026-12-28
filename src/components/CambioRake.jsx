@@ -3,7 +3,7 @@ import { useRpc } from '../hooks/useRpc.js'
 import { useToast } from '../contexts/toast.js'
 import { confirmar } from '../lib/confirmar.js'
 import { exigir } from '../lib/dados.js'
-import { dataHoraLocal, moeda, qtdRake } from '../lib/formato.js'
+import { dataLocal, dataHoraLocal, moeda, qtdRake } from '../lib/formato.js'
 import { EVENTO_CARTEIRA, lerRake, previaCompra, previaVenda } from '../lib/rake.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
@@ -153,7 +153,8 @@ export default function CambioRake({ versao = 0, aoMudar }) {
   if (!dados) return <Erro erro={erro} aoTentar={recarregar} />
 
   const { conta, ops } = dados
-  const travado = Number(conta.travado_cr)
+  const presente = Number(conta.travado_presente_cr ?? 0)
+  const travado = Number(conta.travado_cr) - presente
 
   function concluir() {
     setProprio((n) => n + 1)
@@ -173,6 +174,11 @@ export default function CambioRake({ versao = 0, aoMudar }) {
             <p className="font-display text-2xl leading-tight font-bold tabular-nums">{moeda(conta.liberado_cr)}</p>
           </div>
         </div>
+        {presente > 0 && (
+          <p className="mt-3 rounded-lg border border-amber-900 bg-amber-950/40 p-2 text-xs text-amber-300">
+            {moeda(presente)} você ganhou da organização: já serve para comprar clube e jogador, e pode virar rake a partir de {dataLocal(conta.presente_livre_em)}.
+          </p>
+        )}
         {travado > 0 && (
           <p className="mt-3 rounded-lg border border-amber-900 bg-amber-950/40 p-2 text-xs text-amber-300">
             {moeda(travado)} Eurofic travado: foi comprado com rake há menos de {conta.trava_dias} dias e ainda não pode voltar a rake.
