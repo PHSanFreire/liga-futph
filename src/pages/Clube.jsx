@@ -13,6 +13,7 @@ import FinancasClube from '../components/FinancasClube.jsx'
 import HistoricoClube from '../components/HistoricoClube.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
 import Treinador from '../components/Treinador.jsx'
+import { OddsTexto } from '../components/Odds.jsx'
 import ProximosJogos from '../components/ProximosJogos.jsx'
 import UltimosResultados from '../components/UltimosResultados.jsx'
 import { useAuth } from '../contexts/auth.js'
@@ -163,6 +164,7 @@ export default function Clube() {
                     <li key={r.id}>
                       {dataHoraJogo(r.quando)} · contra {nomes.get(r.adversarioId) ?? '—'}
                       {r.rotulo && ` · ${r.rotulo}`}
+                      <OddsTexto id={r.id} className="block" />
                     </li>
                   ))}
                 </ul>

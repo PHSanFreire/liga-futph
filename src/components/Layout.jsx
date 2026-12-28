@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/auth.js'
 import { OrigensProvider } from '../contexts/OrigensContext.jsx'
 import { PendenciasProvider } from '../contexts/PendenciasContext.jsx'
 import { usePendencias } from '../contexts/pendencias.js'
+import { PalpitesProvider } from '../contexts/PalpitesContext.jsx'
 import { useToast } from '../contexts/toast.js'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import { useDicaIos, useInstalar } from '../hooks/useInstalar.js'
@@ -256,6 +257,7 @@ export default function Layout() {
     <LigaProvider>
       <OrigensProvider>
       <PendenciasProvider>
+      <PalpitesProvider>
         <div className="min-h-dvh lg:pl-60">
           <Sidebar itens={itens} />
           <div className="mx-auto min-h-dvh max-w-2xl lg:max-w-[1280px]">
@@ -290,6 +292,7 @@ export default function Layout() {
           </div>
           <BarraInferior itens={itens} />
         </div>
+      </PalpitesProvider>
       </PendenciasProvider>
       </OrigensProvider>
     </LigaProvider>

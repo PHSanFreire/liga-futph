@@ -4,6 +4,7 @@ import { exigir } from '../lib/dados.js'
 import { data } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import Odds from './Odds.jsx'
 import { BandeiraClube } from './Bandeira.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
 
@@ -135,6 +136,7 @@ export default function Preparacao({ porId }) {
               <b className="font-semibold text-slate-200">{previsao(dados)}</b>
             </p>
           )}
+          {proximo && <Odds id={proximo.partida_id} className="mt-2 max-w-md" />}
           {dados.energia != null && (
             <p className="mt-1">
               Energia média do time hoje: <b className="font-semibold text-slate-200 tabular-nums">{dados.energia}%</b>

@@ -6,11 +6,16 @@ import { qtdRake } from '../lib/formato.js'
 import { EVENTO_CARTEIRA, lerRake } from '../lib/rake.js'
 import FolhaInferior from './FolhaInferior.jsx'
 
-// Barra fixa com o que foi escolhido na tela Jogos; toque abre o cupom para dizer quanto apostar.
+// Barra fixa com o que foi escolhido em qualquer tela; toque abre o cupom para dizer quanto apostar.
 // escolhas: [{ jogo, palpite, odd }]. regras: resposta de minhas_apostas (saldo e limites). O banco confere tudo no envio.
-export default function CupomAposta({ escolhas, regras, nomes, aoTirar, aoLimpar, aoApostar }) {
+export default function CupomAposta({ escolhas, regras, nomes, aoTirar, aoLimpar, aoApostar, aoAbrir }) {
   const [aberto, setAberto] = useState(false)
   const [texto, setTexto] = useState('1')
+  // aoAbrir: confere as odds de novo antes de confirmar
+  function abrir() {
+    aoAbrir?.()
+    setAberto(true)
+  }
   const { ocupado, executar } = useAcao()
   if (escolhas.length === 0) return null
 
@@ -46,7 +51,7 @@ export default function CupomAposta({ escolhas, regras, nomes, aoTirar, aoLimpar
     <>
       <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 px-3 pb-2 lg:bottom-3 lg:left-60">
         <div className="mx-auto flex max-w-2xl items-center gap-1 rounded-xl bg-emerald-500 pl-4 text-slate-950 shadow-glow">
-          <button type="button" onClick={() => setAberto(true)} className="flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3 text-sm font-semibold">
+          <button type="button" onClick={abrir} className="flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3 text-sm font-semibold">
             <span>{jogos} · odd {numeroOdd(odd)}</span>
             <span className="font-bold">Apostar</span>
           </button>

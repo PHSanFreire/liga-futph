@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { dataHoraJogo, jogada, textoPenaltis } from '../lib/partidas.js'
 import GolsDaPartida from './GolsDaPartida.jsx'
 import Escudo from './Escudo.jsx'
+import Odds from './Odds.jsx'
 import SiglaSuperliga from './SiglaSuperliga.jsx'
 
 const resultados = {
@@ -57,6 +58,7 @@ export default function CartaoPartida({ partida: p, nomes, meuClubeId, resultado
           {expansivel && <span aria-hidden="true"> {aberto ? '▲' : '▼'}</span>}
         </span>
       </Resumo>
+      <Odds id={p.id} className="px-3 pb-3" />
       {expansivel && aberto && (
         <div className="border-t border-slate-800 p-3">
           <GolsDaPartida partida={p} />

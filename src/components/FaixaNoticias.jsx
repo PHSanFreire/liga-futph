@@ -5,6 +5,7 @@ import { data, moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Escudo from './Escudo.jsx'
+import { OddsTexto } from './Odds.jsx'
 
 const VELOCIDADE = 28 // pixels por segundo
 
@@ -20,7 +21,7 @@ function Item({ item, nome }) {
     <Link
       to={jogo ? `/clubes/${item.clube_a_id}` : `/jogadores?jogador=${item.jogador_id}`}
       draggable="false"
-      className="flex h-16 max-w-[24rem] flex-col justify-center gap-1 rounded-xl border border-slate-800 bg-slate-900 px-3 text-sm font-medium whitespace-nowrap hover:border-emerald-400/60"
+      className="flex h-20 max-w-[24rem] flex-col justify-center gap-1 rounded-xl border border-slate-800 bg-slate-900 px-3 text-sm font-medium whitespace-nowrap hover:border-emerald-400/60"
     >
       <span className="text-[11px] font-semibold text-ouro">
         {item.motivo} <span className="font-normal text-slate-500">· {data(item.dia)}</span>
@@ -46,6 +47,7 @@ function Item({ item, nome }) {
           </>
         )}
       </span>
+      {jogo && <OddsTexto id={item.ref_id} />}
     </Link>
   )
 }

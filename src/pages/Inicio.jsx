@@ -9,6 +9,7 @@ import DestaquesNoticias from '../components/DestaquesNoticias.jsx'
 import Escudo from '../components/Escudo.jsx'
 import { Carregando, Erro } from '../components/Estado.jsx'
 import JogosDoClube from '../components/JogosDoClube.jsx'
+import Odds from '../components/Odds.jsx'
 import SemClube from '../components/SemClube.jsx'
 import UltimosResultados from '../components/UltimosResultados.jsx'
 import Card from '../components/ui/Card.jsx'
@@ -109,6 +110,7 @@ function ResumoDoClube({ clube, posicao, proximo, resultados, porId }) {
           ) : (
             <p className="text-sm text-slate-400">Nenhum jogo marcado.</p>
           )}
+          <Odds id={proximo?.id} className="mt-1.5" />
           <div className="mt-1.5">
             <UltimosResultados resultados={resultados} />
           </div>

@@ -2,15 +2,14 @@ import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { MinhasApostas, RankingApostas } from '../components/ApostasFeitas.jsx'
 import CaixaDaCasa from '../components/CaixaDaCasa.jsx'
-import CupomAposta from '../components/CupomAposta.jsx'
 import Emblema from '../components/Emblema.jsx'
 import Escudo from '../components/Escudo.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 import Tabs from '../components/ui/Tabs.jsx'
 import { useAuth } from '../contexts/auth.js'
+import { usePalpites } from '../contexts/palpites.js'
 import { useSuperligas } from '../hooks/useSuperligas.js'
-import { useToast } from '../contexts/toast.js'
 import { numeroOdd, PALPITES } from '../lib/apostas.js'
 import { rotuloEtapaDaCopa } from '../lib/copas.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
@@ -82,7 +81,7 @@ function Jogo({ jogo: j, nomes, meuClubeId, legenda, selo, hoje, escolhido, aoEs
             key={rotulo}
             type="button"
             disabled={!liberado(rotulo)}
-            onClick={() => aoEscolher(j.id, rotulo)}
+            onClick={() => aoEscolher(j, rotulo, j.odds[i])}
             aria-pressed={escolhido === rotulo}
             className={`flex min-h-11 items-center justify-between rounded-lg border px-2.5 disabled:opacity-60 ${
               escolhido === rotulo ? 'border-emerald-500 bg-emerald-500 text-slate-950' : j.odds[i] === menor ? 'border-emerald-400/60 bg-emerald-950 text-emerald-400' : 'border-slate-700'
@@ -107,27 +106,14 @@ export default function Jogos() {
   const { superligas, porId } = useSuperligas()
   const [params, setParams] = useSearchParams()
   const aba = ['apostas', 'ranking', 'casa'].includes(params.get('aba')) ? params.get('aba') : 'jogos'
-  const avisar = useToast()
-  const [cupom, setCupom] = useState({}) // { [partida]: '1' | 'X' | '2' }
+  const { cupom, escolher, feitas } = usePalpites()
   const [filtro, setFiltro] = useState('destaques')
   const usuarioId = usuario.id
   const buscar = useCallback(async () => {
     const [clubes, agenda, regras] = await Promise.all([buscarClubes(usuarioId), supabase.rpc('jogos_dos_dias', { p_dias: DIAS }).then(exigir), supabase.rpc('minhas_apostas').then(exigir)])
-    return { data: { nomes: clubes.porId, meuClubeId: clubes.meuClube?.id, regras, ...agenda } }
-  }, [usuarioId])
+    return { data: { nomes: clubes.porId, meuClubeId: clubes.meuClube?.id, regras, feitas, ...agenda } }
+  }, [usuarioId, feitas]) // feitas: aposta nova atualiza a lista e o saldo
   const { dados, erro, recarregar } = useConsulta(buscar, { manter: true })
-
-  // Só vale o que ainda está aberto, sempre com a odd mais nova
-  const escolhas = dados
-    ? dados.jogos.filter((j) => cupom[j.id] && j.data_jogo > dados.hoje).map((j) => ({ jogo: j, palpite: cupom[j.id], odd: Number(j.odds[PALPITES.indexOf(cupom[j.id])]) }))
-    : []
-  function escolher(id, palpite) {
-    if (!cupom[id] && escolhas.length >= Number(dados.regras.jogos_max)) {
-      avisar(`No máximo ${dados.regras.jogos_max} jogos por aposta.`, 'erro')
-      return
-    }
-    setCupom((c) => ({ ...c, [id]: c[id] === palpite ? undefined : palpite }))
-  }
 
   let conteudo
   if (!dados) conteudo = erro ? <Erro erro={erro} aoTentar={recarregar} /> : <Carregando />
@@ -136,7 +122,7 @@ export default function Jogos() {
   else if (aba === 'casa') conteudo = <CaixaDaCasa jogos={dados.jogos} />
   else {
     const { jogos, nomes, meuClubeId, hoje } = dados
-    const cartao = (j) => ({ jogo: j, nomes, meuClubeId, hoje, escolhido: cupom[j.id], aoEscolher: escolher })
+    const cartao = (j) => ({ jogo: j, nomes, meuClubeId, hoje, escolhido: cupom[j.id]?.palpite, aoEscolher: escolher })
     const doMeu = jogos.filter((j) => j.mandante_id === meuClubeId || j.visitante_id === meuClubeId)
     // Decisões, clássicos e times grandes (motivo e peso vêm do banco). O jogo do meu time já aparece em cima
     const destaques = jogos
@@ -211,19 +197,6 @@ export default function Jogos() {
         </p>
       )}
       {conteudo}
-      {dados && aba === 'jogos' && (
-        <CupomAposta
-          escolhas={escolhas}
-          regras={dados.regras}
-          nomes={dados.nomes}
-          aoTirar={(id) => setCupom((c) => ({ ...c, [id]: undefined }))}
-          aoLimpar={() => setCupom({})}
-          aoApostar={() => {
-            setCupom({})
-            recarregar()
-          }}
-        />
-      )}
     </section>
   )
 }
