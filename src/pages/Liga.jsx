@@ -24,7 +24,6 @@ import { useAuth } from '../contexts/auth.js'
 import { useCompeticao } from '../hooks/useCompeticao.js'
 import { useEnergiaElenco } from '../hooks/useEnergiaElenco.js'
 import { useTemporada } from '../hooks/useTemporada.js'
-import { limparCache } from '../lib/cache.js'
 import { irmasDaSuperliga, tituloDaSerie } from '../lib/competicoes.js'
 import { buscarCopas, buscarJogosDeCopaDoClube } from '../lib/copas.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
@@ -45,6 +44,9 @@ const ABAS_DA_RODA = [
   ['campeoes', 'Histórico'],
   ['desfalques', 'Desfalques'],
   ['regulamento', 'Regulamento'],
+  // Só por link antigo: Meu time está em Meu Clube, e Notícias, no menu
+  ['time', 'Meu time'],
+  ['noticias', 'Notícias'],
 ]
 
 const ordemEmCampo = ['GK', 'LB', 'CB', 'RB', 'CM', 'LW', 'ST', 'RW']
@@ -220,13 +222,6 @@ export default function Liga() {
     recarregarGoleadores()
     recarregarCopas()
   }, [recarregarBase, recarregarDivisoes, recarregarSuperligas, recarregarMinha, recarregarJogos, recarregarJogosDeCopa, recarregarGoleadores, recarregarCopas])
-  const atualizando =
-    base.atualizando ||
-    divisoes.atualizando ||
-    minha.atualizando ||
-    jogos.atualizando ||
-    goleadores.atualizando ||
-    copas.atualizando
 
   // Temporada encerrada não muda: não precisa ficar atualizando
   const encerrada = temporada?.fase === 'encerrada'
@@ -245,12 +240,6 @@ export default function Liga() {
 
   const { porId, meuClube, temporadas, escalacao } = base.dados
 
-  // "Atualizar" ignora o cache de 60s
-  function atualizarAgora() {
-    limparCache()
-    recarregar()
-  }
-
   function conteudoArtilharia() {
     if (minha.erro || goleadores.erro) return <Erro erro={minha.erro ?? goleadores.erro} aoTentar={recarregar} />
     if (goleadores.carregando || !goleadores.dados) return <Carregando />
@@ -258,9 +247,6 @@ export default function Liga() {
   }
 
   const naSerie = abasDaSerie.includes(aba)
-  const daTemporada = naSerie || aba === 'copas' || aba === 'competicoes' || aba === 'chuteira' || aba === 'premios'
-  const ativa = temporadas.find((t) => t.ativa)
-  const nomeNoTopo = daTemporada ? temporada?.nome : ativa?.nome
 
   // A Série A não tem playoff: quem vinha dessa aba em outra série cai na tabela
   const temPlayoff = competicao.divisao?.sobe_playoff > 0
@@ -375,26 +361,14 @@ export default function Liga() {
 
   return (
     <section>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold">Competições</h2>
-          <p className="text-xs text-slate-500">{nomeNoTopo ?? 'Sem temporada ativa'}</p>
-        </div>
-        <button type="button" disabled={atualizando} onClick={atualizarAgora} className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm disabled:opacity-50">
-          {atualizando ? 'Atualizando…' : 'Atualizar'}
-        </button>
-      </div>
+      {/* Sem título na tela: a roda precisa caber inteira no celular. Atualiza sozinha a cada minuto */}
+      <h2 className="sr-only">Competições</h2>
 
-      {/* Dentro de uma série ou copa vale o "Todas as competições" do topo dela */}
-      {!naSerie && aba !== 'copas' && (
+      {/* As outras telas abrem pela roda ou por link; a aba Competições volta para ela.
+          Dentro de uma série ou copa vale o "Todas as competições" do topo dela */}
+      {ABAS_DA_RODA.some(([chave]) => chave === aba) && (
         <Abas
-          opcoes={[
-            ['competicoes', 'Competições'],
-            // As outras telas abrem pela roda; a que veio de um link antigo aparece aqui enquanto está aberta
-            ...ABAS_DA_RODA.filter(([chave]) => chave === aba),
-            ['time', 'Meu time'],
-            ['noticias', 'Notícias'],
-          ]}
+          opcoes={[['competicoes', 'Competições'], ...ABAS_DA_RODA.filter(([chave]) => chave === aba)]}
           ativa={aba}
           aoMudar={setAba}
         />

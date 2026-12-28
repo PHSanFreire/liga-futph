@@ -82,8 +82,10 @@ export default function RodaCompeticoes({ superligas, superliga, fatias, aoEscol
 
   return (
     <div className="mx-auto w-full max-w-[21rem] xl:max-w-[24rem]">
+      {/* No celular a largura sai da altura da tela, para a roda, o nome e os selos caberem sem rolar.
+          20rem = cabeçalho, notícias, nome, selos e barra de baixo; 0,7556 = proporção da roda */}
       <div
-        className="relative touch-pan-y"
+        className="relative mx-auto touch-pan-y max-lg:max-w-[max(16.5rem,calc((100dvh-20rem-env(safe-area-inset-bottom))*0.7556))]"
         onTouchStart={(e) => (inicio.current = [e.touches[0].clientX, e.touches[0].clientY])}
         onTouchEnd={(e) => {
           if (!inicio.current) return
