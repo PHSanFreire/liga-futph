@@ -20,7 +20,7 @@ import { Carregando, Erro, Vazio } from './Estado.jsx'
 import FaseDeLiga from './FaseDeLiga.jsx'
 import JogosRodadas from './JogosRodadas.jsx'
 import { ConfrontoDoPlayoff } from './Playoffs.jsx'
-import Premios from './Premios.jsx'
+import { PremiosDoPainel } from './Premios.jsx'
 import Regulamento from './Regulamento.jsx'
 import Tabs from './ui/Tabs.jsx'
 import VagasContinentais from './VagasContinentais.jsx'
@@ -86,7 +86,7 @@ export default function PainelCompeticao({ alvo, vista, aoMudarVista, temporada,
       return <Desfalques clubes={nomes} soClubes={daSerie} versao={versao} meuClubeId={meuClubeId} />
     }
     if (!temporada) return <Vazio>A temporada ainda não começou.</Vazio>
-    if (vista === 'premios') return <Premios temporadaId={temporada.id} superligas={superligas} meuClubeId={meuClubeId} versao={versao} />
+    if (vista === 'premios') return <PremiosDoPainel alcance={copa ? { p_copa: copa.id } : { p_superliga: superligaId, p_nivel: divisao.nivel }} nome={alvo.titulo} temporadaId={temporada.id} superligas={superligas} meuClubeId={meuClubeId} versao={versao} />
     if (vista === 'artilharia') {
       return (
         <>

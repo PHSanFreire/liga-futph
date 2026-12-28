@@ -9,10 +9,11 @@ function reserva(url) {
   return m ? `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}` : null
 }
 
-function Imagem({ url, className }) {
+// desenho: escudo próprio, mostrado se a imagem não abrir
+function Imagem({ url, desenho, className }) {
   const [tentativa, setTentativa] = useState(0)
   const src = tentativa === 0 ? url : tentativa === 1 ? reserva(url) : null
-  if (!src) return null
+  if (!src) return desenho ? <EscudoProprio {...desenho} className={className} /> : null
   return (
     <img
       src={src}
@@ -31,7 +32,7 @@ function Imagem({ url, className }) {
 export default function Escudo({ id, url, className = 'size-[1.35em]' }) {
   const guardado = useOrigens().escudos.get(Number(id))
   const endereco = url ?? guardado
-  if (endereco) return <Imagem key={endereco} url={endereco} className={className} />
   const desenho = ESCUDOS.get(Number(id))
+  if (endereco) return <Imagem key={endereco} url={endereco} desenho={desenho} className={className} />
   return desenho ? <EscudoProprio {...desenho} className={className} /> : null
 }
