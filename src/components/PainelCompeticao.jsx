@@ -4,9 +4,8 @@ import { useLiga } from '../contexts/liga.js'
 import { ehContinental, ehPreChampions } from '../lib/copas.js'
 import { exigir } from '../lib/dados.js'
 import { buscarArtilharia } from '../lib/gols.js'
-import { buscarPausas } from '../lib/partidas.js'
-import { buscarSerie } from '../lib/serie.js'
 import { supabase } from '../lib/supabase.js'
+import { buscarSerieDoPainel, chaves } from '../lib/telas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { VISTAS } from '../lib/vistas.js'
 import Artilharia from './Artilharia.jsx'
@@ -28,11 +27,8 @@ import VagasContinentais from './VagasContinentais.jsx'
 function Serie({ vista, temporada, superligaId, divisao, nomes, meuClubeId, versao }) {
   const nivel = divisao.nivel
   const [rodada, setRodada] = useState(null)
-  const buscar = useCallback(async () => {
-    const [serie, pausas] = await Promise.all([buscarSerie(temporada.id, superligaId, nivel), buscarPausas(temporada.id).catch(() => [])])
-    return { data: { ...serie, pausas }, versao }
-  }, [temporada.id, superligaId, nivel, versao])
-  const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
+  const buscar = useCallback(async () => ({ data: await buscarSerieDoPainel(temporada.id, superligaId, nivel), versao }), [temporada.id, superligaId, nivel, versao])
+  const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true, guardar: chaves.serie(temporada.id, superligaId, nivel) })
   if (carregando) return <Carregando />
   if (!dados) return <Erro erro={erro} aoTentar={recarregar} />
 

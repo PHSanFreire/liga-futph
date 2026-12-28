@@ -18,6 +18,7 @@ import { usePendencias } from '../contexts/pendencias.js'
 import { contarUrgentes } from '../lib/alertas.js'
 import { buscarInicio, recorteDaTabela } from '../lib/inicio.js'
 import { corDaLiga } from '../lib/roda.js'
+import { chaves } from '../lib/telas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
 // Doze acessos em volta da roda, do topo no sentido do relógio. Os nomes compridos ficam em cima e embaixo
@@ -99,7 +100,7 @@ export default function Inicio() {
   const { recebidas, alertas } = usePendencias()
   const usuarioId = usuario.id
   const buscar = useCallback(async () => ({ data: await buscarInicio(usuarioId) }), [usuarioId])
-  const { dados, erro, recarregar } = useConsulta(buscar, { manter: true })
+  const { dados, erro, recarregar } = useConsulta(buscar, { manter: true, guardar: chaves.inicio })
 
   if (!dados) {
     // A roda aparece na hora, sem esperar o banco

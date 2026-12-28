@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { tempoDaLesao } from '../lib/disponibilidade.js'
 import { data, moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
+import { buscarNoticiasDaSerie, chaves } from '../lib/telas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Escudo from './Escudo.jsx'
 import FaixaRolante from './FaixaRolante.jsx'
@@ -60,10 +61,10 @@ function Item({ item, nome }) {
 // Notícias da competição passando devagar para o lado
 export default function FaixaNoticias({ superligaId, nivel, copaId, nomes, className = '' }) {
   const buscar = useCallback(
-    () => supabase.rpc('noticias_competicao', copaId ? { p_copa: copaId } : { p_superliga: superligaId, p_nivel: nivel }),
+    () => (copaId ? supabase.rpc('noticias_competicao', { p_copa: copaId }) : buscarNoticiasDaSerie(superligaId, nivel)),
     [superligaId, nivel, copaId],
   )
-  const { dados } = useConsulta(buscar)
+  const { dados } = useConsulta(buscar, { guardar: chaves.noticias(superligaId, nivel, copaId) })
   if (!dados?.length) return null
   const nome = (id) => nomes.get(id)?.nome ?? '—'
   return (

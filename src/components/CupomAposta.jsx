@@ -49,7 +49,7 @@ export default function CupomAposta({ escolhas, regras, nomes, aoTirar, aoLimpar
 
   return (
     <>
-      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 px-3 pb-2 lg:bottom-3 lg:left-60">
+      <div className="fixed inset-x-0 bottom-[env(safe-area-inset-bottom)] z-20 px-3 pb-2 lg:bottom-3">
         <div className="mx-auto flex max-w-2xl items-center gap-1 rounded-xl bg-emerald-500 pl-4 text-slate-950 shadow-glow">
           <button type="button" onClick={abrir} className="flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3 text-sm font-semibold">
             <span>{jogos} · odd {numeroOdd(odd)}</span>

@@ -1,7 +1,6 @@
 import { Handshake, Inbox, Lightbulb, Lock, LockOpen, Search, UserRoundCheck, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import Abas from '../components/Abas.jsx'
 import { BandeiraClube } from '../components/Bandeira.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import FichaJogador from '../components/FichaJogador.jsx'
@@ -10,19 +9,18 @@ import MercadoTreinadores from '../components/MercadoTreinadores.jsx'
 import Negociacoes from '../components/Negociacoes.jsx'
 import PropostasClube from '../components/PropostasClube.jsx'
 import SemClube from '../components/SemClube.jsx'
-import AvisoMercado from '../components/AvisoMercado.jsx'
 import Roda from '../components/Roda.jsx'
-import { SemBarra } from '../components/SetasDeTela.jsx'
+import { SemAtalhos } from '../components/SetasDeTela.jsx'
 import SugestoesScout from '../components/SugestoesScout.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { usePendencias } from '../contexts/pendencias.js'
 import { useJanela } from '../hooks/useJanela.js'
 import { padraoNome } from '../lib/busca.js'
-import { buscarClubes, buscarParametros, exigir } from '../lib/dados.js'
 import { dataCurta, moeda, moedaCurta } from '../lib/formato.js'
 import { corDaLiga } from '../lib/roda.js'
-import { buscarSuperligas, nomeCurto, nomeDaSerie, textoSuperligaSerie } from '../lib/superligas.js'
+import { nomeCurto, nomeDaSerie, textoSuperligaSerie } from '../lib/superligas.js'
 import { supabase } from '../lib/supabase.js'
+import { buscarMercado, chaves } from '../lib/telas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
 const POR_PAGINA = 50
@@ -254,40 +252,9 @@ export default function Mercado() {
   const [filtros, setFiltros] = useState(filtrosVazios)
 
   // Dados que não dependem dos filtros
-  const buscarBase = useCallback(async () => {
-    const [{ clubes, porId, meuClube }, parametros, ligas, superligas] = await Promise.all([
-      buscarClubes(usuario.id),
-      buscarParametros(),
-      supabase.from('ligas_reais').select('id, nome, mercado_aberto').order('nome').then(exigir),
-      buscarSuperligas(), // em cache: não refaz a consulta
-    ])
+  const buscarBase = useCallback(async () => ({ data: await buscarMercado(usuario.id) }), [usuario.id])
 
-    let emprestados = 0
-    if (meuClube) {
-      const { count, error } = await supabase
-        .from('elenco_atual')
-        .select('id', { count: 'exact', head: true })
-        .eq('clube_id', meuClube.id)
-        .eq('contrato_tipo', 'emprestimo')
-      if (error) throw error
-      emprestados = count ?? 0
-    }
-
-    return {
-      data: {
-        clubes,
-        porId,
-        meuClube,
-        parametros,
-        ligas,
-        superligas,
-        emprestados,
-        mercadoAberto: Boolean(ligas.find((l) => l.id === meuClube?.liga_real_id)?.mercado_aberto),
-      },
-    }
-  }, [usuario.id])
-
-  const { dados, erro, carregando, recarregar } = useConsulta(buscarBase)
+  const { dados, erro, carregando, recarregar } = useConsulta(buscarBase, { guardar: chaves.mercado })
   const pronto = !carregando && !erro
   useEffect(() => {
     if (pronto && veioComAba && !window.matchMedia('(min-width: 64rem)').matches) conteudo.current?.scrollIntoView()
@@ -312,7 +279,7 @@ export default function Mercado() {
   if (carregando)
     return (
       <>
-        <SemBarra />
+        <SemAtalhos />
         <Carregando />
       </>
     )
@@ -346,14 +313,14 @@ export default function Mercado() {
   }
 
   return (
-    <section>
-      <h2 className="mb-3 text-xl font-semibold max-lg:sr-only">Mercado</h2>
+    <section className="lg:grid lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <h2 className="sr-only">Mercado</h2>
 
-      {/* Celular: as abas em volta da roda; o conteúdo fica embaixo e o toque rola até ele */}
+      {/* As abas em volta da roda. Celular: conteúdo embaixo, e o toque rola até ele. Computador: roda fixa à esquerda */}
       <Roda
         rotulo="Mercado"
         cor={corDaLiga(meuClube?.superliga_id)}
-        className="mb-4 lg:hidden"
+        className="mb-4 lg:sticky lg:top-[calc(var(--topo)+1rem)] lg:mb-0"
         itens={abas.map(([chave, rotulo]) => {
           const [Icone, curto] = naRoda[chave]
           return {
@@ -372,21 +339,11 @@ export default function Mercado() {
         <JanelaNoCentro clube={meuClube} />
       </Roda>
 
+      <div className="min-w-0">
       {!meuClube && <SemClube />}
-      {meuClube && !mercadoAberto && <p className="mb-3 text-center text-sm text-amber-300 lg:hidden">Seu clube não pode contratar</p>}
-      <div className="max-lg:hidden">
-        {meuClube && (
-          <p className="mb-3 text-sm text-slate-400">
-            Saldo <span className="font-semibold text-success-400">{moeda(meuClube.saldo)}</span>
-            {!mercadoAberto && <span className="text-amber-300"> · Seu clube não pode contratar</span>}
-          </p>
-        )}
-        <AvisoMercado className="mb-3" />
-        <Abas opcoes={abas.map(([chave, rotulo]) => [chave, chave === 'propostas' && recebidas ? `${rotulo} · ${recebidas}` : rotulo])} ativa={aba} aoMudar={escolher} />
-      </div>
-
+      {meuClube && !mercadoAberto && <p className="mb-3 text-center text-sm text-amber-300 lg:text-left">Seu clube não pode contratar</p>}
       <div ref={conteudo} className="scroll-mt-[calc(var(--topo)+0.5rem)] max-lg:min-h-[calc(100dvh-var(--topo))]">
-      <h3 className="mb-2 font-display text-lg font-bold tracking-wide uppercase lg:hidden">{abas.find(([chave]) => chave === aba)?.[1]}</h3>
+      <h3 className="mb-2 font-display text-lg font-bold tracking-wide uppercase">{abas.find(([chave]) => chave === aba)?.[1]}</h3>
       {aba === 'propostas' ? (
         <PropostasClube meuClube={meuClube} porId={dados.porId} parametros={dados.parametros} aoMudou={recarregar} />
       ) : aba === 'sugestoes' ? (
@@ -482,6 +439,7 @@ export default function Mercado() {
       <Lista key={aba} aba={aba} filtros={filtros} base={dados} mudarPagina={mudarPagina} aoAtualizarBase={recarregar} />
         </>
       )}
+      </div>
       </div>
     </section>
   )

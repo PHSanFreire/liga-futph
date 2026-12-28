@@ -75,18 +75,9 @@
   --pos-neutro-texto: #cbd5e1;
   /* Altura do cabeçalho fixo; o Layout atualiza. Serve para cabeçalhos de tabela grudarem abaixo dele */
   --topo: 0px;
-  /* Altura da barra de baixo do celular (sem a área segura). Nas telas com roda ela some: as setas fazem o papel dela */
-  --barra: 3.5rem;
 }
-@media (min-width: 64rem) {
-  :root {
-    --barra: 0rem;
-  }
-}
-:root[data-roda] {
-  --barra: 0rem;
-}
-:root[data-roda] .barra-inferior {
+/* Telas com roda: as setas dela trocam de tela, então os atalhos do topo somem */
+:root[data-roda] .fora-da-roda {
   display: none;
 }
 

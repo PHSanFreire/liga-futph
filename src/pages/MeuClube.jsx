@@ -1,7 +1,7 @@
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
-import { ClipboardList, Dumbbell, HeartPulse, Landmark, Lightbulb, Smile, Sprout, UserMinus, UserPlus, Users, UsersRound } from 'lucide-react'
+import { ClipboardList, Dumbbell, HeartPulse, Landmark, Smile, Sprout, UserMinus, UserPlus, Users, UsersRound } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import BaseClube from '../components/BaseClube.jsx'
 import CentroDoClube from '../components/CentroDoClube.jsx'
 import CampoEscalacao from '../components/CampoEscalacao.jsx'
@@ -12,7 +12,7 @@ import FolhaNegociar from '../components/FolhaNegociar.jsx'
 import FolhaRenovacao from '../components/FolhaRenovacao.jsx'
 import Treinador from '../components/Treinador.jsx'
 import Roda from '../components/Roda.jsx'
-import { SemBarra } from '../components/SetasDeTela.jsx'
+import { SemAtalhos } from '../components/SetasDeTela.jsx'
 import Preparacao from '../components/Preparacao.jsx'
 import FolhaInferior from '../components/FolhaInferior.jsx'
 import LinhaElenco from '../components/LinhaElenco.jsx'
@@ -25,49 +25,17 @@ import { useToast } from '../contexts/toast.js'
 import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { useEnergiaElenco } from '../hooks/useEnergiaElenco.js'
-import { useSuperligas } from '../hooks/useSuperligas.js'
 import { numeroCamisa } from '../lib/camisa.js'
 import { confirmar } from '../lib/confirmar.js'
-import { buscarClubes, buscarParametros, exigir, imposto } from '../lib/dados.js'
-import { buscarDisponibilidade, textoFora } from '../lib/disponibilidade.js'
+import { exigir, imposto } from '../lib/dados.js'
+import { textoFora } from '../lib/disponibilidade.js'
 import { data, diasEntre, estaProtegido, moeda, textoProtecao, textoRetorno } from '../lib/formato.js'
-import { buscarOpinioes } from '../lib/opiniao.js'
 import { corDaLiga } from '../lib/roda.js'
 import { supabase } from '../lib/supabase.js'
+import { buscarHumor, buscarMeuClube, chaves } from '../lib/telas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 import PosBadge from '../components/PosBadge.jsx'
-
-// Jogadores do meu clube que estão emprestados a outros
-async function buscarCedidos(clubeId) {
-  const originais = exigir(
-    await supabase
-      .from('contratos')
-      .select('jogador_id, jogadores(nome, posicao, nota)')
-      .eq('clube_id', clubeId)
-      .eq('status', 'emprestado'),
-  )
-  if (originais.length === 0) return []
-
-  const emprestimos = exigir(
-    await supabase
-      .from('contratos')
-      .select('jogador_id, clube_id, fim')
-      .eq('tipo', 'emprestimo')
-      .eq('status', 'ativo')
-      .in('jogador_id', originais.map((c) => c.jogador_id)),
-  )
-  const porJogador = new Map(emprestimos.map((e) => [e.jogador_id, e]))
-
-  return originais
-    .map((c) => ({
-      id: c.jogador_id,
-      ...c.jogadores,
-      destinoId: porJogador.get(c.jogador_id)?.clube_id,
-      retorno: porJogador.get(c.jogador_id)?.fim,
-    }))
-    .sort((a, b) => b.nota - a.nota || a.nome.localeCompare(b.nome))
-}
 
 // Alerta quando faltam 180 dias da liga ou menos, igual a alertas_do_clube
 const AVISO_VENCIMENTO = 180
@@ -84,8 +52,6 @@ function AlertaContrato({ fim, hoje, emprestimo }) {
     </p>
   )
 }
-
-const buscarHumor = async () => ({ data: exigir(await supabase.rpc('humor_elenco')) })
 
 export default function MeuClube() {
   const { usuario } = useAuth()
@@ -104,28 +70,13 @@ export default function MeuClube() {
   const fecharAjuste = useCallback(() => setAjuste(null), [])
   const fecharPagina = useCallback(() => setVendo(null), [])
   const { hoje } = useLiga()
-  const { textoDoClube } = useSuperligas()
 
-  const buscar = useCallback(async () => {
-    const [{ meuClube, porId }, parametros] = await Promise.all([buscarClubes(usuario.id), buscarParametros()])
-    const elenco = meuClube
-      ? exigir(await supabase.from('elenco_atual').select('*').eq('clube_id', meuClube.id).order('nota', { ascending: false }).order('nome'))
-      : []
-    const cedidos = meuClube ? await buscarCedidos(meuClube.id) : []
-    // Se a leitura de lesões falhar, o resto da tela continua funcionando
-    const disponibilidade = await buscarDisponibilidade(elenco.map((j) => j.id)).catch(() => null)
-    // Se falhar, só não mostra a etiqueta "À venda"
-    const { data: aVenda } = meuClube ? await supabase.from('jogadores_a_venda').select('jogador_id, minimo').eq('clube_id', meuClube.id) : {}
-    const { data: emprestar } = meuClube ? await supabase.from('jogadores_para_emprestar').select('jogador_id').eq('clube_id', meuClube.id) : {}
-    // Se falhar, só não mostra a etiqueta da fase
-    const opiniao = meuClube ? await buscarOpinioes().catch(() => null) : null
-    return { data: { meuClube, porId, parametros, elenco, cedidos, disponibilidade, opiniao, emprestar: new Set((emprestar ?? []).map((v) => v.jogador_id)), aVenda: new Map((aVenda ?? []).map((v) => [v.jogador_id, v.minimo])) } }
-  }, [usuario.id])
+  const buscar = useCallback(async () => ({ data: await buscarMeuClube(usuario.id) }), [usuario.id])
 
-  const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
+  const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar, { guardar: chaves.meuClube })
 
   const energias = useEnergiaElenco(dados?.meuClube?.id)
-  const { dados: humor, recarregar: recarregarHumor } = useConsulta(buscarHumor, { manter: true })
+  const { dados: humor, recarregar: recarregarHumor } = useConsulta(buscarHumor, { manter: true, guardar: chaves.humor })
 
   // Aviso que leva ao vestiário (/meu-clube#vestiario), abrindo agora ou já nesta tela. #comissao abre sozinha (Dobra)
   const { hash, key: visita } = useLocation()
@@ -137,7 +88,7 @@ export default function MeuClube() {
   if (carregando)
     return (
       <>
-        <SemBarra />
+        <SemAtalhos />
         <Carregando />
       </>
     )
@@ -199,19 +150,7 @@ export default function MeuClube() {
     .filter((j) => j.pediu)
     .map((j) => ({ chave: `h-${j.id}`, urgente: true, curto: `${j.nome} pediu para sair`, para: '/meu-clube#vestiario' }))
 
-  // No computador ficam junto dos botões do time, embaixo do campo; no celular estão na roda
-  const atalhos = [
-    ...(Number(parametros.motor_deptos) === 1
-      ? [
-          { chave: 'contratar', rotulo: 'Contratar', Icone: UserPlus, dica: 'Quem contratar', para: '/mercado?aba=sugestoes' },
-          { chave: 'negociar', rotulo: 'Negociar', Icone: UserMinus, dica: 'Quem negociar', para: '/mercado?aba=sugestoes&ver=negociar' },
-        ]
-      : []),
-    { chave: 'treino', rotulo: 'Treino', Icone: Dumbbell, dica: 'Treino e rodízio', aoTocar: () => setAjuste('treino') },
-    { chave: 'estadio', rotulo: 'Estádio', Icone: Landmark, dica: 'Ingresso e tamanho do estádio', aoTocar: () => setAjuste('estadio') },
-  ].map((a) => ({ ...a, soComputador: true }))
-
-  // Roda do celular: partes desta tela (#), janelas de ajuste e mercado
+  // Roda: partes desta tela (#), janelas de ajuste e mercado
   const deptos = Number(parametros.motor_deptos) === 1
   const fora = elenco.filter((j) => disponibilidade?.fora.has(j.id)).length
   const naRoda = [
@@ -230,37 +169,17 @@ export default function MeuClube() {
   ]
 
   return (
-    <section>
-      {/* Celular: a roda com o clube no centro. Computador: o resumo numa linha e o campo em destaque */}
-      <Roda rotulo="Meu Clube" itens={naRoda} cor={corDaLiga(meuClube.superliga_id)} className="lg:hidden">
+    <section className="lg:grid lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <h2 className="sr-only">Meu Clube: {meuClube.nome}</h2>
+      {/* Computador: a roda fica fixa à esquerda e o resto rola à direita */}
+      <Roda rotulo="Meu Clube" itens={naRoda} cor={corDaLiga(meuClube.superliga_id)} className="lg:sticky lg:top-[calc(var(--topo)+1rem)]">
         <CentroDoClube clube={meuClube}>
           Rating <b className="text-slate-200 tabular-nums">{meuClube.rating}</b>
         </CentroDoClube>
       </Roda>
-      <header className="hidden flex-wrap items-center lg:flex justify-between gap-x-6 gap-y-1">
-        <div className="min-w-0">
-          <h2 className="text-xl font-bold">
-            <BandeiraClube id={meuClube.id} className="mr-2" />
-            {meuClube.nome}
-          </h2>
-          {meuClube.nivel && <p className="text-xs text-slate-400">{textoDoClube(meuClube)}</p>}
-        </div>
-        <p className="flex flex-wrap gap-x-4 text-xs text-slate-400 tabular-nums">
-          <span>
-            Saldo <b className="font-semibold text-slate-200">{moeda(meuClube.saldo)}</b>
-          </span>
-          <span>
-            Rating <b className="font-semibold text-slate-200">{meuClube.rating}</b>
-          </span>
-          <Link to="/dicas" className="-my-3 inline-flex min-h-11 items-center gap-1 font-semibold text-emerald-400">
-            <Lightbulb aria-hidden="true" className="size-4" />
-            Dicas
-          </Link>
-        </p>
-      </header>
-
-      <div id="escalacao" className="mt-4 scroll-mt-[calc(var(--topo)+0.5rem)] lg:mt-3">
-        <CampoEscalacao key={meuClube.id} clubeId={meuClube.id} fora={disponibilidade?.fora} energias={energias} podeEditar aoRenovar={setRenovando} atalhos={atalhos} urgentes={pediramParaSair} humores={humores} />
+      <div className="min-w-0">
+      <div id="escalacao" className="mt-4 scroll-mt-[calc(var(--topo)+0.5rem)] lg:mt-0">
+        <CampoEscalacao key={meuClube.id} clubeId={meuClube.id} fora={disponibilidade?.fora} energias={energias} podeEditar aoRenovar={setRenovando} urgentes={pediramParaSair} humores={humores} />
       </div>
 
       <div id="elenco" className="scroll-mt-[var(--topo)]">
@@ -296,7 +215,6 @@ export default function MeuClube() {
       )}
       {disponibilidade && <Enfermaria jogadores={elenco} fora={disponibilidade.fora} />}
 
-      <div id="base" className="scroll-mt-[var(--topo)]">
       <BaseClube
         key={`base-${meuClube.id}`}
         clubeId={meuClube.id}
@@ -304,7 +222,6 @@ export default function MeuClube() {
         aoSubir={recarregar}
         className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 xl:grid-cols-3"
       />
-      </div>
 
       {cedidos.length > 0 && (
         <>
@@ -332,6 +249,7 @@ export default function MeuClube() {
       )}
 
       <Treinador key={`tec-${meuClube.id}`} clubeId={meuClube.id} podeGerir aoMudar={recarregar} />
+      </div>
       </div>
 
       {aberto && (

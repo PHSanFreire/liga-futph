@@ -1,19 +1,21 @@
 import { useCallback } from 'react'
 import { useAcao } from '../hooks/useAcao.js'
 import { confirmar } from '../lib/confirmar.js'
-import { supabase } from '../lib/supabase.js'
+import { buscarBaseDoClube, chaves } from '../lib/telas.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import Dobra from './Dobra.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import JogadorCard from './JogadorCard.jsx'
-import SectionTitle from './ui/SectionTitle.jsx'
+
+const botao = 'min-h-9 rounded-lg border px-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40'
 
 const ETIQUETAS = { lenda: '★ Lenda', retorno: 'Voltou da aposentadoria' }
 
-// Categoria de base do clube (RPC base_clube).
+// Categoria de base do clube (RPC base_clube), fechada numa linha: o toque (ou #base) abre os jogadores.
 // podeGerir: o dono vê Subir ao profissional e Dispensar; aoSubir recarrega o elenco da página.
 export default function BaseClube({ clubeId, podeGerir = false, aoSubir, className }) {
-  const buscar = useCallback(() => supabase.rpc('base_clube', { p_clube: clubeId }), [clubeId])
-  const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
+  const buscar = useCallback(() => buscarBaseDoClube(clubeId), [clubeId])
+  const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true, guardar: chaves.base(clubeId) })
   const { ocupado, executar } = useAcao()
 
   async function subir(j) {
@@ -47,27 +49,25 @@ export default function BaseClube({ clubeId, podeGerir = false, aoSubir, classNa
               etiqueta={ETIQUETAS[j.origem]}
               rodape={
                 podeGerir ? (
-                  <div className="space-y-2">
-                    <div className="flex gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         disabled={ocupado || !j.pode_subir}
                         onClick={() => subir(j)}
-                        className="min-h-11 flex-1 rounded-lg bg-emerald-500 px-3 text-sm font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
+                        className={`${botao} border-emerald-400/50 text-emerald-400`}
                       >
-                        Subir ao profissional
+                        Subir
                       </button>
                       <button
                         type="button"
                         disabled={ocupado || !j.pode_descartar}
                         onClick={() => dispensar(j)}
-                        className="min-h-11 rounded-lg border border-slate-700 px-3 text-sm font-medium text-slate-300 disabled:cursor-not-allowed disabled:opacity-40"
+                        className={`${botao} border-slate-700 text-slate-400`}
                       >
                         Dispensar
                       </button>
-                    </div>
                     {(!j.pode_subir || !j.pode_descartar) && (
-                      <p className="text-xs text-slate-500">
+                      <p className="min-w-0 flex-1 text-[11px] text-slate-500">
                         {[!j.pode_subir && 'Sobe a partir dos 16 anos.', !j.pode_descartar && 'Dispensa só depois de uma temporada na base.'].filter(Boolean).join(' ')}
                       </p>
                     )}
@@ -82,9 +82,8 @@ export default function BaseClube({ clubeId, podeGerir = false, aoSubir, classNa
   }
 
   return (
-    <>
-      <SectionTitle className="mt-6 mb-2">Categoria de base{dados ? ` (${dados.length})` : ''}</SectionTitle>
-      {conteudo}
-    </>
+    <Dobra titulo={`Categoria de base${dados ? ` (${dados.length})` : ''}`} ancora="base">
+      <div className="p-2.5">{conteudo}</div>
+    </Dobra>
   )
 }

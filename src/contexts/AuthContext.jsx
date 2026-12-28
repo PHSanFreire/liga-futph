@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { limparCache } from '../lib/cache.js'
 import { emailDoLogin, limparUsuario, mensagemDaFuncao, usuarioValido } from '../lib/convites.js'
 import { supabase } from '../lib/supabase.js'
 import { AuthContext } from './auth.js'
@@ -8,8 +9,12 @@ export function AuthProvider({ children }) {
   const [sessao, setSessao] = useState(undefined)
 
   useEffect(() => {
+    let dono
     // Dispara INITIAL_SESSION logo ao assinar, então não precisa de getSession()
     const { data } = supabase.auth.onAuthStateChange((_evento, novaSessao) => {
+      // Trocou a conta: nada do que foi guardado vale para a outra
+      if (dono !== novaSessao?.user?.id) limparCache()
+      dono = novaSessao?.user?.id
       setSessao(novaSessao)
     })
     return () => data.subscription.unsubscribe()

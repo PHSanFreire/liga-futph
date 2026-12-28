@@ -5,7 +5,7 @@ import { useAcao } from '../hooks/useAcao.js'
 import { confirmar } from '../lib/confirmar.js'
 import { data, moeda, textoContrato } from '../lib/formato.js'
 import { momentos, textoDoBonus, textoDoErro } from '../lib/staff.js'
-import { supabase } from '../lib/supabase.js'
+import { buscarStaff, chaves } from '../lib/telas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Bandeira from './Bandeira.jsx'
 import Departamentos from './Departamentos.jsx'
@@ -24,8 +24,8 @@ export default function Treinador({ clubeId, podeGerir = false, aoMudar }) {
   const { ocupado, executar } = useAcao()
   const [renovando, setRenovando] = useState(false)
   const fechar = useCallback(() => setRenovando(false), [])
-  const buscar = useCallback(() => supabase.rpc('staff_clube', { p_clube: clubeId }), [clubeId])
-  const { dados, recarregar } = useConsulta(buscar)
+  const buscar = useCallback(() => buscarStaff(clubeId), [clubeId])
+  const { dados, recarregar } = useConsulta(buscar, { guardar: chaves.staff(clubeId) })
   if (!dados?.ativo) return null
 
   const t = dados.treinador

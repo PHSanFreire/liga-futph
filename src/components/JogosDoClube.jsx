@@ -36,7 +36,7 @@ export default function JogosDoClube({ clubeId, temporadaId, nomes, className = 
     )
     return { data: (await comRotuloDeCopa(partidas)).map(rotulo) }
   }, [clubeId, temporadaId])
-  const { dados, erro, recarregar } = useConsulta(buscar, { manter: true })
+  const { dados, erro, recarregar } = useConsulta(buscar, { manter: true, guardar: `jogos-${temporadaId}-${clubeId}` })
 
   const jogados = (dados ?? []).filter(jogada).reverse() // o mais recente primeiro
   const proximos = (dados ?? []).filter((p) => p.status === 'agendada')

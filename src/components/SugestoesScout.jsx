@@ -118,7 +118,7 @@ export default function SugestoesScout({ aoContratarScout, ...props }) {
 // O scout compara o mercado com os titulares do meu clube (RPC scout_sugestoes)
 function QuemContratar({ meuClube, porId, parametros, mercadoAberto, emprestados, aoAtualizarBase, semScout }) {
   const [aberta, setAberta] = useState(null)
-  const { dados, erro, carregando, recarregar } = useConsulta(buscar)
+  const { dados, erro, carregando, recarregar } = useConsulta(buscar, { guardar: 'sugestoes' })
   const fechar = useCallback(() => setAberta(null), [])
 
   if (carregando) return <Carregando />

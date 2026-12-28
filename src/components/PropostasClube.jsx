@@ -68,7 +68,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
     return { data: { itens, esperas: esperas.data ?? [], vontadePorId, jogadores: new Map(jogadores.map((j) => [j.id, j])) } }
   }, [clubeId])
 
-  const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar)
+  const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar, { guardar: `propostas-${clubeId}` })
 
   // Depois de responder: refaz a lista, o selo da navegação e o saldo
   const aposAcao = useCallback(() => {

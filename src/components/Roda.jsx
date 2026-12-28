@@ -55,9 +55,9 @@ function Fatia({ item, de, ate, cor, clara }) {
 export default function Roda({ itens, cor, rotulo = 'Acesso rápido', className = '', children }) {
   const lugares = dividir(MEIO, itens.map(() => 1))
   return (
-    // No celular a largura sai da altura da tela, para a roda inteira caber sem rolar.
+    // A largura sai da altura da tela, para a roda inteira caber sem rolar.
     // 7,5rem = cabeçalho e margens; 0,7556 = proporção da roda
-    <nav aria-label={rotulo} className={`relative mx-auto w-full max-w-[24rem] max-lg:max-w-[clamp(18rem,calc((100dvh-7.5rem-env(safe-area-inset-bottom))*0.7556),24rem)] ${className}`}>
+    <nav aria-label={rotulo} className={`relative mx-auto w-full max-w-[clamp(18rem,calc((100dvh-7.5rem-env(safe-area-inset-bottom))*0.7556),24rem)] ${className}`}>
       <svg viewBox="0 0 340 450" className="block w-full">
         <ellipse cx={CX} cy={CY} rx="167" ry="222" className="fill-slate-900 stroke-slate-700" strokeWidth="2" />
         <ellipse cx={CX} cy={CY} rx="94" ry="148" className="fill-slate-950 stroke-slate-800" strokeWidth="2" />

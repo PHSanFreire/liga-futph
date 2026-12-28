@@ -76,7 +76,7 @@ export function PalpitesProvider({ children }) {
         />
       )}
       {naTela && !dados && erro && quantas > 0 && (
-        <button type="button" onClick={recarregar} className="fixed inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 min-h-12 rounded-xl bg-red-500 text-sm font-semibold text-white lg:bottom-3 lg:left-64">
+        <button type="button" onClick={recarregar} className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 min-h-12 rounded-xl bg-red-500 text-sm font-semibold text-white lg:bottom-3 lg:left-64">
           Não deu para abrir a aposta. Tentar de novo
         </button>
       )}

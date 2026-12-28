@@ -19,7 +19,7 @@ import SeletorTemporada from '../components/SeletorTemporada.jsx'
 import SemClube from '../components/SemClube.jsx'
 import ComUltimaRodada from '../components/ComUltimaRodada.jsx'
 import Premios from '../components/Premios.jsx'
-import { SemBarra } from '../components/SetasDeTela.jsx'
+import { SemAtalhos } from '../components/SetasDeTela.jsx'
 import TrocasAutomaticas from '../components/TrocasAutomaticas.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useCompeticao } from '../hooks/useCompeticao.js'
@@ -27,13 +27,12 @@ import { useEnergiaElenco } from '../hooks/useEnergiaElenco.js'
 import { useTemporada } from '../hooks/useTemporada.js'
 import { irmasDaSuperliga, tituloDaSerie } from '../lib/competicoes.js'
 import { buscarCopas, buscarJogosDeCopaDoClube } from '../lib/copas.js'
-import { buscarClubes, exigir } from '../lib/dados.js'
 import { buscarDisponibilidade } from '../lib/disponibilidade.js'
 import { buscarArtilharia } from '../lib/gols.js'
 import { buscarPausas } from '../lib/partidas.js'
 import { buscarSerie } from '../lib/serie.js'
-import { supabase } from '../lib/supabase.js'
 import { buscarSuperligas } from '../lib/superligas.js'
+import { buscarDivisoes, buscarLiga, buscarOndeEstava, chaves } from '../lib/telas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
 // Abas dentro da página de uma série; qualquer outra coisa é aba do topo
@@ -50,35 +49,7 @@ const ABAS_DA_RODA = [
   ['noticias', 'Notícias'],
 ]
 
-const ordemEmCampo = ['GK', 'LB', 'CB', 'RB', 'CM', 'LW', 'ST', 'RW']
-
-const buscarDivisoes = () =>
-  supabase.from('divisoes').select('nivel, nome, sobe_direto, sobe_playoff, cai').order('nivel')
-
 const buscarListaDeSuperligas = async () => ({ data: await buscarSuperligas() })
-
-async function buscarEscalacao(clubeId) {
-  const [escalacao, titulares] = await Promise.all([
-    supabase.from('escalacoes').select('formacao, auto').eq('clube_id', clubeId).maybeSingle().then(exigir),
-    supabase.from('escalacao_jogadores').select('slot, jogador_id, posicao_slot').eq('clube_id', clubeId).order('slot').then(exigir),
-  ])
-  const jogadores = titulares.length
-    ? exigir(await supabase.from('jogadores').select('id, nome, posicao, nota').in('id', titulares.map((t) => t.jogador_id)))
-    : []
-  const porId = new Map(jogadores.map((j) => [j.id, j]))
-  const posicaoNaOrdem = (p) => {
-    const i = ordemEmCampo.indexOf(p)
-    return i === -1 ? ordemEmCampo.length : i
-  }
-
-  return {
-    formacao: escalacao?.formacao,
-    auto: escalacao?.auto ?? true,
-    titulares: titulares
-      .map((t) => ({ ...t, jogador: porId.get(t.jogador_id) }))
-      .sort((a, b) => posicaoNaOrdem(a.posicao_slot) - posicaoNaOrdem(b.posicao_slot) || a.slot - b.slot),
-  }
-}
 
 function MeuTime({ clubeId, escalacao }) {
   const buscar = useCallback(
@@ -138,20 +109,13 @@ export default function Liga() {
   // A rodada escolhida só vale para a série em que foi escolhida
   const [escolha, setEscolha] = useState({ competicao: null, rodada: null })
 
-  const buscarBase = useCallback(async () => {
-    const [{ porId, meuClube }, temporadas] = await Promise.all([
-      buscarClubes(usuario.id),
-      supabase.from('temporadas').select('id, nome, ativa, fase, inicio').order('id', { ascending: false }).then(exigir),
-    ])
-    const escalacao = meuClube ? await buscarEscalacao(meuClube.id) : null
-    return { data: { porId, meuClube, temporadas, escalacao } }
-  }, [usuario.id])
+  const buscarBase = useCallback(async () => ({ data: await buscarLiga(usuario.id) }), [usuario.id])
 
   // Uma atualização automática que falhe não derruba a tela: ficam os dados anteriores
-  const base = useConsulta(buscarBase, { manter: true })
+  const base = useConsulta(buscarBase, { manter: true, guardar: chaves.liga })
   // Separada da base: se falhar, "Meu time" e "Notícias" continuam funcionando
-  const divisoes = useConsulta(buscarDivisoes)
-  const superligas = useConsulta(buscarListaDeSuperligas)
+  const divisoes = useConsulta(buscarDivisoes, { guardar: chaves.divisoes })
+  const superligas = useConsulta(buscarListaDeSuperligas, { guardar: chaves.superligas })
   const { temporada, escolher: escolherTemporada } = useTemporada(base.dados?.temporadas)
   const temporadaId = temporada?.id
   const meuClubeId = base.dados?.meuClube?.id
@@ -159,12 +123,12 @@ export default function Liga() {
   // Onde o clube do usuário estava na temporada escolhida
   const buscarMinha = useCallback(async () => {
     if (!temporadaId || !meuClubeId) return { data: null }
-    return supabase.from('temporada_clubes').select('nivel, superliga_id').eq('temporada_id', temporadaId).eq('clube_id', meuClubeId).maybeSingle()
+    return buscarOndeEstava(temporadaId, meuClubeId)
   }, [temporadaId, meuClubeId])
-  const minha = useConsulta(buscarMinha)
+  const minha = useConsulta(buscarMinha, { guardar: chaves.minha(temporadaId, meuClubeId) })
 
   const buscarCopasDaTemporada = useCallback(async () => ({ data: temporadaId ? await buscarCopas(temporadaId) : [] }), [temporadaId])
-  const copas = useConsulta(buscarCopasDaTemporada)
+  const copas = useConsulta(buscarCopasDaTemporada, { guardar: temporadaId && chaves.copas(temporadaId) })
   // Sem copas na temporada, a página da copa volta para a lista
   const semCopas = !copas.carregando && !copas.erro && (copas.dados ?? []).length === 0
   const aba = abaUrl === 'copas' && semCopas ? 'competicoes' : abaUrl
@@ -345,7 +309,7 @@ export default function Liga() {
     if (superligas.carregando || divisoes.carregando || copas.carregando || minha.carregando)
       return (
         <>
-          <SemBarra />
+          <SemAtalhos />
           <Carregando />
         </>
       )

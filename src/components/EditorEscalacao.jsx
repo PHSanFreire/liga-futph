@@ -52,8 +52,8 @@ function Reserva({ j, nota, desconto, fora, energia, humor, detalhe, aoTocar }) 
 // Campo do dono: a formação muda no botão de cima (EscolherFormacao); tocar num jogador abre as opções em volta dele.
 // Nada vale até "Salvar" (salvar_escalacao); "Desfazer" volta ao que está gravado.
 // base: { modelos, perdas, plano, auto, poupar, temAnterior, campo }; aoGravar: recarrega depois de salvar.
-// atalhos: botões da tela que entram junto dos do time (BotoesPequenos). urgentes: avisos da tela para a barrinha (AvisosDoClube). humores: Map jogador -> linha de humor_elenco.
-export default function EditorEscalacao({ clubeId, base, elenco, titulares, numeros, fora, energias, aoGravar, aoRenovar, atalhos = [], urgentes, humores }) {
+// urgentes: avisos da tela para a barrinha (AvisosDoClube). humores: Map jogador -> linha de humor_elenco.
+export default function EditorEscalacao({ clubeId, base, elenco, titulares, numeros, fora, energias, aoGravar, aoRenovar, urgentes, humores }) {
   const { modelos, perdas } = base
   const avisar = useToast()
   const { ocupado, executar } = useAcao()
@@ -186,7 +186,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
   const jogadorEscolhido = escolha ? porId.get(escolha.id ?? time[escolha.lugar]) : null
 
   return (
-    <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-x-6">
+    <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-x-6">
       <div className="min-w-0">
       <AvisosDoClube
         className="-mx-4 mb-3 px-4 lg:mx-0 lg:px-0"
@@ -261,7 +261,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
       {/* No computador, coluna ao lado do campo. Em tela menor a caixa some (contents) para a barra de salvar continuar grudada embaixo */}
       <div className="max-xl:contents xl:min-w-0 xl:pt-1">
       {mudou ? (
-        <div className="sticky bottom-[calc(var(--barra)+0.5rem+env(safe-area-inset-bottom))] z-10 mt-3 rounded-xl border border-emerald-400/50 bg-slate-950 p-2 lg:bottom-2 xl:static xl:mt-0">
+        <div className="sticky bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-10 mt-3 rounded-xl border border-emerald-400/50 bg-slate-950 p-2 lg:bottom-2 xl:static xl:mt-0">
           <p className="mb-2 text-center text-xs text-slate-400">
             Você mudou o time (média {media.toFixed(1).replace('.', ',')}). Só vale depois de salvar.
           </p>
@@ -322,7 +322,6 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
             desligado: base.auto && !mudou,
             aoTocar: () => setPoupar((v) => !v),
           },
-          ...atalhos,
         ]}
       />
 
