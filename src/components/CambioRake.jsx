@@ -54,7 +54,7 @@ function Comprar({ conta, aoConcluir }) {
       {previa && (
         <p className="text-sm text-slate-300">
           Você recebe cerca de <span className="font-semibold text-success-400">{moeda(previa.eurofic)}</span> Eurofic
-          <span className="block text-xs text-slate-500">Taxa de {qtdRake(conta.taxa_compra_pct)}% = {qtdRake(previa.taxaRake)} rake · cotação {moeda(conta.cotacao)}. Prévia: o valor real vem do banco.</span>
+          <span className="block text-xs text-slate-500">Taxa de {qtdRake(conta.taxa_compra_pct)}% = {qtdRake(previa.taxaRake)} rake · cotação média {moeda(previa.media)}. A compra baixa a cotação para {moeda(previa.depois)}. Prévia: o valor real vem do banco.</span>
         </p>
       )}
       <button type="submit" disabled={ocupado || invalido} className={botaoPrincipal}>{ocupado ? 'Aguarde…' : 'Comprar Eurofic'}</button>
@@ -99,7 +99,7 @@ function Converter({ conta, aoConcluir }) {
       {previa && (
         <p className="text-sm text-slate-300">
           Você recebe cerca de <span className="font-semibold text-success-400">{qtdRake(previa.rake)} rake</span>
-          <span className="block text-xs text-slate-500">Imposto de {qtdRake(conta.taxa_saida_pct)}% = {qtdRake(previa.imposto)} rake · cotação {moeda(conta.cotacao)}. Prévia: o valor real vem do banco.</span>
+          <span className="block text-xs text-slate-500">Imposto de {qtdRake(conta.taxa_saida_pct)}% = {qtdRake(previa.imposto)} rake · cotação média {moeda(previa.media)}. A conversão sobe a cotação para {moeda(previa.depois)}. Prévia: o valor real vem do banco.</span>
         </p>
       )}
       <button type="submit" disabled={ocupado || invalido} className={botaoPrincipal}>{ocupado ? 'Aguarde…' : 'Converter em rake'}</button>
@@ -178,7 +178,7 @@ export default function CambioRake({ versao = 0, aoMudar }) {
             {moeda(travado)} Eurofic travado: foi comprado com rake há menos de {conta.trava_dias} dias e ainda não pode voltar a rake.
           </p>
         )}
-        <p className="mt-3 text-xs text-slate-500">{Number(conta.trava_dias) > 0 && `Travado até ${conta.trava_dias} dias após a compra. `}Máximo para converter agora: {moeda(conta.max_saida_cr)}.</p>
+        <p className="mt-3 text-xs text-slate-500">{Number(conta.trava_dias) > 0 && `Travado até ${conta.trava_dias} dias após a compra. `}Máximo para converter agora: {moeda(conta.max_saida_cr)}. A cotação muda na hora: comprar Eurofic baixa, converter em rake sobe. Rake parado na carteira não mexe nela.</p>
       </Card>
 
       <SectionTitle>Câmbio</SectionTitle>

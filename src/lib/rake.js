@@ -8,16 +8,32 @@ export function lerRake(texto) {
   return Math.round(Number(limpo) * 10000) / 10000
 }
 
+// A cotação anda enquanto a troca acontece (comprar baixa, converter de volta sobe), então o valor é a
+// soma ao longo da curva, a mesma conta do banco (_rake_area e _rake_area_inv).
+// Em unidades da cotação cheia, com x = rake já convertido em Eurofic por todos.
+function curvaDe(conta) {
+  const { convertido, ref, elasticidade } = conta.curva
+  const [x, r, e] = [Number(convertido), Number(ref), Number(elasticidade)]
+  const area = (v) => (v <= 0 ? v : e === 1 ? r * Math.log((r + v) / r) : (r ** e * ((r + v) ** (1 - e) - r ** (1 - e))) / (1 - e))
+  const inversa = (y) => (y <= 0 ? y : e === 1 ? r * (Math.exp(y / r) - 1) : ((y * (1 - e)) / r ** e + r ** (1 - e)) ** (1 / (1 - e)) - r)
+  const alvo = (v) => (r / (r + Math.max(v, 0))) ** e
+  const cheia = Number(conta.cotacao) / alvo(x)
+  return { x, area, inversa, cotacaoEm: (v) => cheia * alvo(v), cheia }
+}
+
 // Prévia da compra de Eurofic (só informativa: o valor real vem da RPC)
 export function previaCompra(rake, conta) {
-  const taxa = Number(conta.taxa_compra_pct) / 100
-  const taxaRake = Math.round(rake * taxa * 10000) / 10000
-  return { taxaRake, eurofic: Math.floor(rake * (1 - taxa) * Number(conta.cotacao)) }
+  const taxaRake = Math.round(rake * Number(conta.taxa_compra_pct) * 100) / 10000
+  const liquido = rake - taxaRake
+  const { x, area, cotacaoEm, cheia } = curvaDe(conta)
+  const eurofic = Math.floor(cheia * (area(x + liquido) - area(x)))
+  return { taxaRake, eurofic, media: Math.round(eurofic / liquido), depois: Math.round(cotacaoEm(x + liquido)) }
 }
 
 // Prévia da conversão de Eurofic em rake
 export function previaVenda(cr, conta) {
-  const bruto = cr / Number(conta.cotacao)
+  const { x, area, inversa, cotacaoEm, cheia } = curvaDe(conta)
+  const bruto = x - inversa(area(x) - cr / cheia)
   const taxa = Number(conta.taxa_saida_pct) / 100
-  return { imposto: Math.round(bruto * taxa * 10000) / 10000, rake: Math.floor(bruto * (1 - taxa) * 10000) / 10000 }
+  return { imposto: Math.round(bruto * taxa * 10000) / 10000, rake: Math.floor(bruto * (1 - taxa) * 10000) / 10000, media: Math.round(cr / bruto), depois: Math.round(cotacaoEm(x - bruto)) }
 }

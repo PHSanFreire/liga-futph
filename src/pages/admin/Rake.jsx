@@ -62,7 +62,7 @@ function Erro({ texto }) {
 
 // Depósito, saque, entrada direta (legado) e correção: mesmo formato (usuário, rake, motivo)
 const formas = {
-  deposito: { titulo: 'Depósito de rake', funcao: 'admin_rake_deposito', botao: 'Registrar depósito', sucesso: 'Depósito registrado!', nota: 'Credita só o saldo em rake do jogador, sem converter em Eurofic.' },
+  deposito: { titulo: 'Depósito de rake', funcao: 'admin_rake_deposito', botao: 'Registrar depósito', sucesso: 'Depósito registrado!', nota: 'Credita só o saldo em rake do jogador, sem converter em Eurofic. A cotação só muda quando ele comprar Eurofic.' },
   saque: { titulo: 'Retirar rake', funcao: 'admin_rake_saque', botao: 'Retirar rake', sucesso: 'Rake retirado!', nota: 'Tira rake do saldo do jogador. O rake é fictício: não vale dinheiro e ninguém recebe nada por fora. Dá erro se o saldo não cobrir.' },
   entrada: { titulo: 'Entrada direta em Eurofic (legado)', funcao: 'admin_rake_entrada', botao: 'Registrar entrada', sucesso: 'Entrada de rake registrada!', nota: 'Legado: converte o rake em Eurofic e credita direto na carteira do jogador.' },
   correcao: { titulo: 'Correção', funcao: 'admin_rake_correcao', botao: 'Registrar correção', sucesso: 'Correção registrada!', nota: 'Debita o saldo do usuário e tira o rake do fundo. Dá erro se o saldo não cobrir.' },
