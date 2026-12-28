@@ -9,6 +9,7 @@ import { AVISO_SALARIO, data, DIAS_POR_MES, estaProtegido, TEMPORADAS_PADRAO, fo
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Atributos from './Atributos.jsx'
+import BarraEnviar from './BarraEnviar.jsx'
 import CarreiraJogador from './CarreiraJogador.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
@@ -18,8 +19,6 @@ import PosBadge from './PosBadge.jsx'
 import ScoutJogador from './ScoutJogador.jsx'
 import VontadeJogador from './VontadeJogador.jsx'
 import Idade from './Idade.jsx'
-
-const botao = 'min-h-12 w-full rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40'
 
 function Campo({ rotulo, dica, ...props }) {
   return (
@@ -47,6 +46,7 @@ function Linha({ rotulo, valor, destaque = '' }) {
 }
 
 const cobre = (valor, pct, saldo) => Number(valor) + imposto(valor, pct) <= Number(saldo)
+const barra = (valor, pct, saldo) => ({ rotulo: 'Total com imposto', total: Number(valor) + imposto(valor, pct), aviso: cobre(valor, pct, saldo) ? null : 'Saldo insuficiente' })
 
 function Custo({ rotulo, valor, pct, saldo }) {
   const taxa = imposto(valor, pct)
@@ -148,9 +148,9 @@ function FormProposta({ jogador, fator, piso, vontade, meuClube, pct, acao, aoCo
       <p className="text-xs text-slate-400">Clubes máquina costumam exigir de {acima(1.05)}% a {acima(1.25)}% acima do valor de mercado</p>
       <CamposContrato contrato={contrato} />
       <Custo rotulo="Valor" valor={valor} pct={pct} saldo={meuClube.saldo} />
-      <button type="submit" disabled={acao.ocupado || !contrato.pronto || !cobre(valor, pct, meuClube.saldo)} className={botao}>
+      <BarraEnviar {...barra(valor, pct, meuClube.saldo)} desligado={acao.ocupado || !contrato.pronto || !cobre(valor, pct, meuClube.saldo)}>
         {acao.ocupado ? 'Aguarde…' : 'Enviar proposta'}
-      </button>
+      </BarraEnviar>
     </form>
   )
 }
@@ -180,9 +180,13 @@ function FormMulta({ jogador, piso, vontade, meuClube, pct, acao, aoConcluir }) 
       <Custo rotulo="Multa" valor={multa} pct={pct} saldo={meuClube.saldo} />
       <Vontade vontade={vontade} />
       <CamposContrato contrato={contrato} />
-      <button type="submit" disabled={acao.ocupado || !contrato.pronto || protegido || vontade?.decisao === 'recusa' || !cobre(multa, pct, meuClube.saldo)} className={botao}>
+      <BarraEnviar
+        {...barra(multa, pct, meuClube.saldo)}
+        {...(vontade?.decisao === 'recusa' && { aviso: 'Ele não quer vir' })}
+        desligado={acao.ocupado || !contrato.pronto || protegido || vontade?.decisao === 'recusa' || !cobre(multa, pct, meuClube.saldo)}
+      >
         {acao.ocupado ? 'Aguarde…' : !protegido ? 'Pagar multa' : hoje ? textoProtecao(jogador.protegido_ate, hoje) : 'Aguardando a data da liga'}
-      </button>
+      </BarraEnviar>
     </form>
   )
 }
@@ -274,9 +278,13 @@ function FormEmprestimo({ jogador, fator, meuClube, pct, maxEmprestimos, emprest
         <Campo rotulo="Valor da opção de compra" dica={moeda(opcao)} value={opcao} onChange={(e) => setOpcao(e.target.value)} min={0} step="any" />
       )}
       <Custo rotulo="Taxa" valor={taxa} pct={pct} saldo={meuClube.saldo} />
-      <button type="submit" disabled={acao.ocupado || noLimite || Boolean(impede) || condicoes?.vontade?.decisao === 'recusa' || !cobre(taxa, pct, meuClube.saldo)} className={botao}>
-        {acao.ocupado ? 'Aguarde…' : 'Pedir empréstimo'}
-      </button>
+      <BarraEnviar
+        {...barra(taxa, pct, meuClube.saldo)}
+        {...(noLimite ? { aviso: 'Limite de empréstimos' } : impede ? { aviso: 'Não disponível' } : condicoes?.vontade?.decisao === 'recusa' && { aviso: 'Ele não quer vir' })}
+        desligado={acao.ocupado || noLimite || Boolean(impede) || condicoes?.vontade?.decisao === 'recusa' || !cobre(taxa, pct, meuClube.saldo)}
+      >
+        {acao.ocupado ? 'Aguarde…' : 'Enviar pedido'}
+      </BarraEnviar>
     </form>
   )
 }

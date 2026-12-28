@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLiga } from '../contexts/liga.js'
 import { useToast } from '../contexts/toast.js'
 import { limparCache } from '../lib/cache.js'
@@ -8,6 +8,7 @@ import { moeda, TEMPORADAS_PADRAO } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { lerValor } from '../lib/valores.js'
+import BarraEnviar from './BarraEnviar.jsx'
 import CampoValor from './CampoValor.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 import SeletorTemporadas from './SeletorTemporadas.jsx'
@@ -32,6 +33,11 @@ function Formulario({ jogador, meuClube, iniciais, aoConcluir }) {
   const [resposta, setResposta] = useState(null) // 'contra' | 'recusa'
   const [ocupado, setOcupado] = useState(false)
   const emAndamento = useRef(false) // impede toque duplo
+  // O botão fica sempre à vista: a resposta precisa vir para a tela mesmo com a ficha no começo
+  const areaResposta = useRef(null)
+  useEffect(() => {
+    if (resposta) areaResposta.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [resposta])
 
   const valorSalario = lerValor(salario)
   const valorLuvas = lerValor(luvas)
@@ -92,7 +98,7 @@ function Formulario({ jogador, meuClube, iniciais, aoConcluir }) {
 
       <SeletorTemporadas valor={temporadas} aoMudar={setTemporadas} />
 
-      <div aria-live="polite" className="space-y-2">
+      <div ref={areaResposta} aria-live="polite" className="space-y-2">
         {resposta === 'contra' && (
           <>
             <Aviso cor="ambar">Quero mais: {pedido(condicoes)}.</Aviso>
@@ -104,12 +110,12 @@ function Formulario({ jogador, meuClube, iniciais, aoConcluir }) {
         {resposta === 'recusa' && <Aviso cor="vermelho">Recusei. Não quero jogar neste clube.</Aviso>}
       </div>
 
-      <button type="submit" disabled={!podeEnviar} className="min-h-12 w-full rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40">
-        {ocupado ? 'Aguarde…' : 'Fazer oferta'}
-      </button>
       <p className="text-xs text-slate-500">
         Resposta em até 30 dias da liga. Luvas só são cobradas se ele escolher você. Pagar mais aumenta a chance.
       </p>
+      <BarraEnviar rotulo="Luvas" total={valorLuvas ?? 0} aviso={semCaixa ? 'Saldo insuficiente' : null} desligado={!podeEnviar}>
+        {ocupado ? 'Aguarde…' : 'Enviar oferta'}
+      </BarraEnviar>
     </form>
   )
 }
