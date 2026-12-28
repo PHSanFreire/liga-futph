@@ -41,7 +41,8 @@ async function buscarDesfalques() {
 }
 
 // clubes: Map id -> { nome, superliga_id, nivel }; versao: muda quando a Liga se atualiza
-export default function Desfalques({ clubes, versao, meuClubeId }) {
+// soClubes: Set de ids; mostra só eles, sem os filtros (painel ao lado da roda)
+export default function Desfalques({ clubes, versao, meuClubeId, soClubes }) {
   const buscar = useCallback(async () => ({ data: await buscarDesfalques(), versao }), [versao])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
   const { superligas, textoDoClube } = useSuperligas()
@@ -53,6 +54,7 @@ export default function Desfalques({ clubes, versao, meuClubeId }) {
   if (!dados) return <Erro erro={erro} aoTentar={recarregar} />
 
   const noFiltro = (clubeId) => {
+    if (soClubes) return soClubes.has(clubeId)
     const c = clubes.get(clubeId)
     return (!superliga || c?.superliga_id === Number(superliga)) && (!serie || c?.nivel === Number(serie))
   }
@@ -68,7 +70,7 @@ export default function Desfalques({ clubes, versao, meuClubeId }) {
 
   return (
     <>
-      <div className="mb-3 grid grid-cols-2 gap-2">
+      {!soClubes && <div className="mb-3 grid grid-cols-2 gap-2">
         <select value={superliga} onChange={mudar(setSuperliga)} aria-label="Filtrar por superliga" className={seletor}>
           <option value="">Todas as superligas</option>
           {superligas.map((s) => (
@@ -87,7 +89,7 @@ export default function Desfalques({ clubes, versao, meuClubeId }) {
             <option key={c.id} value={c.id}>{c.nome}</option>
           ))}
         </select>
-      </div>
+      </div>}
 
       <p className="mb-2 text-xs text-slate-500">
         {lesionados} {lesionados === 1 ? 'lesionado' : 'lesionados'} · {lista.length - lesionados}{' '}
@@ -95,7 +97,7 @@ export default function Desfalques({ clubes, versao, meuClubeId }) {
       </p>
 
       {lista.length === 0 ? (
-        <Vazio>Nenhum desfalque com esse filtro.</Vazio>
+        <Vazio>{soClubes ? 'Nenhum desfalque nesta competição.' : 'Nenhum desfalque com esse filtro.'}</Vazio>
       ) : (
         <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
           {lista.map((d) => (

@@ -30,14 +30,22 @@ import { buscarCopas, buscarJogosDeCopaDoClube } from '../lib/copas.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
 import { buscarDisponibilidade } from '../lib/disponibilidade.js'
 import { buscarArtilharia } from '../lib/gols.js'
-import { buscarCalendario, buscarPausas } from '../lib/partidas.js'
-import { comRotuloDePlayoff } from '../lib/playoffs.js'
+import { buscarPausas } from '../lib/partidas.js'
+import { buscarSerie } from '../lib/serie.js'
 import { supabase } from '../lib/supabase.js'
 import { buscarSuperligas } from '../lib/superligas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
 // Abas dentro da página de uma série; qualquer outra coisa é aba do topo
 const abasDaSerie = ['tabela', 'jogos', 'playoffs', 'artilharia']
+
+const ABAS_DA_RODA = [
+  ['chuteira', 'Artilharia geral'],
+  ['premios', 'Prêmios'],
+  ['campeoes', 'Histórico'],
+  ['desfalques', 'Desfalques'],
+  ['regulamento', 'Regulamento'],
+]
 
 const ordemEmCampo = ['GK', 'LB', 'CB', 'RB', 'CM', 'LW', 'ST', 'RW']
 
@@ -166,24 +174,10 @@ export default function Liga() {
   // Espera saber onde o clube estava, para não buscar uma série à toa e trocar em seguida
   const pronta = Boolean(temporadaId) && superligaId !== null && nivel !== null && !minha.carregando
 
-  // Sempre filtrado por temporada + superliga + série, para não bater no limite de 1000 linhas
   const buscarCompeticao = useCallback(async () => {
     if (!pronta) return { data: null }
-    const daSerie = (tabela, colunas) =>
-      supabase.from(tabela).select(colunas).eq('temporada_id', temporadaId).eq('superliga_id', superligaId).eq('nivel', nivel)
-    const [inscritos, linhas, partidas] = await Promise.all([
-      daSerie('temporada_clubes', 'clube_id, pos, resultado').then(exigir),
-      daSerie('classificacao', '*')
-        .order('pontos', { ascending: false })
-        .order('vitorias', { ascending: false })
-        .order('saldo_gols', { ascending: false })
-        .order('gols_pro', { ascending: false })
-        .then(exigir),
-      buscarCalendario(temporadaId, superligaId, nivel),
-    ])
     // A chave impede que a série anterior apareça sob o seletor da nova
-    const daChave = `${temporadaId}-${superligaId}-${nivel}`
-    return { data: { chave: daChave, inscritos, linhas, partidas: comRotuloDePlayoff(partidas) } }
+    return { data: { chave: `${temporadaId}-${superligaId}-${nivel}`, ...(await buscarSerie(temporadaId, superligaId, nivel)) } }
   }, [pronta, temporadaId, superligaId, nivel])
 
   const jogos = useConsulta(buscarCompeticao)
@@ -373,6 +367,8 @@ export default function Liga() {
         temporadas={temporadas}
         temporada={temporada}
         aoEscolherTemporada={escolherTemporada}
+        nomes={porId}
+        versao={base.dados}
       />
     )
   }
@@ -394,11 +390,8 @@ export default function Liga() {
         <Abas
           opcoes={[
             ['competicoes', 'Competições'],
-            ['chuteira', 'Artilharia'],
-            ['premios', 'Prêmios'],
-            ['campeoes', 'Campeões'],
-            ['desfalques', 'Desfalques'],
-            ['regulamento', 'Regulamento'],
+            // As outras telas abrem pela roda; a que veio de um link antigo aparece aqui enquanto está aberta
+            ...ABAS_DA_RODA.filter(([chave]) => chave === aba),
             ['time', 'Meu time'],
             ['noticias', 'Notícias'],
           ]}

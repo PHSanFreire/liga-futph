@@ -65,7 +65,7 @@ export default function Campeoes({ superligas, superligaId, aoEscolherSuperliga,
 
   return (
     <>
-      <SeletorSuperliga superligas={superligas} ativa={superligaId} aoEscolher={aoEscolherSuperliga} className="mb-3" />
+      {aoEscolherSuperliga && <SeletorSuperliga superligas={superligas} ativa={superligaId} aoEscolher={aoEscolherSuperliga} className="mb-3" />}
       {temporadas.length === 0 ? (
         <Vazio>Nenhum campeão ainda.</Vazio>
       ) : (

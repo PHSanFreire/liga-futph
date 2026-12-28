@@ -25,7 +25,7 @@ const ponto = ([rx, ry], graus) => {
 }
 const arco = ([rx, ry], de, ate) => `A${rx} ${ry} 0 0 ${ate > de ? 1 : 0} ${ponto([rx, ry], ate)}`
 
-function Fatia({ lugar, rotulo, nome, para, cor, minha }) {
+function Fatia({ lugar, rotulo, nome, para, cor, minha, aberta, aoAbrir }) {
   const id = `roda${useId().replace(/\W/g, '')}`
   const { de, ate, volta } = lugar
   const [a, b] = [de + 1.6, ate - 1.6]
@@ -34,9 +34,20 @@ function Fatia({ lugar, rotulo, nome, para, cor, minha }) {
   const raio = TEXTO.map((r) => r + (volta ? 6 : -6))
   const linha = volta ? `M${ponto(raio, b)}${arco(raio, b, a)}` : `M${ponto(raio, a)}${arco(raio, a, b)}`
   return (
-    <Link to={para} aria-label={minha ? `${nome} (seu clube)` : nome} className="group cursor-pointer outline-none">
+    <Link
+      to={para}
+      // Toque simples mostra no painel; Ctrl ou botão do meio abre a página
+      onClick={(e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return
+        e.preventDefault()
+        aoAbrir()
+      }}
+      aria-current={aberta ? 'true' : undefined}
+      aria-label={minha ? `${nome} (seu clube)` : nome}
+      className="group cursor-pointer outline-none"
+    >
       <path d={forma} fill={cor} stroke={cor} strokeWidth="6" strokeLinejoin="round" className="transition group-hover:brightness-125 group-active:brightness-90" />
-      <path d={forma} fill="none" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round" className={minha ? '' : 'opacity-0 group-focus-visible:opacity-100'} />
+      <path d={forma} fill="none" stroke={aberta ? '#ffd34d' : '#fff'} strokeWidth={aberta ? 4 : 2.5} strokeLinejoin="round" className={minha || aberta ? '' : 'opacity-0 group-focus-visible:opacity-100'} />
       <path id={id} d={linha} fill="none" />
       <text className="font-display pointer-events-none" fill="#fff" fontSize={rotulo.length > 12 ? 16.5 : 20} fontWeight="700" letterSpacing=".3">
         <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">{rotulo}</textPath>
@@ -51,7 +62,7 @@ function Seta({ lado, aoTocar, rotulo }) {
       type="button"
       onClick={aoTocar}
       aria-label={rotulo}
-      className={`absolute top-[65%] flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-slate-200 shadow hover:border-emerald-400/60 active:bg-slate-700 ${lado < 0 ? 'left-[21%]' : 'right-[21%]'}`}
+      className={`absolute top-[62%] flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-slate-200 shadow hover:border-emerald-400/60 active:bg-slate-700 ${lado < 0 ? 'left-[21%]' : 'right-[21%]'}`}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5">
         <path d={lado < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -61,16 +72,16 @@ function Seta({ lado, aoTocar, rotulo }) {
 }
 
 // Roda de navegação: séries, copa e as duas continentais em volta; a superliga no centro.
-// children: a caixa do ano, logo abaixo da Série A
+// ano: caixa logo abaixo da Série A; vista: caixa logo acima da Copa; aberta: lugar da fatia mostrada no painel
 // fatias: [{ lugar: 1|2|3|'copa'|'champions'|'continental', rotulo, nome, para, minha? }]
-export default function RodaCompeticoes({ superligas, superliga, fatias, aoEscolher, children }) {
+export default function RodaCompeticoes({ superligas, superliga, fatias, aoEscolher, aberta, aoAbrir, ano, vista }) {
   const inicio = useRef(null)
   const atual = superligas.findIndex((s) => s.id === superliga.id)
   const vizinha = (passo) => superligas[(atual + passo + superligas.length) % superligas.length]
   const andar = (passo) => aoEscolher(vizinha(passo).id)
 
   return (
-    <div className="mx-auto w-full max-w-[21rem] lg:max-w-[25rem]">
+    <div className="mx-auto w-full max-w-[21rem] xl:max-w-[24rem]">
       <div
         className="relative touch-pan-y"
         onTouchStart={(e) => (inicio.current = [e.touches[0].clientX, e.touches[0].clientY])}
@@ -86,18 +97,19 @@ export default function RodaCompeticoes({ superligas, superliga, fatias, aoEscol
           <ellipse cx={CX} cy={CY} rx="164" ry="219" className="fill-slate-900 stroke-slate-700" strokeWidth="2" />
           <ellipse cx={CX} cy={CY} rx="88" ry="140" className="fill-slate-950 stroke-slate-800" strokeWidth="2" />
           {fatias.map((f) => (
-            <Fatia key={f.lugar} {...f} lugar={LUGARES[f.lugar]} cor={LUGARES[f.lugar].cor} />
+            <Fatia key={f.lugar} {...f} lugar={LUGARES[f.lugar]} cor={LUGARES[f.lugar].cor} aberta={f.lugar === aberta} aoAbrir={() => aoAbrir(f.lugar)} />
           ))}
         </svg>
-        <div className="pointer-events-none absolute inset-x-0 top-[29.5%] flex flex-col items-center" aria-live="polite">
+        <div className="pointer-events-none absolute inset-x-0 top-[28.5%] flex flex-col items-center">
           <Emblema tipo="liga" superliga={superliga.id} className="aspect-square w-[52%]" />
-          <p className="font-display max-w-[8.5rem] text-center text-base leading-tight font-bold tracking-wide lg:text-lg">{nomeCurto(superliga)}</p>
         </div>
-        <div className="absolute inset-x-0 top-[19.5%] flex justify-center">{children}</div>
+        <div className="absolute inset-x-0 top-[19.5%] flex justify-center">{ano}</div>
+        <div className="absolute inset-x-0 top-[70.5%] flex justify-center">{vista}</div>
         <Seta lado={-1} aoTocar={() => andar(-1)} rotulo={`Liga anterior: ${nomeCurto(vizinha(-1))}`} />
         <Seta lado={1} aoTocar={() => andar(1)} rotulo={`Próxima liga: ${nomeCurto(vizinha(1))}`} />
       </div>
-      <ul className="mt-3 grid grid-cols-8">
+      <p aria-live="polite" className="font-display mt-1 text-center text-xl font-bold tracking-wide">{nomeCurto(superliga)}</p>
+      <ul className="mt-1 grid grid-cols-8">
         {superligas.map((s) => (
           <li key={s.id}>
             <button
