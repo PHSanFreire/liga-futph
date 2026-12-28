@@ -1,5 +1,5 @@
 import { tempoDaLesao } from '../lib/disponibilidade.js'
-import { HeartPulse, Pause, Play } from 'lucide-react'
+import { HeartPulse, Medal, Pause, Play } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
@@ -188,6 +188,28 @@ function CartaoLesao({ item, nomes, meuClubeId }) {
   )
 }
 
+// Jogador que parou: valor é a idade; status, a maior nota da carreira
+function CartaoAposentadoria({ item, nomes, meuClubeId }) {
+  return (
+    <li className={`${caixa(Boolean(meuClubeId) && item.clube_a_id === meuClubeId)} flex items-start gap-3 p-3`}>
+      <Medal aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-ouro" />
+      <div className="min-w-0 text-sm">
+        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-slate-300">
+          <Jogador item={item} />
+          {item.clube_a_id && (
+            <span className="flex min-w-0 items-center">
+              (<Clube id={item.clube_a_id} nomes={nomes} />)
+            </span>
+          )}
+        </p>
+        <p className="mt-1 text-xs text-slate-400">
+          <b className="text-ouro">Se aposentou</b> aos {Number(item.valor)} anos. Maior nota da carreira: {item.status}
+        </p>
+      </div>
+    </li>
+  )
+}
+
 function CartaoTexto({ item }) {
   return (
     <li className={`${caixa(false)} flex gap-3 p-3`}>
@@ -201,6 +223,7 @@ function Cartao({ item, nomes, meuClubeId }) {
   if (item.item_tipo === 'partida') return <CartaoPartidaNoticia item={item} nomes={nomes} meuClubeId={meuClubeId} />
   if (item.item_tipo === 'transferencia' || item.item_tipo === 'emprestimo') return <CartaoProposta item={item} nomes={nomes} meuClubeId={meuClubeId} />
   if (item.item_tipo === 'lesao') return <CartaoLesao item={item} nomes={nomes} meuClubeId={meuClubeId} />
+  if (item.item_tipo === 'aposentadoria') return <CartaoAposentadoria item={item} nomes={nomes} meuClubeId={meuClubeId} />
   return <CartaoTexto item={item} />
 }
 
@@ -221,8 +244,9 @@ const doClube = (item, id) => item.clube_a_id === id || item.clube_b_id === id
 const filtros = [
   ['tudo', 'Tudo', () => true],
   ['jogos', 'Jogos', (i) => i.item_tipo === 'partida'],
-  ['mercado', 'Mercado', (i) => i.item_tipo !== 'partida' && i.item_tipo !== 'lesao'],
+  ['mercado', 'Mercado', (i) => !['partida', 'lesao', 'aposentadoria'].includes(i.item_tipo)],
   ['lesoes', 'Lesões', null], // lista própria (noticias_lesoes): vai mais longe no tempo que as 200 notícias
+  ['aposentados', 'Aposentados', (i) => i.item_tipo === 'aposentadoria'], // só depois da virada, enquanto há notícia
   ['meu', 'Meu clube', doClube],
 ]
 
@@ -289,7 +313,7 @@ function Painel({ feed, lesoes, destaques, nomes, meuClubeId }) {
       {destaques.length > 0 && <DestaquesNoticias itens={destaques} nomes={nomes} />}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:order-1">
         <Tabs
-          opcoes={filtros.filter(([chave]) => chave !== 'meu' || meuClubeId).map(([chave, rotulo]) => [chave, rotulo])}
+          opcoes={filtros.filter(([chave, , passa]) => (chave !== 'meu' || meuClubeId) && (chave !== 'aposentados' || feed.some(passa))).map(([chave, rotulo]) => [chave, rotulo])}
           ativa={filtro}
           aoMudar={setFiltro}
           className="mb-2 shrink-0"

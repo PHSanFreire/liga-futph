@@ -17,6 +17,8 @@ export function montarAlertas(a) {
     ]
       .sort((x, y) => x.dias - y.dias)
       .map((c) => ({ ...c, urgente: c.dias <= URGENTE, curto: `Contrato de ${c.quem}: ${faltam(c.dias)}`, texto: `Acaba em ${data(c.fim)} (${faltam(c.dias)}). Se não renovar, ele sai de graça.` })),
+    // só nos 45 dias depois da virada
+    ...(a.aposentados ?? []).map((j) => ({ chave: `a-${j.id}`, urgente: false, titulo: `${j.nome} (${j.posicao} ${j.nota}) se aposentou`, curto: `${j.nome} se aposentou aos ${j.idade} anos`, texto: `Parou aos ${j.idade} anos e saiu do elenco. O salário dele também sai da folha.`, para: '/mercado?aba=sugestoes' })),
     ...(curtas.length > 0 ? [{ chave: 'curtas', urgente: a.elenco < 20, titulo: `Faltam opções de ${curtas.join(', ')}`, curto: `Faltam opções de ${curtas.join(', ')}`, texto: `Seu elenco tem ${a.elenco} jogadores. O scout separou quem cabe no caixa.`, para: '/mercado?aba=sugestoes' }] : []),
   ].sort((x, y) => Number(y.urgente) - Number(x.urgente))
 }

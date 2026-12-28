@@ -1,4 +1,4 @@
-import { CalendarDays, Coins, Flame, Handshake, HeartPulse, Star, Trophy, Zap } from 'lucide-react'
+import { CalendarDays, Coins, Flame, Handshake, HeartPulse, Medal, Star, Trophy, Zap } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useOrigens } from '../contexts/origens.js'
@@ -28,6 +28,7 @@ const icones = {
   'Lesão grave': HeartPulse,
   'Lesão séria': HeartPulse,
   Desfalque: HeartPulse,
+  Aposentadoria: Medal,
 }
 
 function Motivo({ item }) {
@@ -148,6 +149,34 @@ function Lesao({ item, nome }) {
   )
 }
 
+// Craque que parou: valor é a idade; status, a maior nota da carreira
+function Aposentadoria({ item, nome }) {
+  return (
+    <Link to={`/jogadores?jogador=${item.jogador_id}`} className="block h-full">
+      <Card interativo className="flex h-full min-h-32 flex-col gap-2 p-3">
+        <Motivo item={item} />
+        <span className="flex flex-1 flex-col justify-center gap-1">
+          <span className="font-display flex items-center gap-1.5 text-lg leading-tight font-bold">
+            <BandeiraJogador id={item.jogador_id} />
+            <span className="min-w-0 truncate">{item.jogador_nome}</span>
+            <PosBadge pos={item.jogador_posicao} />
+          </span>
+          {item.clube_a_id && (
+            <span className="flex items-center gap-1.5 text-sm text-slate-300">
+              <BandeiraClube id={item.clube_a_id} />
+              <span className="truncate">{nome(item.clube_a_id)}</span>
+            </span>
+          )}
+        </span>
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="text-sm font-bold text-ouro">Parou aos {Number(item.valor)} anos · auge {item.status}</span>
+          <span className="shrink-0 text-[11px] text-slate-500">{data(item.dia)}</span>
+        </span>
+      </Card>
+    </Link>
+  )
+}
+
 // direita: algo no canto do título (a tela inicial põe "Ver todas").
 // "Principais": no celular, cartões que passam para o lado; no computador, coluna à direita da lista
 export default function DestaquesNoticias({ itens, nomes, direita }) {
@@ -162,7 +191,7 @@ export default function DestaquesNoticias({ itens, nomes, direita }) {
       <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 relative overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
         {itens.map((item) => (
           <li key={`${item.item_tipo}-${item.ref_id}`} className={`shrink-0 snap-start lg:w-auto ${itens.length === 1 ? 'w-full' : 'w-[78%] sm:w-72'}`}>
-            {item.item_tipo === 'partida' ? <Partida item={item} nome={nome} aoAbrir={setAberta} /> : item.item_tipo === 'proximo' ? <Proximo item={item} nome={nome} /> : item.item_tipo === 'lesao' ? <Lesao item={item} nome={nome} /> : <Transferencia item={item} nome={nome} />}
+            {item.item_tipo === 'partida' ? <Partida item={item} nome={nome} aoAbrir={setAberta} /> : item.item_tipo === 'proximo' ? <Proximo item={item} nome={nome} /> : item.item_tipo === 'lesao' ? <Lesao item={item} nome={nome} /> : item.item_tipo === 'aposentadoria' ? <Aposentadoria item={item} nome={nome} /> : <Transferencia item={item} nome={nome} />}
           </li>
         ))}
       </ul>

@@ -38,6 +38,12 @@ function Item({ item, nome }) {
             <span className="truncate">{item.jogador_nome}</span>
             <span className="text-xs text-red-400">fora por {tempoDaLesao(item.valor)}</span>
           </>
+        ) : item.item_tipo === 'aposentadoria' ? (
+          <>
+            {clube(item.clube_a_id)}
+            <span className="truncate">{item.jogador_nome}</span>
+            <span className="text-xs text-slate-400">parou aos {Number(item.valor)} anos</span>
+          </>
         ) : (
           <>
             <span className="truncate">{item.jogador_nome}</span>
