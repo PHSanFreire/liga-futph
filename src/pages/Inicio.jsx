@@ -9,18 +9,14 @@ import DestaquesNoticias from '../components/DestaquesNoticias.jsx'
 import Escudo from '../components/Escudo.jsx'
 import { Carregando, Erro } from '../components/Estado.jsx'
 import JogosDoClube from '../components/JogosDoClube.jsx'
-import Odds from '../components/Odds.jsx'
 import RodaInicio from '../components/RodaInicio.jsx'
 import SemClube from '../components/SemClube.jsx'
 import UltimosResultados from '../components/UltimosResultados.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 import { useAuth } from '../contexts/auth.js'
-import { useLiga } from '../contexts/liga.js'
 import { usePendencias } from '../contexts/pendencias.js'
-import { useSuperligas } from '../hooks/useSuperligas.js'
-import { moeda } from '../lib/formato.js'
+import { moeda, moedaCurta } from '../lib/formato.js'
 import { buscarInicio, recorteDaTabela } from '../lib/inicio.js'
-import { dataHoraJogo } from '../lib/partidas.js'
 import { corDaLiga } from '../lib/roda.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
@@ -41,40 +37,18 @@ const acessos = (temClube, recebidas) =>
     ['/meu-clube', 'Meu Clube', Star],
   ].map(([para, rotulo, Icone, selo]) => ({ para, rotulo, Icone, selo }))
 
-// Centro da roda: escudo, posição, saldo e próximo jogo
-function MeuClubeNoCentro({ clube, posicao, proximo, porId }) {
-  const { textoDoClube } = useSuperligas()
-  const emCasa = proximo?.mandante_id === clube.id
-  const adversarioId = emCasa ? proximo?.visitante_id : proximo?.mandante_id
-  return (
-    <>
-      <Link to="/meu-clube" className="flex max-w-full flex-col items-center">
-        <Escudo id={clube.id} className="size-14" />
-        <span className="mt-1 line-clamp-2 font-display text-lg leading-tight font-bold">{clube.nome}</span>
-        <span className="text-[11px] leading-tight text-slate-400">
-          {posicao && <b className="text-slate-200">{posicao}º · </b>}
-          {textoDoClube(clube)}
-        </span>
-        <span className="mt-1 text-[11px] text-slate-400">Saldo</span>
-        <b className="text-sm leading-tight tabular-nums">{moeda(clube.saldo)}</b>
-      </Link>
-      <span aria-hidden="true" className="my-1.5 h-px w-16 bg-slate-700" />
-      {proximo ? (
-        <>
-          <span className="text-[11px] leading-tight text-slate-400">Próximo jogo, {emCasa ? 'em casa' : 'fora'}</span>
-          <Link to={`/clubes/${adversarioId}`} className="flex max-w-full items-center gap-1 py-1 text-xs leading-tight font-semibold">
-            <Escudo id={adversarioId} />
-            <span className="truncate">{porId.get(adversarioId)?.nome ?? '—'}</span>
-          </Link>
-          <span className="text-[11px] leading-tight text-slate-400">{dataHoraJogo(proximo.agendada_para)}</span>
-          <Odds id={proximo.id} className="block text-[10px]! whitespace-nowrap" />
-        </>
-      ) : (
-        <span className="text-xs text-slate-400">Nenhum jogo marcado</span>
-      )}
-    </>
-  )
-}
+// Centro da roda: nome em cima, escudo grande e saldo embaixo.
+// A oval estreita nas pontas: as margens deixam o nome e o saldo onde ela ainda é larga
+const MeuClubeNoCentro = ({ clube }) => (
+  <Link to="/meu-clube" className="flex h-full w-full flex-col items-center pt-[7%] pb-[16%]">
+    <span className={`line-clamp-2 max-w-[82%] font-display leading-[1.1] font-bold ${clube.nome.length > 11 ? 'text-base' : 'text-xl'}`}>{clube.nome}</span>
+    <Escudo id={clube.id} className="my-1.5 min-h-0 w-full flex-1" />
+    <span className="text-[11px] leading-tight text-slate-400">
+      Saldo
+      <b title={moeda(clube.saldo)} className="block text-xl leading-tight text-slate-100 tabular-nums">{moedaCurta(clube.saldo)}</b>
+    </span>
+  </Link>
+)
 
 const SemClubeNoCentro = () => (
   <Link to="/escolher-clube" className="flex flex-col items-center gap-2 text-sm font-semibold text-emerald-400">
@@ -135,10 +109,9 @@ function Artilheiros({ linhas, meuClubeId }) {
 // Tela inicial (/): roda de acesso com o meu clube no centro e o que está acontecendo na liga
 export default function Inicio() {
   const { usuario } = useAuth()
-  const { hoje } = useLiga()
   const { recebidas } = usePendencias()
   const usuarioId = usuario.id
-  const buscar = useCallback(async () => ({ data: await buscarInicio(usuarioId, hoje) }), [usuarioId, hoje])
+  const buscar = useCallback(async () => ({ data: await buscarInicio(usuarioId) }), [usuarioId])
   const { dados, erro, recarregar } = useConsulta(buscar, { manter: true })
 
   if (!dados) {
@@ -152,8 +125,7 @@ export default function Inicio() {
     )
   }
 
-  const { temporadaId, meuClube, porId, destaques, proximo, resultados, tabela, artilheiros } = dados
-  const posicao = tabela.find((l) => l.clube_id === meuClube?.id && l.jogos > 0)?.posicao
+  const { temporadaId, meuClube, porId, destaques, resultados, tabela, artilheiros } = dados
   const colunas = destaques.length > 0 ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-6' : ''
   return (
     <section className={`space-y-5 lg:space-y-0 ${colunas}`}>
@@ -161,7 +133,7 @@ export default function Inicio() {
       <div className="space-y-4 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
         <div className="space-y-2">
           <RodaInicio itens={acessos(Boolean(meuClube), recebidas)} cor={corDaLiga(meuClube?.superliga_id)}>
-            {meuClube ? <MeuClubeNoCentro clube={meuClube} posicao={posicao} proximo={proximo} porId={porId} /> : <SemClubeNoCentro />}
+            {meuClube ? <MeuClubeNoCentro clube={meuClube} /> : <SemClubeNoCentro />}
           </RodaInicio>
           {resultados.length > 0 && (
             <div className="flex justify-center">

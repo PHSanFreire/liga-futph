@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { arco, corDaLiga, CX, CY, fatia as desenho, letra, ponto, suave } from '../lib/roda.js'
+import { arco, corDaLiga, CX, CY, dividir, fatia as desenho, letra, ponto, suave } from '../lib/roda.js'
 import { nomeCurto } from '../lib/superligas.js'
 import Emblema from './Emblema.jsx'
 
@@ -8,15 +8,25 @@ import Emblema from './Emblema.jsx'
 const FORA = [146, 201]
 const DENTRO = [102, 154]
 const TEXTO = [124, 177.5]
-// Fatias em graus a partir do topo, no sentido do relógio. volta: texto no sentido contrário, para não ficar de cabeça para baixo
-const LUGARES = {
-  1: { de: -36, ate: 36 },
-  champions: { de: 36, ate: 90 },
-  continental: { de: 90, ate: 144 },
-  copa: { de: 144, ate: 216, volta: true },
-  3: { de: 216, ate: 270, volta: true },
-  2: { de: 270, ate: 324 },
-}
+// Fatias do topo no sentido do relógio: [lugar, comprimento, volta]. O comprimento segue o tamanho do nome.
+// volta: texto no sentido contrário, para não ficar de cabeça para baixo
+const ORDEM = [
+  [1, 125],
+  ['champions', 152],
+  ['continental', 142],
+  ['meu-clube', 98, true],
+  ['copa', 76, true],
+  ['inicio', 98, true],
+  [3, 142, true],
+  [2, 152],
+]
+const angulos = dividir(TEXTO, ORDEM.map(([, comprimento]) => comprimento))
+const LUGARES = Object.fromEntries(ORDEM.map(([lugar, , volta], i) => [lugar, { de: angulos[i][0], ate: angulos[i][1], volta }]))
+// Saídas da tela, em cinza para não parecerem competição
+const SAIDAS = [
+  { lugar: 'inicio', rotulo: 'Início', nome: 'Voltar ao Início', para: '/' },
+  { lugar: 'meu-clube', rotulo: 'Meu Clube', nome: 'Ir para Meu Clube', para: '/meu-clube' },
+]
 
 function Fatia({ lugar, rotulo, nome, para, cor, minha, aberta, aoAbrir }) {
   const id = `roda${useId().replace(/\W/g, '')}`
@@ -31,7 +41,7 @@ function Fatia({ lugar, rotulo, nome, para, cor, minha, aberta, aoAbrir }) {
       to={para}
       // Toque simples mostra no painel; Ctrl ou botão do meio abre a página
       onClick={(e) => {
-        if (e.ctrlKey || e.metaKey || e.shiftKey) return
+        if (!aoAbrir || e.ctrlKey || e.metaKey || e.shiftKey) return
         e.preventDefault()
         aoAbrir()
       }}
@@ -42,7 +52,7 @@ function Fatia({ lugar, rotulo, nome, para, cor, minha, aberta, aoAbrir }) {
       <path d={forma} strokeWidth="6" strokeLinejoin="round" style={{ fill: aberta ? cor : suave(cor), stroke: aberta ? cor : suave(cor) }} className="transition group-hover:brightness-110 group-active:brightness-90" />
       <path d={forma} fill="none" strokeWidth="2.5" strokeLinejoin="round" style={{ stroke: aberta ? '#fff' : letra(cor) }} className={minha ? '' : 'opacity-0 group-focus-visible:opacity-100'} />
       <path id={id} d={linha} fill="none" />
-      <text className="font-display pointer-events-none" style={{ fill: aberta ? '#fff' : letra(cor) }} fontSize={rotulo.length > 12 ? 16.5 : 20} fontWeight="700" letterSpacing=".3">
+      <text className="font-display pointer-events-none" style={{ fill: aberta ? '#fff' : letra(cor) }} fontSize={rotulo.length > 12 ? 16.5 : aoAbrir ? 20 : 17} fontWeight="700" letterSpacing=".3">
         <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">{rotulo}</textPath>
       </text>
     </Link>
@@ -64,7 +74,7 @@ function Seta({ lado, aoTocar, rotulo }) {
   )
 }
 
-// Roda de navegação: séries, copa e as duas continentais em volta; a superliga no centro.
+// Roda de navegação: séries, copa, as duas continentais e as saídas (Início e Meu Clube) em volta; a superliga no centro.
 // ano: caixa logo abaixo da Série A; vista: caixa logo acima da Copa; aberta: lugar da fatia mostrada no painel
 // fatias: [{ lugar: 1|2|3|'copa'|'champions'|'continental', rotulo, nome, para, minha? }]
 export default function RodaCompeticoes({ superligas, superliga, fatias, aoEscolher, aberta, aoAbrir, ano, vista }) {
@@ -93,6 +103,9 @@ export default function RodaCompeticoes({ superligas, superliga, fatias, aoEscol
           <ellipse cx={CX} cy={CY} rx="88" ry="140" className="fill-slate-950 stroke-slate-800" strokeWidth="2" />
           {fatias.map((f) => (
             <Fatia key={f.lugar} {...f} lugar={LUGARES[f.lugar]} cor={corDaLiga(superliga.id)} aberta={f.lugar === aberta} aoAbrir={() => aoAbrir(f.lugar)} />
+          ))}
+          {SAIDAS.map((s) => (
+            <Fatia key={s.lugar} {...s} lugar={LUGARES[s.lugar]} cor="#64748b" />
           ))}
         </svg>
         <div className="pointer-events-none absolute inset-x-0 top-[28.5%] flex flex-col items-center">

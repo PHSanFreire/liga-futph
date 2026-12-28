@@ -42,7 +42,7 @@ function Fatia({ item, de, ate, cor, clara }) {
 // itens: [{ para, rotulo, Icone, selo? }], o primeiro no topo e o resto no sentido do relógio.
 // Nas laterais a faixa é estreita: nomes compridos ficam em cima ou embaixo
 export default function RodaInicio({ itens, cor, children }) {
-  const lugares = dividir(MEIO, itens.length)
+  const lugares = dividir(MEIO, itens.map(() => 1))
   return (
     // No celular a largura sai da altura da tela, para a roda inteira caber sem rolar.
     // 11rem = cabeçalho, margens e barra de baixo; 0,7556 = proporção da roda

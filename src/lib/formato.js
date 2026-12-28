@@ -6,6 +6,14 @@ export function moeda(valor) {
   return `${numero.format(Number(valor))} ₵`
 }
 
+// Valor abreviado: "430M ₵", "1,43B ₵", "9,5M ₵", "850K ₵". Corta em vez de arredondar, para nunca mostrar mais do que tem
+export function moedaCurta(valor) {
+  if (valor === null || valor === undefined || valor === '') return '—'
+  const v = Number(valor)
+  const [divisor, letra, casas] = Math.abs(v) >= 1e9 ? [1e9, 'B', 2] : Math.abs(v) >= 1e7 ? [1e6, 'M', 0] : Math.abs(v) >= 1e6 ? [1e6, 'M', 1] : Math.abs(v) >= 1e3 ? [1e3, 'K', 0] : [1, '', 0]
+  return `${numero.format(Math.trunc((v / divisor) * 10 ** casas) / 10 ** casas)}${letra} ₵`
+}
+
 const rotulosLancamento = {
   compra_jogador: 'Compra',
   venda_jogador: 'Venda',

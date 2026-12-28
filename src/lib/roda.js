@@ -18,8 +18,9 @@ export const ponto = (raios, graus) => xy(raios, graus).map((v) => v.toFixed(2))
 export const arco = (raios, de, ate) => `A${raios[0]} ${raios[1]} 0 0 ${ate > de ? 1 : 0} ${ponto(raios, ate)}`
 export const fatia = (fora, dentro, a, b) => `M${ponto(fora, a)}${arco(fora, a, b)}L${ponto(dentro, b)}${arco(dentro, b, a)}Z`
 
-// Divide a oval em n fatias do mesmo comprimento, a primeira centrada no topo: [[de, ate]]
-export function dividir(raios, n) {
+// Divide a oval em fatias, a primeira centrada no topo: [[de, ate]].
+// pesos: o comprimento de cada uma em relação às outras
+export function dividir(raios, pesos) {
   const passos = 720
   const soma = [0]
   for (let i = 1; i <= passos; i += 1) {
@@ -32,5 +33,11 @@ export function dividir(raios, n) {
     const i = soma.findIndex((s) => s >= alvo)
     return ((i * 360) / passos) + (d < 0 ? -360 : 0)
   }
-  return Array.from({ length: n }, (_, i) => [grausEm(((i - 0.5) * total) / n), grausEm(((i + 0.5) * total) / n)])
+  const unidade = total / pesos.reduce((s, p) => s + p, 0)
+  let onde = (-pesos[0] / 2) * unidade
+  return pesos.map((p) => {
+    const de = onde
+    onde += p * unidade
+    return [grausEm(de), grausEm(onde)]
+  })
 }

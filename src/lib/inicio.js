@@ -1,27 +1,11 @@
-import { comRotuloDeCopa } from './copas.js'
 import { buscarClubes, exigir } from './dados.js'
 import { montarTabela } from './divisoes.js'
 import { buscarArtilhariaGeral } from './gols.js'
-import { buscarResultados, colunasDoCartao, ultimosResultados } from './partidas.js'
+import { buscarResultados, ultimosResultados } from './partidas.js'
 import { supabase } from './supabase.js'
 
 // Cada bloco da tela inicial falha sozinho: sem ele, o resto continua aparecendo
 const semQuebrar = (promessa, reserva) => promessa.catch(() => reserva)
-
-async function buscarProximo(clubeId, hoje) {
-  const jogos = exigir(
-    await supabase
-      .from('partidas')
-      .select(colunasDoCartao)
-      .eq('status', 'agendada')
-      .gte('data_jogo', hoje)
-      .or(`mandante_id.eq.${clubeId},visitante_id.eq.${clubeId}`)
-      .order('agendada_para')
-      .order('id')
-      .limit(1),
-  )
-  return (await comRotuloDeCopa(jogos))[0] ?? null
-}
 
 async function buscarTabela(temporadaId, clube, nomes) {
   const daSerie = (tabela, colunas) =>
@@ -30,15 +14,14 @@ async function buscarTabela(temporadaId, clube, nomes) {
   return montarTabela(inscritos, linhas, nomes).map((l, i) => ({ ...l, posicao: i + 1 }))
 }
 
-// Tudo o que a tela inicial mostra. hoje: data da liga (nula enquanto não carregou)
-export async function buscarInicio(usuarioId, hoje) {
+// Tudo o que a tela inicial mostra
+export async function buscarInicio(usuarioId) {
   const [{ meuClube, porId }, temporada, destaques] = await Promise.all([
     buscarClubes(usuarioId),
     semQuebrar(supabase.from('temporadas').select('id').eq('ativa', true).order('id', { ascending: false }).limit(1).maybeSingle().then(exigir), null),
     semQuebrar(supabase.rpc('noticias_destaque', { p_limite: 10, p_tudo: true }).then(exigir), []),
   ])
-  const [proximo, resultados, tabela, artilheiros] = await Promise.all([
-    meuClube && hoje ? semQuebrar(buscarProximo(meuClube.id, hoje), null) : null,
+  const [resultados, tabela, artilheiros] = await Promise.all([
     meuClube ? semQuebrar(buscarResultados(meuClube.id), []) : [],
     meuClube?.nivel && temporada ? semQuebrar(buscarTabela(temporada.id, meuClube, porId), []) : [],
     temporada ? semQuebrar(buscarArtilhariaGeral(temporada.id, 'gols'), []) : [],
@@ -48,7 +31,6 @@ export async function buscarInicio(usuarioId, hoje) {
     meuClube,
     porId,
     destaques,
-    proximo,
     resultados: meuClube ? ultimosResultados(resultados, meuClube.id) : [],
     tabela,
     artilheiros: artilheiros.slice(0, 5),
