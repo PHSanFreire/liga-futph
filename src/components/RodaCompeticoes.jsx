@@ -12,12 +12,12 @@ const TEXTO = [124, 177.5]
 // Fatias em graus a partir do topo, no sentido do relógio. volta: texto no sentido contrário, para não ficar de cabeça para baixo
 const LUGARES = {
   1: { de: -36, ate: 36, cor: '#15925a' },
-  copa: { de: 36, ate: 144, cor: '#a87508' },
-  continental: { de: 144, ate: 216, volta: true },
+  champions: { de: 36, ate: 90, cor: '#4a1596' },
+  continental: { de: 90, ate: 144, cor: '#c2410c' },
+  copa: { de: 144, ate: 216, cor: '#a87508', volta: true },
   3: { de: 216, ate: 270, cor: '#0f857c', volta: true },
   2: { de: 270, ate: 324, cor: '#2268a8' },
 }
-const COR_CONTINENTAL = { champions: '#4a1596', pre_champions: '#0e7490', continental: '#c2410c' }
 
 const ponto = ([rx, ry], graus) => {
   const t = (graus * Math.PI) / 180
@@ -51,7 +51,7 @@ function Seta({ lado, aoTocar, rotulo }) {
       type="button"
       onClick={aoTocar}
       aria-label={rotulo}
-      className={`absolute top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-slate-700 bg-slate-800 text-slate-200 shadow hover:border-emerald-400/60 active:bg-slate-700 ${lado < 0 ? 'left-[21%]' : 'right-[21%]'}`}
+      className={`absolute top-[65%] flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-slate-200 shadow hover:border-emerald-400/60 active:bg-slate-700 ${lado < 0 ? 'left-[21%]' : 'right-[21%]'}`}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5">
         <path d={lado < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -60,9 +60,10 @@ function Seta({ lado, aoTocar, rotulo }) {
   )
 }
 
-// Roda de navegação: séries, copa e a continental do clube em volta; a superliga no centro.
-// fatias: [{ lugar: 1|2|3|'copa'|'continental', rotulo, nome, para, tipo?, minha? }]
-export default function RodaCompeticoes({ superligas, superliga, fatias, aoEscolher }) {
+// Roda de navegação: séries, copa e as duas continentais em volta; a superliga no centro.
+// children: a caixa do ano, logo abaixo da Série A
+// fatias: [{ lugar: 1|2|3|'copa'|'champions'|'continental', rotulo, nome, para, minha? }]
+export default function RodaCompeticoes({ superligas, superliga, fatias, aoEscolher, children }) {
   const inicio = useRef(null)
   const atual = superligas.findIndex((s) => s.id === superliga.id)
   const vizinha = (passo) => superligas[(atual + passo + superligas.length) % superligas.length]
@@ -85,13 +86,14 @@ export default function RodaCompeticoes({ superligas, superliga, fatias, aoEscol
           <ellipse cx={CX} cy={CY} rx="164" ry="219" className="fill-slate-900 stroke-slate-700" strokeWidth="2" />
           <ellipse cx={CX} cy={CY} rx="88" ry="140" className="fill-slate-950 stroke-slate-800" strokeWidth="2" />
           {fatias.map((f) => (
-            <Fatia key={f.lugar} {...f} lugar={LUGARES[f.lugar]} cor={LUGARES[f.lugar].cor ?? COR_CONTINENTAL[f.tipo]} />
+            <Fatia key={f.lugar} {...f} lugar={LUGARES[f.lugar]} cor={LUGARES[f.lugar].cor} />
           ))}
         </svg>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center" aria-live="polite">
-          <Emblema tipo="liga" superliga={superliga.id} className="size-24 lg:size-28" />
-          <p className="font-display mt-1 max-w-[8.5rem] text-center text-base leading-tight font-bold tracking-wide lg:text-lg">{nomeCurto(superliga)}</p>
+        <div className="pointer-events-none absolute inset-x-0 top-[29.5%] flex flex-col items-center" aria-live="polite">
+          <Emblema tipo="liga" superliga={superliga.id} className="aspect-square w-[52%]" />
+          <p className="font-display max-w-[8.5rem] text-center text-base leading-tight font-bold tracking-wide lg:text-lg">{nomeCurto(superliga)}</p>
         </div>
+        <div className="absolute inset-x-0 top-[19.5%] flex justify-center">{children}</div>
         <Seta lado={-1} aoTocar={() => andar(-1)} rotulo={`Liga anterior: ${nomeCurto(vizinha(-1))}`} />
         <Seta lado={1} aoTocar={() => andar(1)} rotulo={`Próxima liga: ${nomeCurto(vizinha(1))}`} />
       </div>

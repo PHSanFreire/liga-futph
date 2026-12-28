@@ -130,7 +130,7 @@ export default function Liga() {
   const buscarBase = useCallback(async () => {
     const [{ porId, meuClube }, temporadas] = await Promise.all([
       buscarClubes(usuario.id),
-      supabase.from('temporadas').select('id, nome, ativa, fase').order('id', { ascending: false }).then(exigir),
+      supabase.from('temporadas').select('id, nome, ativa, fase, inicio').order('id', { ascending: false }).then(exigir),
     ])
     const escalacao = meuClube ? await buscarEscalacao(meuClube.id) : null
     return { data: { porId, meuClube, temporadas, escalacao } }
@@ -363,17 +363,17 @@ export default function Liga() {
     if (erro) return <Erro erro={erro} aoTentar={recarregar} />
     if (superligas.carregando || divisoes.carregando || copas.carregando || minha.carregando) return <Carregando />
     return (
-      <>
-        {temporada && <SeletorTemporada temporadas={temporadas} temporada={temporada} aoEscolher={escolherTemporada} />}
-        <ListaCompeticoes
-          superligas={superligas.dados ?? []}
-          divisoes={divisoes.dados ?? []}
-          copas={copas.dados ?? []}
-          ondeEstou={ondeEstou}
-          meuClubeId={meuClube?.id}
-          temp={busca.get('temp')}
-        />
-      </>
+      <ListaCompeticoes
+        superligas={superligas.dados ?? []}
+        divisoes={divisoes.dados ?? []}
+        copas={copas.dados ?? []}
+        ondeEstou={ondeEstou}
+        meuClubeId={meuClube?.id}
+        temp={busca.get('temp')}
+        temporadas={temporadas}
+        temporada={temporada}
+        aoEscolherTemporada={escolherTemporada}
+      />
     )
   }
 
