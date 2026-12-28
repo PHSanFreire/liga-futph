@@ -12,6 +12,7 @@ import EditorEscalacao from './EditorEscalacao.jsx'
 import { Erro } from './Estado.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import Gramado from './Gramado.jsx'
+import MediasDoTime from './MediasDoTime.jsx'
 import MenuDoJogador from './MenuDoJogador.jsx'
 import PosBadge from './PosBadge.jsx'
 import ResumoJogador from './ResumoJogador.jsx'
@@ -48,6 +49,7 @@ function Consulta({ dados, numeros, todos, fora, energias }) {
   return (
     <div>
       <SectionTitle as="h3" className="mb-2" direita={<span className="text-sm font-bold text-emerald-400">{dados.formacao ?? '—'}</span>}>Escalação</SectionTitle>
+      <MediasDoTime titulares={dados.titulares} reservas={reservas} />
       <Gramado noCampo={noCampo} numeros={numeros} fora={fora} energias={energias} aoTocar={setMenu}>
         {menu && (
           <MenuDoJogador

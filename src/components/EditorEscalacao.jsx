@@ -12,6 +12,7 @@ import { BarraEnergia } from './Energia.jsx'
 import EscolherFormacao from './EscolherFormacao.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import Gramado from './Gramado.jsx'
+import MediasDoTime from './MediasDoTime.jsx'
 import MenuDoJogador from './MenuDoJogador.jsx'
 import PosBadge from './PosBadge.jsx'
 import ResumoJogador from './ResumoJogador.jsx'
@@ -250,6 +251,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
       >
         Escalação
       </SectionTitle>
+      <MediasDoTime titulares={escalados} reservas={reservas} />
 
       {escolha && (
         <p role="status" className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-emerald-400/50 bg-slate-900 px-3 py-1 text-xs">
@@ -298,7 +300,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
         </div>
       ) : (
         <p className="mt-2 text-center text-xs text-slate-500 xl:text-left">
-          {base.auto ? 'Automática: o sistema escolhe antes de cada jogo.' : 'Escalação sua.'} Média {media.toFixed(1).replace('.', ',')}. Toque no jogador para ver as opções.{' '}
+          {base.auto ? 'Automática: o sistema escolhe antes de cada jogo.' : 'Escalação sua.'} Toque no jogador para ver as opções.{' '}
           <span className="any-pointer-coarse:hidden">Arraste para mudar de lugar.</span>
           <span className="hidden any-pointer-coarse:inline">{editando ? 'Arraste para mudar de lugar.' : 'Para arrastar, ligue Editar time.'}</span>
         </p>
