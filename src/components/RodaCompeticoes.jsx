@@ -1,0 +1,115 @@
+import { useId, useRef } from 'react'
+import { Link } from 'react-router-dom'
+import { nomeCurto } from '../lib/superligas.js'
+import Emblema from './Emblema.jsx'
+
+// Oval em pé: tudo é calculado em volta deste centro
+const CX = 170
+const CY = 225
+const FORA = [146, 201]
+const DENTRO = [102, 154]
+const TEXTO = [124, 177.5]
+// Fatias em graus a partir do topo, no sentido do relógio. volta: texto no sentido contrário, para não ficar de cabeça para baixo
+const LUGARES = {
+  1: { de: -36, ate: 36, cor: '#15925a' },
+  copa: { de: 36, ate: 144, cor: '#a87508' },
+  continental: { de: 144, ate: 216, volta: true },
+  3: { de: 216, ate: 270, cor: '#0f857c', volta: true },
+  2: { de: 270, ate: 324, cor: '#2268a8' },
+}
+const COR_CONTINENTAL = { champions: '#4a1596', pre_champions: '#0e7490', continental: '#c2410c' }
+
+const ponto = ([rx, ry], graus) => {
+  const t = (graus * Math.PI) / 180
+  return `${(CX + rx * Math.sin(t)).toFixed(2)} ${(CY - ry * Math.cos(t)).toFixed(2)}`
+}
+const arco = ([rx, ry], de, ate) => `A${rx} ${ry} 0 0 ${ate > de ? 1 : 0} ${ponto([rx, ry], ate)}`
+
+function Fatia({ lugar, rotulo, nome, para, cor, minha }) {
+  const id = `roda${useId().replace(/\W/g, '')}`
+  const { de, ate, volta } = lugar
+  const [a, b] = [de + 1.6, ate - 1.6]
+  const forma = `M${ponto(FORA, a)}${arco(FORA, a, b)}L${ponto(DENTRO, b)}${arco(DENTRO, b, a)}Z`
+  // Texto de volta corre por dentro da curva: o raio desce um pouco para ficar no meio da faixa
+  const raio = TEXTO.map((r) => r + (volta ? 6 : -6))
+  const linha = volta ? `M${ponto(raio, b)}${arco(raio, b, a)}` : `M${ponto(raio, a)}${arco(raio, a, b)}`
+  return (
+    <Link to={para} aria-label={minha ? `${nome} (seu clube)` : nome} className="group cursor-pointer outline-none">
+      <path d={forma} fill={cor} stroke={cor} strokeWidth="6" strokeLinejoin="round" className="transition group-hover:brightness-125 group-active:brightness-90" />
+      <path d={forma} fill="none" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round" className={minha ? '' : 'opacity-0 group-focus-visible:opacity-100'} />
+      <path id={id} d={linha} fill="none" />
+      <text className="font-display pointer-events-none" fill="#fff" fontSize={rotulo.length > 12 ? 16.5 : 20} fontWeight="700" letterSpacing=".3">
+        <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">{rotulo}</textPath>
+      </text>
+    </Link>
+  )
+}
+
+function Seta({ lado, aoTocar, rotulo }) {
+  return (
+    <button
+      type="button"
+      onClick={aoTocar}
+      aria-label={rotulo}
+      className={`absolute top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-slate-700 bg-slate-800 text-slate-200 shadow hover:border-emerald-400/60 active:bg-slate-700 ${lado < 0 ? 'left-[21%]' : 'right-[21%]'}`}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5">
+        <path d={lado < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+  )
+}
+
+// Roda de navegação: séries, copa e a continental do clube em volta; a superliga no centro.
+// fatias: [{ lugar: 1|2|3|'copa'|'continental', rotulo, nome, para, tipo?, minha? }]
+export default function RodaCompeticoes({ superligas, superliga, fatias, aoEscolher }) {
+  const inicio = useRef(null)
+  const atual = superligas.findIndex((s) => s.id === superliga.id)
+  const vizinha = (passo) => superligas[(atual + passo + superligas.length) % superligas.length]
+  const andar = (passo) => aoEscolher(vizinha(passo).id)
+
+  return (
+    <div className="mx-auto w-full max-w-[21rem] lg:max-w-[25rem]">
+      <div
+        className="relative touch-pan-y"
+        onTouchStart={(e) => (inicio.current = [e.touches[0].clientX, e.touches[0].clientY])}
+        onTouchEnd={(e) => {
+          if (!inicio.current) return
+          const x = e.changedTouches[0].clientX - inicio.current[0]
+          const y = e.changedTouches[0].clientY - inicio.current[1]
+          inicio.current = null
+          if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.5) andar(x < 0 ? 1 : -1)
+        }}
+      >
+        <svg viewBox="0 0 340 450" className="block w-full" role="group" aria-label={`Competições: ${superliga.nome}`}>
+          <ellipse cx={CX} cy={CY} rx="164" ry="219" className="fill-slate-900 stroke-slate-700" strokeWidth="2" />
+          <ellipse cx={CX} cy={CY} rx="88" ry="140" className="fill-slate-950 stroke-slate-800" strokeWidth="2" />
+          {fatias.map((f) => (
+            <Fatia key={f.lugar} {...f} lugar={LUGARES[f.lugar]} cor={LUGARES[f.lugar].cor ?? COR_CONTINENTAL[f.tipo]} />
+          ))}
+        </svg>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center" aria-live="polite">
+          <Emblema tipo="liga" superliga={superliga.id} className="size-24 lg:size-28" />
+          <p className="font-display mt-1 max-w-[8.5rem] text-center text-base leading-tight font-bold tracking-wide lg:text-lg">{nomeCurto(superliga)}</p>
+        </div>
+        <Seta lado={-1} aoTocar={() => andar(-1)} rotulo={`Liga anterior: ${nomeCurto(vizinha(-1))}`} />
+        <Seta lado={1} aoTocar={() => andar(1)} rotulo={`Próxima liga: ${nomeCurto(vizinha(1))}`} />
+      </div>
+      <ul className="mt-3 grid grid-cols-8">
+        {superligas.map((s) => (
+          <li key={s.id}>
+            <button
+              type="button"
+              onClick={() => aoEscolher(s.id)}
+              aria-label={nomeCurto(s)}
+              aria-pressed={s.id === superliga.id}
+              className={`flex min-h-11 w-full items-center justify-center rounded-lg border ${s.id === superliga.id ? 'border-emerald-400/70 bg-slate-800' : 'border-transparent opacity-60 hover:opacity-100'}`}
+            >
+              <Emblema tipo="liga" superliga={s.id} className="size-8" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

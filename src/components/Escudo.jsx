@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useOrigens } from '../contexts/origens.js'
+import { ESCUDOS } from '../lib/escudosProprios.js'
+import EscudoProprio from './EscudoProprio.jsx'
 
 // Segundo endereço da mesma imagem, se o primeiro site não responder
 function reserva(url) {
@@ -24,10 +26,12 @@ function Imagem({ url, className }) {
   )
 }
 
-// Escudo do clube pelo id (ou por url, na tela do Admin). Sem imagem, não mostra nada.
+// Escudo do clube pelo id (ou por url, na tela do Admin). Sem imagem, usa o desenho próprio, se houver.
 // Tamanho padrão acompanha o texto; className troca (ex.: "size-14").
 export default function Escudo({ id, url, className = 'size-[1.35em]' }) {
   const guardado = useOrigens().escudos.get(Number(id))
   const endereco = url ?? guardado
-  return endereco ? <Imagem key={endereco} url={endereco} className={className} /> : null
+  if (endereco) return <Imagem key={endereco} url={endereco} className={className} />
+  const desenho = ESCUDOS.get(Number(id))
+  return desenho ? <EscudoProprio {...desenho} className={className} /> : null
 }

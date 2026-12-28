@@ -48,20 +48,25 @@ const SIMBOLOS = {
       <path d="M22 24.3 27 16l5.2 8.5-3 2.5-2.7-2.5-2.3 2.5Z" fill="#9b7bf0" />
     </>
   ),
-  // Folha de palmeira
+  // Tucano
   8: (
     <>
-      <path d="M32 43V24" stroke="#ffd84d" strokeWidth="3.5" strokeLinecap="round" />
-      {[-100, -60, -20, 20, 60, 100].map((a) => <path key={a} d="M32 25q-4.5-7 0-15 4.5 8 0 15Z" transform={`rotate(${a} 32 25)`} fill="#fff" />)}
-      <circle cx="32" cy="25" r="3" fill="#ffd84d" />
+      <path d="M17 41c-3-13 1-26 12-28 7-1 11 4 11 10 0 9-6 9-8 18Z" fill="#10231b" />
+      <path d="M22 30c0-8 4-13 9-13 4 0 6 3 6 7 0 6-5 9-10 9-3 0-5-1-5-3Z" fill="#fff" />
+      <path d="M36 15c10-3 18 3 18 15-3-5-9-6-17-5 1-3 1-7-1-10Z" fill="#ff9a1f" />
+      <path d="M50 18.500c3 3 4 7 4 11.500-1.500-2.500-3.500-4-6-4.600 2-2 2.500-4.500 2-6.900Z" fill="#10231b" />
+      <circle cx="31" cy="21.500" r="3.200" fill="#27b7ff" /><circle cx="31" cy="21.500" r="1.500" fill="#10231b" />
     </>
   ),
-  // Barco à vela
+  // Globo e barco à vela
   9: (
     <>
-      <path d="M31 10v21H17Z" fill="#fff" />
-      <path d="M34 14v17h12Z" fill="#ffd34d" />
-      <path d="M15 34h34l-5 7H20Z" fill="#fff" />
+      <circle cx="32" cy="26" r="16" fill="#ffffff22" stroke="#fff" strokeWidth="1.8" />
+      <path d="M32 10c-9 9-9 23 0 32M32 10c9 9 9 23 0 32M16.500 22h31" fill="none" stroke="#fff" strokeWidth="1.300" opacity=".6" />
+      <path d="M31 12v18H19Z" fill="#fff" />
+      <path d="M33.500 16v14H44Z" fill="#ffd34d" />
+      <path d="M17 32h30l-5 6H22Z" fill="#ff7a45" />
+      <path d="M13 41q3.200-3 6.400 0t6.400 0 6.400 0 6.400 0 6.400 0 6.400 0" fill="none" stroke="#7fe9ff" strokeWidth="2.600" strokeLinecap="round" />
     </>
   ),
 }

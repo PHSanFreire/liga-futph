@@ -1,3 +1,4 @@
+import { ESCUDOS } from '../../lib/escudosProprios.js'
 import { useCallback, useRef, useState } from 'react'
 import Escudo from '../../components/Escudo.jsx'
 import { Carregando, Erro, Vazio } from '../../components/Estado.jsx'
@@ -71,12 +72,12 @@ function Linha({ clube, aoSalvar }) {
     <li className="p-3">
       <div className="flex items-center gap-3">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-slate-800">
-          {atual ? <Escudo url={atual} className="size-10" /> : <span className="text-xs text-slate-500">sem</span>}
+          {atual || ESCUDOS.has(clube.id) ? <Escudo id={clube.id} url={atual} className="size-10" /> : <span className="text-xs text-slate-500">sem</span>}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">{clube.nome}</span>
           <span className="block text-xs text-slate-500">
-            {clube.escudo_proprio ? 'Escudo seu' : clube.escudo_url ? 'Link padrão' : 'Sem escudo'}
+            {clube.escudo_proprio ? 'Escudo seu' : clube.escudo_url ? 'Link padrão' : ESCUDOS.has(clube.id) ? 'Desenho da liga' : 'Sem escudo'}
           </span>
         </span>
         <input ref={arquivo} type="file" accept="image/*" onChange={enviar} className="hidden" aria-label={`Imagem do escudo de ${clube.nome}`} />
@@ -117,7 +118,7 @@ export default function Escudos() {
   if (carregando && !dados) return <Carregando />
   if (erro && !dados) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const faltam = dados.filter((c) => !c.escudo_url && !c.escudo_proprio)
+  const faltam = dados.filter((c) => !c.escudo_url && !c.escudo_proprio && !ESCUDOS.has(c.id))
   const termo = semAcento(texto.trim())
   const lista = (soFaltando ? faltam : dados).filter((c) => semAcento(c.nome).includes(termo))
 

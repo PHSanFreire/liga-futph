@@ -6,6 +6,7 @@ import OfertaClube from '../components/OfertaClube.jsx'
 import SeletorSuperliga from '../components/SeletorSuperliga.jsx'
 import SiglaSuperliga from '../components/SiglaSuperliga.jsx'
 import Card from '../components/ui/Card.jsx'
+import Escudo from '../components/Escudo.jsx'
 import EmptyState from '../components/ui/EmptyState.jsx'
 import Skeleton from '../components/ui/Skeleton.jsx'
 import Stat from '../components/ui/Stat.jsx'
@@ -41,7 +42,7 @@ function Cartao({ clube, saldo, ocupado, aoComprar }) {
     <li>
       <Card className="p-3">
         <div className="flex items-start gap-3">
-          {clube.escudo_url && <img src={clube.escudo_url} alt="" loading="lazy" className="size-12 shrink-0 object-contain" />}
+          <Escudo id={clube.id} url={clube.escudo_url} className="size-12" />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-lg leading-tight font-semibold">
               <BandeiraClube id={clube.id} />

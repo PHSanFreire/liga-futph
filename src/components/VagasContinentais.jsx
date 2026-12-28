@@ -25,7 +25,7 @@ export default function VagasContinentais({ copaId, superligas, nomes, meuClubeI
   return (
     <>
       <p className="mb-3 text-xs text-slate-400">
-        Quem vence a prévia vai à Liga dos Campeões. Quem perde vai à Liga Continental. Cada uma fica com 36 clubes.
+        A Liga dos Campeões e a Liga Continental começam depois da prévia, com 36 clubes cada. Quem vence a prévia vai à Liga dos Campeões. Quem perde vai à Liga Continental.
       </p>
       <ul className="grid gap-2.5 lg:grid-cols-2">
         {superligas.map((s) => (
