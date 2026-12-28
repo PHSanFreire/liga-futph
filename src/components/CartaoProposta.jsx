@@ -4,11 +4,13 @@ import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import ConsultarScout from './ConsultarScout.jsx'
 import FormContraEmprestimo from './FormContraEmprestimo.jsx'
 import FormContraproposta from './FormContraproposta.jsx'
+import FormMelhorarOferta from './FormMelhorarOferta.jsx'
 import HistoricoNegociacao from './HistoricoNegociacao.jsx'
 import PosBadge from './PosBadge.jsx'
 import VontadeJogador from './VontadeJogador.jsx'
 import { useLiga } from '../contexts/liga.js'
 import { data, dataLocal, formatarPrazo, moeda, tempoRestante, textoAgenteLivre, textoFimContrato } from '../lib/formato.js'
+import { RODADAS, ultimoPedido } from '../lib/negociacao.js'
 import Idade from './Idade.jsx'
 
 const rotulosStatus = {
@@ -21,7 +23,7 @@ const rotulosStatus = {
 
 // Cartão de uma proposta de transferência ou empréstimo, com os botões de responder, contrapropor e cancelar.
 // Usado em Mercado > Minhas propostas. outroMaquina: a outra parte é clube da máquina.
-export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, enviada, agora, ocupado, aoResponder, aoCancelar, aoContrapropor, aoResponderContra, aoResponderPedido, vontade, abertura }) {
+export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, enviada, agora, ocupado, aoResponder, aoCancelar, aoContrapropor, aoResponderContra, aoMelhorar, aoResponderPedido, vontade, abertura }) {
   const [negociando, setNegociando] = useState(false)
   const { hoje } = useLiga()
   const pendente = item.status === 'pendente'
@@ -42,7 +44,9 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
   // Contraproposta esperando resposta do dono do outro clube (contra máquina a resposta é na hora)
   const contra = emprestimo ? item.contra_taxa != null : item.contra_valor != null
   const textoContra = emprestimo ? `${moeda(item.contra_taxa)} de taxa e ${Number(item.contra_pct)}% do salário` : moeda(item.contra_valor)
-  const podeContrapropor = pendente && !vencida && !enviada && !acertados && (item.contra_n ?? 0) < 2 && !contra
+  const podeContrapropor = pendente && !vencida && !enviada && !acertados && (item.contra_n ?? 0) < RODADAS && !contra
+  const rodada = item.contra_n ?? 0
+  const ultimaRodada = rodada >= RODADAS
   const outroClubeId = enviada || oferta ? (item.vendedorId ?? item.clube_origem_id ?? item.clube_dono_id) : item.clube_destino_id
 
   return (
@@ -147,7 +151,7 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
         </div>
       )}
 
-      {pendente && !vencida && !acertados && enviada && outroMaquina && (
+      {pendente && !vencida && !acertados && enviada && outroMaquina && !contra && (
         <p className="mt-2 text-xs text-amber-300">Clube controlado pela máquina: responde em até 10 minutos</p>
       )}
 
@@ -155,25 +159,40 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
         <p className="mt-2 text-xs text-amber-300">
           {contra
             ? `Você pediu ${textoContra}. Esperando a resposta do dono do ${outraParte}.`
-            : item.contra_n >= 2
-              ? 'Última oferta deles: aceite ou recuse.'
-              : 'Esta é a resposta deles ao seu pedido. Você ainda pode pedir mais uma vez.'}
+            : ultimaRodada
+              ? 'Última proposta deles: aceite ou recuse.'
+              : `Esta é a resposta deles ao seu pedido. Rodada ${rodada} de no máximo ${RODADAS}: você ainda pode pedir de novo.`}
         </p>
+      )}
+
+      {pendente && !vencida && !acertados && enviada && !contra && rodada > 0 && !outroMaquina && (
+        <p className="mt-2 text-xs text-amber-300">Sua oferta está com o dono do {outraParte}. Esperando a resposta dele.</p>
       )}
 
       {pendente && !vencida && enviada && !acertados && contra && (
         <div className="mt-3 rounded-lg border border-amber-800 bg-amber-950/50 p-3">
           <p className="text-sm text-amber-300">
-            {outraParte} pede <b>{textoContra}</b>.
+            {outraParte} pede <b>{textoContra}</b>. {ultimaRodada ? 'É a última proposta deles.' : `Rodada ${rodada} de no máximo ${RODADAS}.`}
           </p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          {negociando && !emprestimo && (
+            <FormMelhorarOferta valor={item.valor} pedem={item.contra_valor} maquina={outroMaquina} ultima={ultimaRodada} ocupado={ocupado} aoEnviar={aoMelhorar} aoFechar={() => setNegociando(false)} />
+          )}
+          {negociando && emprestimo && (
+            <FormContraEmprestimo item={item} limite={{ taxa: Number(item.contra_taxa), pct: Number(item.contra_pct) }} maquina={outroMaquina} tentativa={rodada} ocupado={ocupado} aoEnviar={aoMelhorar} aoFechar={() => setNegociando(false)} />
+          )}
+          {!negociando && (
+          <div className="mt-2 grid grid-cols-3 gap-2">
             <button type="button" disabled={ocupado} onClick={() => aoResponderContra(false)} className="min-h-11 rounded-lg border border-slate-700 text-sm font-medium disabled:opacity-50">
               Não pago isso
+            </button>
+            <button type="button" disabled={ocupado} onClick={() => setNegociando(true)} className="min-h-11 rounded-lg border border-emerald-400/60 px-1 text-sm font-semibold text-emerald-400 disabled:opacity-50">
+              Oferecer outro
             </button>
             <button type="button" disabled={ocupado} onClick={() => aoResponderContra(true)} className="min-h-11 rounded-lg bg-emerald-500 text-sm font-semibold text-slate-950 disabled:opacity-50">
               Aceitar
             </button>
           </div>
+          )}
         </div>
       )}
 
@@ -185,6 +204,7 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
           valor={item.valor}
           mercado={mercado || null}
           maquina={outroMaquina}
+          teto={ultimoPedido(item.conversa)}
           tentativa={(item.contra_n ?? 0) + 1}
           ocupado={ocupado}
           aoEnviar={aoContrapropor}

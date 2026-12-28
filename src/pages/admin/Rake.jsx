@@ -14,6 +14,7 @@ import { dataHoraLocal, moeda, qtdRake } from '../../lib/formato.js'
 import { traduzirErro } from '../../lib/erros.js'
 import { supabase } from '../../lib/supabase.js'
 import { lerValor } from '../../lib/valores.js'
+import CaixaOrganizacao from './CaixaOrganizacao.jsx'
 import { botao, botaoPrincipal, campo, Secao } from './comum.jsx'
 
 async function buscarPainel() {
@@ -274,9 +275,11 @@ function Painel({ dados, recarregar }) {
           <Cotacao valor={painel.cotacao} pct={painel.variacao_dia_pct} />
         </Card>
         <Card className="p-3"><Stat rotulo="Alvo" valor={moeda(painel.alvo)} /></Card>
-        <Card className="p-3"><Stat rotulo="Fundo (rake)" valor={qtdRake(painel.fundo_rake)} /></Card>
+        <Card className="p-3"><Stat rotulo="Rake entregue" valor={qtdRake(painel.fundo_rake)} /></Card>
         <Card className="p-3"><Stat rotulo="Total nas carteiras" valor={moeda(painel.carteiras_cr)} destaque /></Card>
       </div>
+
+      <CaixaOrganizacao versao={dados} />
 
       <SectionTitle>Cotação e alvo · 90 dias</SectionTitle>
       {historico.length === 0 ? <EmptyState>Sem histórico de cotação ainda</EmptyState> : (

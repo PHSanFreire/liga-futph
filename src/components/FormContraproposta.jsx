@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { moeda } from '../lib/formato.js'
+import { RODADAS } from '../lib/negociacao.js'
 import { lerValor } from '../lib/valores.js'
 
 // Passo da barra conforme o tamanho da oferta: 39 milhões anda de 500 em 500 mil; 3 milhões, de 50 em 50 mil
@@ -7,16 +8,17 @@ const passoDe = (valor) => Math.max(10 ** (Math.floor(Math.log10(Math.max(valor,
 const acimaDe = (valor, base) => Math.round((valor / base - 1) * 100)
 
 // O vendedor pede mais pelo jogador: barra, botões de porcentagem ou valor digitado ("45M", "45.000.000").
-// valor: oferta atual; mercado: valor de mercado, opcional; maquina: comprador é clube da máquina; tentativa: 1 ou 2.
-export default function FormContraproposta({ valor, mercado, maquina, tentativa, ocupado, aoEnviar, aoFechar }) {
+// valor: oferta atual; mercado: valor de mercado, opcional; maquina: comprador é clube da máquina; tentativa: 1 a 5; teto: o último valor que eu já pedi.
+export default function FormContraproposta({ valor, mercado, maquina, teto, tentativa, ocupado, aoEnviar, aoFechar }) {
   const oferta = Number(valor)
   const passo = passoDe(oferta)
   const arredondar = (v) => Math.round(v / passo) * passo
   const minimo = Math.floor(oferta / passo) * passo + passo
-  const maximo = Math.max(arredondar(Math.max(oferta, Number(mercado ?? 0)) * 1.8), minimo + passo)
-  const [texto, setTexto] = useState(() => String(Math.max(arredondar(oferta * 1.1), minimo)))
+  const maximo = teto ? Number(teto) : Math.max(arredondar(Math.max(oferta, Number(mercado ?? 0)) * 1.8), minimo + passo)
+  const limitar = (v) => Math.min(Math.max(v, minimo), teto ? Number(teto) : Infinity)
+  const [texto, setTexto] = useState(() => String(limitar(arredondar(teto ? (oferta + Number(teto)) / 2 : oferta * 1.1))))
   const pedido = lerValor(texto)
-  const valido = pedido != null && pedido > oferta
+  const valido = pedido != null && pedido > oferta && (!teto || pedido <= Number(teto))
 
   return (
     <form
@@ -33,7 +35,9 @@ export default function FormContraproposta({ valor, mercado, maquina, tentativa,
           {pedido == null
             ? 'Valor não reconhecido'
             : !valido
-              ? `Precisa ser maior que a oferta de ${moeda(oferta)}`
+              ? pedido > oferta
+                ? `Você já tinha pedido ${moeda(teto)}: peça esse valor ou menos`
+                : `Precisa ser maior que a oferta de ${moeda(oferta)}`
               : `${acimaDe(pedido, oferta)}% acima da oferta${mercado ? ` · ${Math.abs(acimaDe(pedido, mercado))}% ${acimaDe(pedido, mercado) < 0 ? 'abaixo' : 'acima'} do valor de mercado` : ''}`}
         </p>
       </div>
@@ -50,7 +54,7 @@ export default function FormContraproposta({ valor, mercado, maquina, tentativa,
       />
       <div className="grid grid-cols-4 gap-2">
         {[5, 10, 20, 30].map((p) => (
-          <button key={p} type="button" onClick={() => setTexto(String(Math.max(arredondar(oferta * (1 + p / 100)), minimo)))} className="min-h-10 rounded-lg border border-slate-700 text-sm font-medium">
+          <button key={p} type="button" onClick={() => setTexto(String(limitar(arredondar(oferta * (1 + p / 100)))))} className="min-h-10 rounded-lg border border-slate-700 text-sm font-medium">
             +{p}%
           </button>
         ))}
@@ -68,8 +72,8 @@ export default function FormContraproposta({ valor, mercado, maquina, tentativa,
       </label>
       <p className="text-xs text-slate-500">
         {maquina
-          ? `Tentativa ${tentativa} de 2. O clube responde na hora. Se aceitar, só falta o jogador querer ir; senão, pode melhorar a oferta ou manter. Pedir demais pode fazer ele desistir.`
-          : `Tentativa ${tentativa} de 2. O dono do clube comprador vai receber o pedido e responder. A oferta atual continua valendo.`}
+          ? `Rodada ${tentativa} de no máximo ${RODADAS}. O clube responde na hora e pode parar antes. Se aceitar, só falta o jogador querer ir; senão, pode melhorar a oferta ou manter. Pedir demais pode fazer ele desistir.`
+          : `Rodada ${tentativa} de ${RODADAS}${tentativa >= RODADAS ? ', a última' : ''}. O dono do clube comprador recebe o pedido e pode aceitar ou oferecer outro valor. A oferta atual continua valendo.`}
       </p>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" disabled={ocupado} onClick={aoFechar} className="min-h-11 rounded-lg border border-slate-700 text-sm font-medium disabled:opacity-50">

@@ -62,14 +62,33 @@ export function useAcoesProposta(aoConcluir) {
     executar('contrapropor_emprestimo', { p_id: item.id, p_taxa: taxa, p_pct: pct }, (r) => respostas[r?.resultado]?.(r) ?? 'Contraproposta enviada.', aoConcluir)
   }
 
+  // O que o vendedor fez depois da resposta do comprador (a máquina decide na hora)
+  const depoisDaMinhaResposta = (r, outro, nome, padrao) =>
+    ({
+      aceita: () => `${outro} aceitou! Agora falta ${nome} responder.`,
+      pediu: () => `${outro} agora pede ${r.valor != null ? moeda(r.valor) : `${moeda(r.taxa)} de taxa e ${Number(r.pct)}% do salário`}.${r.ultima ? ' É a última proposta deles.' : ''}`,
+      recusou: () => `${outro} não aceitou e encerrou a negociação.`,
+    })[r?.resultado]?.() ?? padrao
+
+  // Comprador oferece um valor entre a oferta dele e o pedido do vendedor
+  function melhorar(item, valor, pct, outro, nome) {
+    const emprestimo = item.tipo === 'emprestimo'
+    executar(
+      emprestimo ? 'melhorar_emprestimo' : 'melhorar_oferta',
+      emprestimo ? { p_id: item.id, p_taxa: valor, p_pct: pct } : { p_id: item.id, p_valor: valor },
+      (r) => depoisDaMinhaResposta(r, outro, nome, `Oferta enviada. Agora é com o dono do ${outro}.`),
+      aoConcluir,
+    )
+  }
+
   // Comprador responde ao valor pedido pelo vendedor
-  async function responderContra(item, aceitar, nome, taxaTransferenciaPct) {
+  async function responderContra(item, aceitar, nome, taxaTransferenciaPct, outro) {
     if (item.tipo === 'emprestimo') {
       if (aceitar && !(await confirmar(`Pegar ${nome} emprestado por ${moeda(item.contra_taxa)} de taxa e ${Number(item.contra_pct)}% do salário?`))) return
       executar(
         'responder_contra_emprestimo',
         { p_id: item.id, p_aceitar: aceitar },
-        aceitar ? `Clubes acertados! Agora falta ${nome} responder.` : 'Contraproposta recusada. Seu pedido anterior continua valendo.',
+        (r) => (aceitar ? `Clubes acertados! Agora falta ${nome} responder.` : depoisDaMinhaResposta(r, outro, nome, 'Contraproposta recusada. Seu pedido anterior continua valendo.')),
         aoConcluir,
       )
       return
@@ -81,7 +100,7 @@ export function useAcoesProposta(aoConcluir) {
     executar(
       'responder_contraproposta',
       { p_id: item.id, p_aceitar: aceitar },
-      aceitar ? `Clubes acertados! Agora falta ${nome} responder.` : 'Pedido recusado. Sua oferta anterior continua valendo.',
+      (r) => (aceitar ? `Clubes acertados! Agora falta ${nome} responder.` : depoisDaMinhaResposta(r, outro, nome, 'Pedido recusado. Sua oferta anterior continua valendo.')),
       aoConcluir,
     )
   }
@@ -95,5 +114,5 @@ export function useAcoesProposta(aoConcluir) {
     executar('responder_pedido_jogador', { p_id: item.id, p_aceitar: aceitar }, aceitar ? `Fechado com ${nome}!` : 'Você desistiu da compra.', aoConcluir)
   }
 
-  return { ocupado, responder, cancelar, contrapropor, contraproporEmprestimo, responderContra, responderPedido }
+  return { ocupado, responder, cancelar, contrapropor, contraproporEmprestimo, melhorar, responderContra, responderPedido }
 }

@@ -109,7 +109,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
     return (
       <CartaoProposta
         // Oferta nova: o cartão recomeça com o formulário fechado
-        key={`${item.tipo}-${item.id}-${item.contra_n ?? 0}`}
+        key={`${item.tipo}-${item.id}-${item.contra_n ?? 0}-${item.contra_valor ?? item.contra_taxa ?? ''}`}
         item={item}
         abertura={janela?.aberta === false ? janela.muda_em : null}
         vontade={vontadePorId.get(`${item.tipo}-${item.id}`)}
@@ -124,7 +124,8 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
         aoResponder={(aceitar) => acoes.responder(item, aceitar, nome, parametros.taxa_transferencia_pct)}
         aoCancelar={() => acoes.cancelar(item)}
         aoContrapropor={(valor, pct) => (item.tipo === 'emprestimo' ? acoes.contraproporEmprestimo(item, valor, pct, outraParte) : acoes.contrapropor(item, valor, outraParte))}
-        aoResponderContra={(aceitar) => acoes.responderContra(item, aceitar, nome, parametros.taxa_transferencia_pct)}
+        aoMelhorar={(valor, pct) => acoes.melhorar(item, valor, pct, outraParte, nome)}
+        aoResponderContra={(aceitar) => acoes.responderContra(item, aceitar, nome, parametros.taxa_transferencia_pct, outraParte)}
       />
     )
   }
