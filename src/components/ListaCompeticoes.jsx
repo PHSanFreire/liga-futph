@@ -95,12 +95,12 @@ export default function ListaCompeticoes({ superligas, divisoes, copas, ondeEsto
   }
 
   return (
-    <div className="grid gap-3 lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start lg:gap-x-6 xl:grid-cols-[24rem_minmax(0,1fr)]">
+    <div className="grid gap-3 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-x-6">
       {/* No celular: roda, notícias, legenda e painel. No computador, a roda e a legenda ficam numa coluna fixa */}
       {(!temporada || temporada.ativa) && (
         <FaixaNoticias superligaId={superliga.id} nivel={fatia.divisao?.nivel} copaId={fatia.copa?.id} nomes={nomes} className="-mx-4 px-4 max-lg:order-2 lg:col-start-2 lg:mx-0 lg:px-0" />
       )}
-      <div className="max-lg:contents lg:sticky lg:top-[calc(var(--topo)+0.5rem)] lg:col-start-1 lg:row-span-2 lg:row-start-1">
+      <div className="max-lg:contents lg:sticky lg:top-[calc(var(--topo)+1rem)] lg:col-start-1 lg:row-span-2 lg:row-start-1">
         <RodaCompeticoes
           superligas={superligas}
           superliga={superliga}
@@ -117,7 +117,7 @@ export default function ListaCompeticoes({ superligas, divisoes, copas, ondeEsto
           Cor cheia: o que está aberto.{minhaSerie && ' Com contorno: onde seu clube joga.'}
         </p>
         {previa && (
-          <Link to={destinoDaCopa(previa, temp)} className="mx-auto mt-2 flex min-h-12 max-w-[21rem] items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 px-3 text-sm font-semibold hover:border-emerald-400/60 active:bg-slate-800 xl:max-w-[24rem]">
+          <Link to={destinoDaCopa(previa, temp)} className="mx-auto mt-2 flex min-h-12 max-w-[22rem] items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 px-3 text-sm font-semibold hover:border-emerald-400/60 active:bg-slate-800">
             <Emblema tipo="pre_champions" className="size-8" />
             <span className="flex-1">
               Pré-Champions

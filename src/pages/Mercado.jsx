@@ -313,7 +313,7 @@ export default function Mercado() {
   }
 
   return (
-    <section className="lg:grid lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+    <section className="lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-6">
       <h2 className="sr-only">Mercado</h2>
 
       {/* As abas em volta da roda. Celular: conteúdo embaixo, e o toque rola até ele. Computador: roda fixa à esquerda */}

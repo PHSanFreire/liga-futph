@@ -169,7 +169,7 @@ export default function MeuClube() {
   ]
 
   return (
-    <section className="lg:grid lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+    <section className="lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-6">
       <h2 className="sr-only">Meu Clube: {meuClube.nome}</h2>
       {/* Computador: a roda fica fixa à esquerda e o resto rola à direita */}
       <Roda rotulo="Meu Clube" itens={naRoda} cor={corDaLiga(meuClube.superliga_id)} className="lg:sticky lg:top-[calc(var(--topo)+1rem)]">

@@ -1,10 +1,6 @@
 import { Link } from 'react-router-dom'
-import { CX, CY, dividir, fatia, letra, suave, xy } from '../lib/roda.js'
+import { CX, CY, DENTRO, dividir, fatia, FORA, LARGURA, letra, MEIO, suave, xy } from '../lib/roda.js'
 import SetasDeTela from './SetasDeTela.jsx'
-
-const FORA = [156, 211]
-const DENTRO = [102, 156]
-const MEIO = [130, 184]
 
 // Centro do rótulo: o meio da faixa na altura do nome, para ele não encostar nas bordas
 function lugarDoRotulo(graus) {
@@ -55,9 +51,7 @@ function Fatia({ item, de, ate, cor, clara }) {
 export default function Roda({ itens, cor, rotulo = 'Acesso rápido', className = '', children }) {
   const lugares = dividir(MEIO, itens.map(() => 1))
   return (
-    // A largura sai da altura da tela, para a roda inteira caber sem rolar.
-    // 7,5rem = cabeçalho e margens; 0,7556 = proporção da roda
-    <nav aria-label={rotulo} className={`relative mx-auto w-full max-w-[clamp(18rem,calc((100dvh-7.5rem-env(safe-area-inset-bottom))*0.7556),24rem)] ${className}`}>
+    <nav aria-label={rotulo} className={`${LARGURA} ${className}`}>
       <svg viewBox="0 0 340 450" className="block w-full">
         <ellipse cx={CX} cy={CY} rx="167" ry="222" className="fill-slate-900 stroke-slate-700" strokeWidth="2" />
         <ellipse cx={CX} cy={CY} rx="94" ry="148" className="fill-slate-950 stroke-slate-800" strokeWidth="2" />
