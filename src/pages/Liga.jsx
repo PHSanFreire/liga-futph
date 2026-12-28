@@ -19,6 +19,7 @@ import SeletorTemporada from '../components/SeletorTemporada.jsx'
 import SemClube from '../components/SemClube.jsx'
 import ComUltimaRodada from '../components/ComUltimaRodada.jsx'
 import Premios from '../components/Premios.jsx'
+import { SemBarra } from '../components/SetasDeTela.jsx'
 import TrocasAutomaticas from '../components/TrocasAutomaticas.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { useCompeticao } from '../hooks/useCompeticao.js'
@@ -341,7 +342,13 @@ export default function Liga() {
   function conteudoLista() {
     const erro = superligas.erro ?? divisoes.erro ?? copas.erro
     if (erro) return <Erro erro={erro} aoTentar={recarregar} />
-    if (superligas.carregando || divisoes.carregando || copas.carregando || minha.carregando) return <Carregando />
+    if (superligas.carregando || divisoes.carregando || copas.carregando || minha.carregando)
+      return (
+        <>
+          <SemBarra />
+          <Carregando />
+        </>
+      )
     return (
       <ListaCompeticoes
         superligas={superligas.dados ?? []}

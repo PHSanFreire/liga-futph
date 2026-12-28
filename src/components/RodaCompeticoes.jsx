@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { arco, corDaLiga, CX, CY, dividir, fatia as desenho, letra, ponto, suave } from '../lib/roda.js'
 import { nomeCurto } from '../lib/superligas.js'
 import Emblema from './Emblema.jsx'
+import SetasDeTela from './SetasDeTela.jsx'
 
 // Oval em pé: tudo é calculado em volta deste centro
 const FORA = [146, 201]
@@ -86,9 +87,9 @@ export default function RodaCompeticoes({ superligas, superliga, fatias, aoEscol
   return (
     <div className="mx-auto w-full max-w-[21rem] xl:max-w-[24rem]">
       {/* No celular a largura sai da altura da tela, para a roda, o nome e os selos caberem sem rolar.
-          20rem = cabeçalho, notícias, nome, selos e barra de baixo; 0,7556 = proporção da roda */}
+          15rem = cabeçalho, nome, selos e a faixa de notícias; 0,7556 = proporção da roda */}
       <div
-        className="relative mx-auto touch-pan-y max-lg:max-w-[max(16.5rem,calc((100dvh-20rem-env(safe-area-inset-bottom))*0.7556))]"
+        className="relative mx-auto touch-pan-y max-lg:max-w-[max(16.5rem,calc((100dvh-15rem-env(safe-area-inset-bottom))*0.7556))]"
         onTouchStart={(e) => (inicio.current = [e.touches[0].clientX, e.touches[0].clientY])}
         onTouchEnd={(e) => {
           if (!inicio.current) return
@@ -115,6 +116,7 @@ export default function RodaCompeticoes({ superligas, superliga, fatias, aoEscol
         <div className="absolute inset-x-0 top-[70.5%] flex justify-center">{vista}</div>
         <Seta lado={-1} aoTocar={() => andar(-1)} rotulo={`Liga anterior: ${nomeCurto(vizinha(-1))}`} />
         <Seta lado={1} aoTocar={() => andar(1)} rotulo={`Próxima liga: ${nomeCurto(vizinha(1))}`} />
+        <SetasDeTela />
       </div>
       <p aria-live="polite" className="font-display mt-1 text-center text-xl font-bold tracking-wide">{nomeCurto(superliga)}</p>
       <ul className="mt-1 grid grid-cols-8">

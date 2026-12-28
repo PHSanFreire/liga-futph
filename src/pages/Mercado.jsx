@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Handshake, Inbox, Lightbulb, Lock, LockOpen, Search, UserRoundCheck, Users } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
 import { BandeiraClube } from '../components/Bandeira.jsx'
@@ -10,12 +11,16 @@ import Negociacoes from '../components/Negociacoes.jsx'
 import PropostasClube from '../components/PropostasClube.jsx'
 import SemClube from '../components/SemClube.jsx'
 import AvisoMercado from '../components/AvisoMercado.jsx'
+import Roda from '../components/Roda.jsx'
+import { SemBarra } from '../components/SetasDeTela.jsx'
 import SugestoesScout from '../components/SugestoesScout.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { usePendencias } from '../contexts/pendencias.js'
+import { useJanela } from '../hooks/useJanela.js'
 import { padraoNome } from '../lib/busca.js'
 import { buscarClubes, buscarParametros, exigir } from '../lib/dados.js'
-import { moeda } from '../lib/formato.js'
+import { dataCurta, moeda, moedaCurta } from '../lib/formato.js'
+import { corDaLiga } from '../lib/roda.js'
 import { buscarSuperligas, nomeCurto, nomeDaSerie, textoSuperligaSerie } from '../lib/superligas.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
@@ -186,6 +191,42 @@ function Lista({ aba, filtros, base, mudarPagina, aoAtualizarBase }) {
   )
 }
 
+// Ícone de cada aba na roda; rotulo: nome mais curto, quando o da aba não cabe
+const naRoda = {
+  propostas: [Inbox, 'Propostas'],
+  sugestoes: [Lightbulb],
+  elencos: [Users],
+  liga: [Handshake, 'Negócios'],
+  livres: [UserRoundCheck, 'Livres'],
+  treinadores: [Search, 'Comissão'],
+}
+
+// Centro da roda: a janela aberta ou fechada, até quando, e o saldo do meu clube
+function JanelaNoCentro({ clube }) {
+  const janela = useJanela()
+  const Icone = janela?.aberta ? LockOpen : Lock
+  return (
+    <>
+      {janela?.muda_em && (
+        <span className={`flex flex-col items-center ${janela.aberta ? 'text-success-400' : 'text-amber-300'}`}>
+          <Icone aria-hidden="true" className="size-14" strokeWidth={1.75} />
+          <b className="mt-2 font-display text-xl leading-tight">Mercado {janela.aberta ? 'aberto' : 'fechado'}</b>
+          <span className="text-xs text-slate-400">
+            {janela.aberta ? 'até' : 'abre em'} {dataCurta(janela.muda_em)}
+          </span>
+          <span className="text-xs text-slate-400">{janela.faltam > 0 ? (janela.faltam === 1 ? 'falta 1 dia' : `faltam ${janela.faltam} dias`) : 'último dia'}</span>
+        </span>
+      )}
+      {clube && (
+        <span className="mt-3 text-[11px] leading-tight text-slate-400">
+          Saldo
+          <b title={moeda(clube.saldo)} className="block text-xl leading-tight text-slate-100 tabular-nums">{moedaCurta(clube.saldo)}</b>
+        </span>
+      )}
+    </>
+  )
+}
+
 export default function Mercado() {
   const { usuario } = useAuth()
   const { recebidas } = usePendencias()
@@ -195,6 +236,9 @@ export default function Mercado() {
   // Links antigos: ?aba=negociacoes era a liga, e com vis=recebidas|enviadas, as propostas do clube
   const abaCerta = abaPedida === 'negociacoes' && !['recebidas', 'enviadas'].includes(params.get('vis')) ? 'liga' : abaPedida
   const abaValida = ['livres', 'elencos', 'liga', 'treinadores', 'sugestoes'].includes(abaCerta) ? abaCerta : 'propostas'
+  const conteudo = useRef(null)
+  // No celular, quem chega por um link com aba (Contratar, Negociar, propostas) cai direto no conteúdo, abaixo da roda
+  const [veioComAba] = useState(Boolean(abaPedida))
   const setAba = (nova) =>
     setParams(
       (atual) => {
@@ -244,6 +288,10 @@ export default function Mercado() {
   }, [usuario.id])
 
   const { dados, erro, carregando, recarregar } = useConsulta(buscarBase)
+  const pronto = !carregando && !erro
+  useEffect(() => {
+    if (pronto && veioComAba && !window.matchMedia('(min-width: 64rem)').matches) conteudo.current?.scrollIntoView()
+  }, [pronto, veioComAba])
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -261,7 +309,13 @@ export default function Mercado() {
   const filtrar = (mudancas) => setFiltros((atuais) => ({ ...atuais, ...mudancas, pagina: 1 }))
   const digitar = (chave) => (e) => setTexto((atual) => ({ ...atual, [chave]: e.target.value }))
 
-  if (carregando) return <Carregando />
+  if (carregando)
+    return (
+      <>
+        <SemBarra />
+        <Carregando />
+      </>
+    )
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
   const { clubes, meuClube, mercadoAberto, ligas, superligas } = dados
@@ -276,37 +330,63 @@ export default function Mercado() {
   const aba = ['propostas', 'sugestoes'].includes(abaValida) && !meuClube ? 'liga' : abaValida // sem clube não há propostas
   const clubeEscolhido = filtros.clube ? clubes.find((c) => c.id === Number(filtros.clube)) : null
 
+  const deptos = Number(dados.parametros.motor_deptos) === 1
+  const abas = [
+    ...(meuClube ? [['propostas', 'Minhas propostas']] : []),
+    ...(meuClube && deptos ? [['sugestoes', 'Sugestões']] : []),
+    ['elencos', 'Elencos'],
+    ['liga', 'Negociações'],
+    ['livres', 'Agentes livres'],
+    // Só com a comissão técnica ligada no banco
+    ...(Number(dados.parametros.motor_staff) === 1 ? [['treinadores', deptos ? 'Comissão técnica' : 'Treinadores']] : []),
+  ]
+  const escolher = (nova) => {
+    setAba(nova)
+    filtrar({})
+  }
+
   return (
     <section>
-      <h2 className="mb-3 text-xl font-semibold">Mercado</h2>
+      <h2 className="mb-3 text-xl font-semibold max-lg:sr-only">Mercado</h2>
+
+      {/* Celular: as abas em volta da roda; o conteúdo fica embaixo e o toque rola até ele */}
+      <Roda
+        rotulo="Mercado"
+        cor={corDaLiga(meuClube?.superliga_id)}
+        className="mb-4 lg:hidden"
+        itens={abas.map(([chave, rotulo]) => {
+          const [Icone, curto] = naRoda[chave]
+          return {
+            chave,
+            rotulo: curto ?? rotulo,
+            Icone,
+            aberta: chave === aba,
+            selo: chave === 'propostas' ? recebidas : 0,
+            aoTocar: () => {
+              escolher(chave)
+              conteudo.current?.scrollIntoView({ behavior: 'smooth' })
+            },
+          }
+        })}
+      >
+        <JanelaNoCentro clube={meuClube} />
+      </Roda>
 
       {!meuClube && <SemClube />}
-      {meuClube && (
-        <p className="mb-3 text-sm text-slate-400">
-          Saldo <span className="font-semibold text-success-400">{moeda(meuClube.saldo)}</span>
-          {!mercadoAberto && <span className="text-amber-300"> · Seu clube não pode contratar</span>}
-        </p>
-      )}
+      {meuClube && !mercadoAberto && <p className="mb-3 text-center text-sm text-amber-300 lg:hidden">Seu clube não pode contratar</p>}
+      <div className="max-lg:hidden">
+        {meuClube && (
+          <p className="mb-3 text-sm text-slate-400">
+            Saldo <span className="font-semibold text-success-400">{moeda(meuClube.saldo)}</span>
+            {!mercadoAberto && <span className="text-amber-300"> · Seu clube não pode contratar</span>}
+          </p>
+        )}
+        <AvisoMercado className="mb-3" />
+        <Abas opcoes={abas.map(([chave, rotulo]) => [chave, chave === 'propostas' && recebidas ? `${rotulo} · ${recebidas}` : rotulo])} ativa={aba} aoMudar={escolher} />
+      </div>
 
-      <AvisoMercado className="mb-3" />
-
-      <Abas
-        opcoes={[
-          ...(meuClube ? [['propostas', `Minhas propostas${recebidas ? ` · ${recebidas}` : ''}`]] : []),
-          ...(meuClube && Number(dados.parametros.motor_deptos) === 1 ? [['sugestoes', 'Sugestões']] : []),
-          ['liga', 'Negociações'],
-          ['elencos', 'Elencos'],
-          ['livres', 'Agentes livres'],
-          // Só com a comissão técnica ligada no banco
-          ...(Number(dados.parametros.motor_staff) === 1 ? [['treinadores', Number(dados.parametros.motor_deptos) === 1 ? 'Comissão técnica' : 'Treinadores']] : []),
-        ]}
-        ativa={aba}
-        aoMudar={(nova) => {
-          setAba(nova)
-          filtrar({})
-        }}
-      />
-
+      <div ref={conteudo} className="scroll-mt-[calc(var(--topo)+0.5rem)] max-lg:min-h-[calc(100dvh-var(--topo))]">
+      <h3 className="mb-2 font-display text-lg font-bold tracking-wide uppercase lg:hidden">{abas.find(([chave]) => chave === aba)?.[1]}</h3>
       {aba === 'propostas' ? (
         <PropostasClube meuClube={meuClube} porId={dados.porId} parametros={dados.parametros} aoMudou={recarregar} />
       ) : aba === 'sugestoes' ? (
@@ -402,6 +482,7 @@ export default function Mercado() {
       <Lista key={aba} aba={aba} filtros={filtros} base={dados} mudarPagina={mudarPagina} aoAtualizarBase={recarregar} />
         </>
       )}
+      </div>
     </section>
   )
 }

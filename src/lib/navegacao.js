@@ -18,6 +18,9 @@ export const itensDeNavegacao = [
   { para: '/admin', rotulo: 'Admin', Icone: ShieldCheck, soAdmin: true },
 ]
 
+// Telas principais do celular, com a roda no topo. As setas da roda seguem esta ordem, em círculo
+export const telasComRoda = ['/', '/meu-clube', '/liga', '/mercado']
+
 export const itensVisiveis = (admin) => itensDeNavegacao.filter((i) => !i.soAdmin || admin)
 
 export const estaNaRota = (item, pathname) => pathname === item.para || (item.para !== '/' && pathname.startsWith(`${item.para}/`))

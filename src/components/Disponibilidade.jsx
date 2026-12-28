@@ -32,7 +32,7 @@ export function Enfermaria({ jogadores, fora }) {
 
   if (lista.length === 0) return null
   return (
-    <Dobra titulo={`Enfermaria (${lista.length})`}>
+    <Dobra titulo={`Enfermaria (${lista.length})`} ancora="enfermaria">
       <ul className="divide-y divide-slate-800">
         {lista.map((j) => (
           <li key={j.id} className="flex items-center justify-between gap-3 p-3">

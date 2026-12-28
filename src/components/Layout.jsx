@@ -1,5 +1,5 @@
-import { Download, Ellipsis, LogOut, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Download, Ellipsis, LogOut, Menu, X } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { LigaProvider } from '../contexts/LigaContext.jsx'
 import { useLiga } from '../contexts/liga.js'
@@ -13,6 +13,7 @@ import { useEhAdmin } from '../hooks/useEhAdmin.js'
 import { useDicaIos, useInstalar } from '../hooks/useInstalar.js'
 import SaldoRake from './SaldoRake.jsx'
 import SeletorTema from './SeletorTema.jsx'
+import { contarUrgentes } from '../lib/alertas.js'
 import { data } from '../lib/formato.js'
 import { estaNaRota, itensVisiveis, ordemDaBarra } from '../lib/navegacao.js'
 
@@ -48,8 +49,7 @@ function Selo({ item, className = '' }) {
   const { recebidas: propostas, alertas, vendas } = usePendencias()
   const recebidas = item.selo === 'vendas' ? vendas.length : propostas
   if (item.selo === 'alertas') {
-    // Só o que é urgente: contrato com 60 dias ou menos e clube sem treinador
-    const n = alertas ? [...alertas.contratos, ...alertas.staff].filter((c) => c.dias <= 60).length + Number(alertas.vagas.includes('treinador')) : 0
+    const n = contarUrgentes(alertas)
     if (n === 0) return null
     return (
       <span role="status" aria-label={`${n} ${n === 1 ? 'alerta' : 'alertas'} no seu clube`} className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] leading-none font-bold text-white tabular-nums ${className}`}>
@@ -112,20 +112,63 @@ function Sidebar({ itens }) {
   )
 }
 
-// Celular (abaixo de lg): 4 itens principais + "Mais" com os demais
-function BarraInferior({ itens }) {
-  const [aberta, setAberta] = useState(false)
-  const { pathname } = useLocation()
-  const principais = ordemDaBarra(itens.filter((i) => i.principal))
-  const extras = itens.filter((i) => !i.principal)
-  const dentroDoMais = extras.some((i) => estaNaRota(i, pathname))
-
+// Celular (abaixo de lg): menu com todas as telas, instalar, tema e sair. Abre pelo botão do topo ou pelo "Mais" da barra
+function MenuDoCelular({ itens, aoFechar, aoSair }) {
   useEffect(() => {
-    if (!aberta) return
-    const aoTeclar = (e) => e.key === 'Escape' && setAberta(false)
+    const aoTeclar = (e) => e.key === 'Escape' && aoFechar()
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
-  }, [aberta])
+  }, [aoFechar])
+
+  return (
+    <div className="fixed inset-0 z-40 lg:hidden">
+      <button type="button" aria-label="Fechar menu" onClick={aoFechar} className="absolute inset-0 bg-black/70" />
+      <div role="dialog" aria-modal="true" aria-label="Menu" className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[85vh] max-w-2xl flex-col rounded-t-2xl border-t border-emerald-400/30 bg-slate-900 px-3 pt-3">
+        <div className="mb-1 flex shrink-0 items-center justify-between px-2">
+          <h2 className="font-display text-lg font-bold tracking-wider uppercase">Menu</h2>
+          <button type="button" aria-label="Fechar" onClick={aoFechar} className="flex size-12 items-center justify-center text-slate-400">
+            <X aria-hidden="true" className="size-5" />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <ul className="grid grid-cols-2 gap-x-2">
+            {itens.map((item) => {
+              const { para, rotulo, Icone } = item
+              return (
+                <li key={para}>
+                  <NavLink
+                    to={para}
+                    onClick={aoFechar}
+                    className={({ isActive }) => `flex min-h-12 items-center gap-2.5 rounded-lg px-2.5 text-base whitespace-nowrap ${isActive ? 'bg-emerald-400/10 text-emerald-400 shadow-glow-suave' : 'text-slate-200'}`}
+                  >
+                    <Icone aria-hidden="true" className="size-5 shrink-0" />
+                    {rotulo}
+                    <Selo item={item} className="ml-auto" />
+                  </NavLink>
+                </li>
+              )
+            })}
+          </ul>
+          <BotaoInstalar className="min-h-12 text-base" />
+          <div className="mt-2 border-t border-slate-800 px-3 pt-3">
+            <p className="mb-1.5 text-xs text-slate-500">Tema do app</p>
+            <SeletorTema />
+          </div>
+          <button type="button" onClick={aoSair} className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-base text-slate-200">
+            <LogOut aria-hidden="true" className="size-5" />
+            Sair da conta
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Celular: 4 itens principais + "Mais" (o menu). Some nas telas com roda (classe barra-inferior, em index.css)
+function BarraInferior({ itens, menuAberto, aoAbrirMenu }) {
+  const { pathname } = useLocation()
+  const principais = ordemDaBarra(itens.filter((i) => i.principal))
+  const dentroDoMais = itens.some((i) => !i.principal && estaNaRota(i, pathname))
 
   const classeItem = (ativo) =>
     `relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium whitespace-nowrap transition-colors duration-200 ${ativo ? 'text-emerald-400' : 'text-slate-400'}`
@@ -136,57 +179,16 @@ function BarraInferior({ itens }) {
 
   return (
     <>
-      {aberta && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <button type="button" aria-label="Fechar menu" onClick={() => setAberta(false)} className="absolute inset-0 bg-black/70" />
-          <div
-            role="dialog"
-            aria-label="Mais telas"
-            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[70vh] max-w-2xl flex-col rounded-t-2xl border-t border-emerald-400/30 bg-slate-900 px-3 pt-3"
-          >
-            <div className="mb-1 flex shrink-0 items-center justify-between px-2">
-              <h2 className="font-display text-lg font-bold tracking-wider uppercase">Mais</h2>
-              <button type="button" aria-label="Fechar" onClick={() => setAberta(false)} className="flex size-12 items-center justify-center text-slate-400">
-                <X aria-hidden="true" className="size-5" />
-              </button>
-            </div>
-            <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-              {extras.map(({ para, rotulo, Icone }) => (
-                <li key={para}>
-                  <NavLink
-                    to={para}
-                    onClick={() => setAberta(false)}
-                    className={({ isActive }) =>
-                      `flex min-h-12 items-center gap-3 rounded-lg px-3 text-base ${isActive ? 'bg-emerald-400/10 text-emerald-400 shadow-glow-suave' : 'text-slate-200'}`
-                    }
-                  >
-                    <Icone aria-hidden="true" className="size-5" />
-                    {rotulo}
-                  </NavLink>
-                </li>
-              ))}
-              <li>
-                <BotaoInstalar className="min-h-12 text-base" />
-              </li>
-              <li className="mt-2 border-t border-slate-800 px-3 pt-3">
-                <p className="mb-1.5 text-xs text-slate-500">Tema do app</p>
-                <SeletorTema />
-              </li>
-            </ul>
-          </div>
-        </div>
-      )}
-
       <nav
         aria-label="Principal"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="barra-inferior fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         <ul className="mx-auto flex max-w-2xl">
           {principais.map((item) => {
             const { para, rotulo, Icone } = item
             return (
             <li key={para} className="min-w-0 flex-1">
-              <NavLink to={para} onClick={() => setAberta(false)} className={({ isActive }) => classeItem(isActive)}>
+              <NavLink to={para} className={({ isActive }) => classeItem(isActive)}>
                 {({ isActive }) => (
                   <>
                     {indicador(isActive)}
@@ -204,11 +206,12 @@ function BarraInferior({ itens }) {
           <li className="min-w-0 flex-1">
             <button
               type="button"
-              onClick={() => setAberta((a) => !a)}
-              aria-expanded={aberta}
-              className={`w-full ${classeItem(aberta || dentroDoMais)}`}
+              onClick={aoAbrirMenu}
+              aria-haspopup="dialog"
+              aria-expanded={menuAberto}
+              className={`w-full ${classeItem(menuAberto || dentroDoMais)}`}
             >
-              {indicador(aberta || dentroDoMais)}
+              {indicador(menuAberto || dentroDoMais)}
               <Ellipsis aria-hidden="true" className="size-5" />
               Mais
             </button>
@@ -244,6 +247,8 @@ export default function Layout() {
   const { admin } = useEhAdmin()
   const itens = itensVisiveis(admin)
   useDicaIos(avisar)
+  const [menuAberto, setMenuAberto] = useState(false)
+  const fecharMenu = useCallback(() => setMenuAberto(false), [])
 
   async function aoSair() {
     try {
@@ -277,20 +282,24 @@ export default function Layout() {
                   <button
                     type="button"
                     onClick={aoSair}
-                    className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-700 px-3 transition-colors hover:border-emerald-400/60 hover:text-emerald-400"
+                    className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-700 px-3 transition-colors hover:border-emerald-400/60 hover:text-emerald-400 max-lg:hidden"
                   >
                     <LogOut aria-hidden="true" className="size-4" />
                     Sair
+                  </button>
+                  <button type="button" aria-label="Abrir menu" aria-haspopup="dialog" onClick={() => setMenuAberto(true)} className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-slate-700 text-slate-200 active:bg-slate-800 lg:hidden">
+                    <Menu aria-hidden="true" className="size-5" />
                   </button>
                 </div>
               </header>
             </div>
 
-            <main className="px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:px-6 lg:pb-10">
+            <main className="px-4 pt-4 pb-[calc(var(--barra)+3.5rem+env(safe-area-inset-bottom))] lg:px-6 lg:pb-10">
               <Outlet />
             </main>
           </div>
-          <BarraInferior itens={itens} />
+          {menuAberto && <MenuDoCelular itens={itens} aoFechar={fecharMenu} aoSair={aoSair} />}
+          <BarraInferior itens={itens} menuAberto={menuAberto} aoAbrirMenu={() => setMenuAberto(true)} />
         </div>
       </PalpitesProvider>
       </PendenciasProvider>

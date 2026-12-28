@@ -96,10 +96,11 @@ export default function ListaCompeticoes({ superligas, divisoes, copas, ondeEsto
 
   return (
     <div className="grid gap-3 lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start lg:gap-x-6 xl:grid-cols-[24rem_minmax(0,1fr)]">
+      {/* No celular: roda, notícias, legenda e painel. No computador, a roda e a legenda ficam numa coluna fixa */}
       {(!temporada || temporada.ativa) && (
-        <FaixaNoticias superligaId={superliga.id} nivel={fatia.divisao?.nivel} copaId={fatia.copa?.id} nomes={nomes} className="-mx-4 px-4 lg:col-start-2 lg:mx-0 lg:px-0" />
+        <FaixaNoticias superligaId={superliga.id} nivel={fatia.divisao?.nivel} copaId={fatia.copa?.id} nomes={nomes} className="-mx-4 px-4 max-lg:order-2 lg:col-start-2 lg:mx-0 lg:px-0" />
       )}
-      <div className="lg:sticky lg:top-[calc(var(--topo)+0.5rem)] lg:col-start-1 lg:row-span-2 lg:row-start-1">
+      <div className="max-lg:contents lg:sticky lg:top-[calc(var(--topo)+0.5rem)] lg:col-start-1 lg:row-span-2 lg:row-start-1">
         <RodaCompeticoes
           superligas={superligas}
           superliga={superliga}
@@ -110,7 +111,8 @@ export default function ListaCompeticoes({ superligas, divisoes, copas, ondeEsto
           ano={temporada && <CaixaAno temporadas={temporadas} temporada={temporada} aoEscolher={aoEscolherTemporada} />}
           vista={<CaixaVista vista={vista} aoMudar={(nova) => mudar({ vista: nova })} />}
         />
-        <p className="mt-1 text-center text-xs text-slate-400">
+        <div className="max-lg:order-3">
+        <p className="text-center text-xs text-slate-400 lg:mt-1">
           {temporada?.fase === 'encerrada' && `${temporada.nome} encerrada. `}
           Cor cheia: o que está aberto.{minhaSerie && ' Com contorno: onde seu clube joga.'}
         </p>
@@ -124,8 +126,9 @@ export default function ListaCompeticoes({ superligas, divisoes, copas, ondeEsto
             <span aria-hidden="true" className="text-emerald-400">→</span>
           </Link>
         )}
+        </div>
       </div>
-      <div ref={painel} className="min-w-0 scroll-mt-[calc(var(--topo)+0.5rem)] lg:col-start-2">
+      <div ref={painel} className="min-w-0 max-lg:order-4 scroll-mt-[calc(var(--topo)+0.5rem)] lg:col-start-2">
         <PainelCompeticao
           alvo={alvo}
           vista={vista}

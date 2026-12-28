@@ -261,7 +261,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
       {/* No computador, coluna ao lado do campo. Em tela menor a caixa some (contents) para a barra de salvar continuar grudada embaixo */}
       <div className="max-xl:contents xl:min-w-0 xl:pt-1">
       {mudou ? (
-        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mt-3 rounded-xl border border-emerald-400/50 bg-slate-950 p-2 lg:bottom-2 xl:static xl:mt-0">
+        <div className="sticky bottom-[calc(var(--barra)+0.5rem+env(safe-area-inset-bottom))] z-10 mt-3 rounded-xl border border-emerald-400/50 bg-slate-950 p-2 lg:bottom-2 xl:static xl:mt-0">
           <p className="mb-2 text-center text-xs text-slate-400">
             Você mudou o time (média {media.toFixed(1).replace('.', ',')}). Só vale depois de salvar.
           </p>

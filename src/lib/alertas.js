@@ -5,6 +5,9 @@ const URGENTE = 60 // dias da liga
 
 const faltam = (n) => (n <= 0 ? 'acaba hoje' : n === 1 ? 'falta 1 dia' : `faltam ${n} dias`)
 
+// Só o que é urgente (selo do menu e da roda): contrato com 60 dias ou menos e clube sem treinador
+export const contarUrgentes = (a) => (a ? [...a.contratos, ...a.staff].filter((c) => c.dias <= URGENTE).length + Number(a.vagas.includes('treinador')) : 0)
+
 // Lista pronta para a tela, do mais grave para o menos. Os dados vêm de alertas_do_clube (PendenciasContext).
 // titulo e texto: caixa do Início; curto: barrinha do Meu Clube
 export function montarAlertas(a) {

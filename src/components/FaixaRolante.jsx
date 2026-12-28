@@ -13,7 +13,8 @@ export default function FaixaRolante({ itens, rotulo, repetir = 1, className = '
 
   useEffect(() => {
     if (!caixa.current || !grupo.current) return undefined
-    const medir = () => setPassa(grupo.current.offsetWidth > caixa.current.clientWidth + 1)
+    // Ao trocar de tela o aviso de tamanho ainda pode chegar uma vez, já sem os elementos
+    const medir = () => grupo.current && caixa.current && setPassa(grupo.current.offsetWidth > caixa.current.clientWidth + 1)
     const observador = new ResizeObserver(medir)
     observador.observe(caixa.current)
     observador.observe(grupo.current)
