@@ -64,15 +64,7 @@ function textoDoJogo(p) {
 // Um jogo do confronto: o toque abre os gols e as escalações
 function JogoDaCopa({ partida: p, children }) {
   const [aberto, setAberto] = useState(false)
-  const odds = <Odds id={p?.id} className="px-3 pb-2" />
-  if (p?.status !== 'simulada') {
-    return (
-      <>
-        <div className="flex min-h-9 items-center justify-between gap-2 px-3 py-1.5">{children}</div>
-        {odds}
-      </>
-    )
-  }
+  if (p?.status !== 'simulada') return <div className="flex min-h-9 items-center justify-between gap-2 px-3 py-1.5">{children}</div>
   return (
     <>
       <button type="button" onClick={() => setAberto((a) => !a)} aria-expanded={aberto} className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-slate-800/50">
@@ -81,7 +73,6 @@ function JogoDaCopa({ partida: p, children }) {
           Gols <span aria-hidden="true">{aberto ? '▲' : '▼'}</span>
         </span>
       </button>
-      {odds}
       {aberto && (
         <div className="border-t border-slate-800 bg-slate-950 p-3 text-slate-200">
           <GolsDaPartida partida={p} />
@@ -127,6 +118,7 @@ function CartaoConfronto({ jogo: j, partidas, meuClubeId }) {
                   <span className="font-semibold text-slate-300">{p.perna === 1 ? 'Ida' : 'Volta'}</span> · {nomeDe(p.mandante_id)}{' '}
                   {jogada(p) ? <span className="font-bold text-slate-200 tabular-nums">{p.gols_mandante} x {p.gols_visitante}</span> : 'x'} {nomeDe(p.visitante_id)}
                   <span className="block text-[11px] text-slate-500">{jogada(p) ? quandoJoga(p) : textoDoJogo(p)}</span>
+                  {p.status === 'agendada' && <Odds id={p.id} className="block" />}
                 </span>
               </JogoDaCopa>
             </li>
@@ -135,7 +127,10 @@ function CartaoConfronto({ jogo: j, partidas, meuClubeId }) {
       ) : (
         <div className="border-t border-slate-800 text-[11px] text-slate-500">
           <JogoDaCopa partida={unica}>
-            <span className="min-w-0 flex-1">{textoDoJogo(unica) ?? dataCurta(j.data_jogo)}</span>
+            <span className="min-w-0 flex-1">
+              {textoDoJogo(unica) ?? dataCurta(j.data_jogo)}
+              {unica?.status === 'agendada' && <Odds id={unica.id} className="block" />}
+            </span>
           </JogoDaCopa>
         </div>
       )}

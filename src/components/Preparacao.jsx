@@ -136,7 +136,7 @@ export default function Preparacao({ porId }) {
               <b className="font-semibold text-slate-200">{previsao(dados)}</b>
             </p>
           )}
-          {proximo && <Odds id={proximo.partida_id} className="mt-2 max-w-md" />}
+          {proximo && <Odds id={proximo.partida_id} className="block" />}
           {dados.energia != null && (
             <p className="mt-1">
               Energia média do time hoje: <b className="font-semibold text-slate-200 tabular-nums">{dados.energia}%</b>

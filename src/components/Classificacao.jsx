@@ -46,7 +46,7 @@ export default function Classificacao({ encerrada, divisao, superligaId, inscrit
 
   return (
     <>
-      <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900 lg:overflow-visible">
+      <div className="relative overflow-x-auto rounded-xl border border-slate-800 bg-slate-900 lg:overflow-visible">
         <table className="w-full text-[11px] tabular-nums lg:text-sm">
           <thead className="text-slate-500 [&_th]:bg-slate-900 lg:[&_th]:sticky lg:[&_th]:top-[var(--topo)] lg:[&_th]:z-[1]">
             <tr>

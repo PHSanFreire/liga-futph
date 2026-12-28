@@ -6,12 +6,10 @@ import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
 import DestaquesNoticias from '../components/DestaquesNoticias.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import GolsDaPartida from '../components/GolsDaPartida.jsx'
-import Odds from '../components/Odds.jsx'
 import PosBadge from '../components/PosBadge.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 import Tabs from '../components/ui/Tabs.jsx'
 import { useAuth } from '../contexts/auth.js'
-import { usePalpites } from '../contexts/palpites.js'
 import { useOrigens } from '../contexts/origens.js'
 import { useAutoRolagem } from '../hooks/useAutoRolagem.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
@@ -127,7 +125,6 @@ function CartaoPartidaNoticia({ item, nomes, meuClubeId }) {
         </span>
         <span aria-hidden="true" className="mt-1 block text-center text-xs text-slate-500">{aberto ? '▲' : '▼'}</span>
       </button>
-      <Odds id={item.partida_id} className="px-3 pb-3" />
       {aberto && (
         <div className="border-t border-slate-800 p-3">
           <GolsDaPartida partida={partida} />
@@ -232,7 +229,6 @@ const filtros = [
 // Lista que ocupa a altura que sobra e rola sozinha, devagar, do mais recente para o mais antigo
 function ListaRolante({ feed, nomes, meuClubeId }) {
   const [ligada, setLigada] = useState(lerRolagem)
-  const { escolhas } = usePalpites()
   const ref = useAutoRolagem({ ativa: ligada, recarga: feed })
 
   function alternar() {
@@ -269,7 +265,7 @@ function ListaRolante({ feed, nomes, meuClubeId }) {
         onClick={alternar}
         aria-pressed={ligada}
         aria-label={ligada ? 'Pausar rolagem automática' : 'Retomar rolagem automática'}
-        className={`fixed right-3 z-20 flex min-h-11 items-center gap-1.5 rounded-full border border-emerald-400/40 bg-slate-900/95 px-3 text-xs font-semibold text-emerald-400 shadow-lg backdrop-blur lg:right-6 ${escolhas.length > 0 ? 'bottom-[calc(7.75rem+env(safe-area-inset-bottom))] lg:bottom-20' : 'bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6'}`}
+        className="fixed right-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex min-h-11 items-center gap-1.5 rounded-full border border-emerald-400/40 bg-slate-900/95 px-3 text-xs font-semibold text-emerald-400 shadow-lg backdrop-blur lg:right-6 lg:bottom-6"
       >
         {ligada ? <Pause aria-hidden="true" className="size-4" /> : <Play aria-hidden="true" className="size-4" />}
         {ligada ? 'Rolando' : 'Parado'}

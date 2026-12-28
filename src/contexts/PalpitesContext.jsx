@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import CupomAposta from '../components/CupomAposta.jsx'
 import { PALPITES } from '../lib/apostas.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
@@ -8,10 +9,11 @@ import { useAuth } from './auth.js'
 import { PalpitesContext } from './palpites.js'
 import { useToast } from './toast.js'
 
-// Cupom único do app: dá para tocar numa odd em qualquer tela, e a barra da aposta acompanha
+// Cupom da tela Bets. Fica aqui para as escolhas não se perderem ao passear pelo app; a barra só aparece em Bets
 export function PalpitesProvider({ children }) {
   const usuarioId = useAuth().usuario?.id
   const avisar = useToast()
+  const naTela = useLocation().pathname === '/jogos'
   const [cupom, setCupom] = useState({})
   const [feitas, setFeitas] = useState(0)
 
@@ -59,7 +61,7 @@ export function PalpitesProvider({ children }) {
   return (
     <PalpitesContext.Provider value={valor}>
       {children}
-      {dados && (
+      {naTela && dados && (
         <CupomAposta
           escolhas={escolhas}
           regras={dados.regras}
@@ -73,7 +75,7 @@ export function PalpitesProvider({ children }) {
           }}
         />
       )}
-      {!dados && erro && quantas > 0 && (
+      {naTela && !dados && erro && quantas > 0 && (
         <button type="button" onClick={recarregar} className="fixed inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 min-h-12 rounded-xl bg-red-500 text-sm font-semibold text-white lg:bottom-3 lg:left-64">
           Não deu para abrir a aposta. Tentar de novo
         </button>

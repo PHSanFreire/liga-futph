@@ -258,7 +258,7 @@ export default function Layout() {
       <OrigensProvider>
       <PendenciasProvider>
       <PalpitesProvider>
-        <div className="min-h-dvh lg:pl-60">
+        <div className="relative min-h-dvh overflow-x-clip lg:pl-60">
           <Sidebar itens={itens} />
           <div className="mx-auto min-h-dvh max-w-2xl lg:max-w-[1280px]">
             <div ref={medirTopo} className="sticky top-0 z-10">

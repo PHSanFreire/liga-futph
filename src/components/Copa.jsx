@@ -21,7 +21,7 @@ function Grupo({ numero, linhas, partidas, classificam, nomes, meuClubeId }) {
   return (
     <section>
       <h3 className="mb-1.5 text-sm font-semibold">Grupo {numero}</h3>
-      <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
+      <div className="relative overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
         <table className="w-full text-[11px] tabular-nums">
           <thead className="text-slate-500">
             <tr>

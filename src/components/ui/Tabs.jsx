@@ -2,7 +2,7 @@ import { mostrarNaBarra } from '../../lib/rolagem.js'
 // opcoes: lista de [chave, rótulo]. Pílulas que rolam para o lado quando não cabem; a ativa brilha.
 export default function Tabs({ opcoes, ativa, aoMudar, className = 'mb-3' }) {
   return (
-    <div role="group" className={`flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] ${className}`}>
+    <div role="group" className={`flex gap-1.5 relative overflow-x-auto pb-1 [scrollbar-width:none] ${className}`}>
       {opcoes.map(([chave, rotulo]) => (
         <button
           key={chave}

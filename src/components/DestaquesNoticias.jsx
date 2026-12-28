@@ -9,7 +9,7 @@ import { nomeDaCompeticao } from '../lib/superligas.js'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import GolsDaPartida from './GolsDaPartida.jsx'
-import Odds, { OddsTexto } from './Odds.jsx'
+import Odds from './Odds.jsx'
 import PosBadge from './PosBadge.jsx'
 import Card from './ui/Card.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
@@ -62,7 +62,6 @@ function Partida({ item, nome, aoAbrir }) {
           <LinhaDoTime id={item.clube_a_id} nome={nome(item.clube_a_id)} gols={item.gols_a} venceu={saldo >= 0} />
           <LinhaDoTime id={item.clube_b_id} nome={nome(item.clube_b_id)} gols={item.gols_b} venceu={saldo <= 0} />
         </span>
-        <OddsTexto id={item.partida_id} />
         <span className="truncate text-[11px] text-slate-500">
           {data(item.dia)} · {nomeDaCompeticao(item.competicao, superliga)} · {item.detalhe}
         </span>
@@ -100,8 +99,8 @@ function Transferencia({ item, nome }) {
 function Proximo({ item, nome }) {
   const superliga = useOrigens().superligas.get(item.clube_a_id)
   return (
-    <Card interativo className="flex h-full min-h-32 flex-col gap-2 p-3">
-      <Link to="/jogos" className="flex flex-1 flex-col gap-2">
+    <Link to="/jogos" className="block h-full">
+      <Card interativo className="flex h-full min-h-32 flex-col gap-2 p-3">
         <Motivo item={item} />
         <span className="flex flex-1 flex-col justify-center gap-1.5">
           {[item.clube_a_id, item.clube_b_id].map((id) => (
@@ -111,13 +110,15 @@ function Proximo({ item, nome }) {
             </span>
           ))}
         </span>
-        <span className="text-xs font-semibold text-emerald-400">{dataHoraJogo(item.status)}</span>
+        <span className="flex flex-col text-xs font-semibold text-emerald-400">
+          {dataHoraJogo(item.status)}
+          <Odds id={item.partida_id} />
+        </span>
         <span className="truncate text-[11px] text-slate-500">
           {nomeDaCompeticao(item.competicao, superliga)} · {item.detalhe}
         </span>
-      </Link>
-      <Odds id={item.partida_id} />
-    </Card>
+      </Card>
+    </Link>
   )
 }
 
@@ -158,7 +159,7 @@ export default function DestaquesNoticias({ itens, nomes, direita }) {
   return (
     <aside aria-label="Notícias principais" className="shrink-0 lg:order-2 lg:w-80 lg:overflow-y-auto lg:[scrollbar-width:thin]">
       <SectionTitle className="mb-2" direita={direita}>Principais</SectionTitle>
-      <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
+      <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 relative overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
         {itens.map((item) => (
           <li key={`${item.item_tipo}-${item.ref_id}`} className={`shrink-0 snap-start lg:w-auto ${itens.length === 1 ? 'w-full' : 'w-[78%] sm:w-72'}`}>
             {item.item_tipo === 'partida' ? <Partida item={item} nome={nome} aoAbrir={setAberta} /> : item.item_tipo === 'proximo' ? <Proximo item={item} nome={nome} /> : item.item_tipo === 'lesao' ? <Lesao item={item} nome={nome} /> : <Transferencia item={item} nome={nome} />}

@@ -197,7 +197,7 @@ function Movimentos({ movimentos, usuarios }) {
       {lista.length === 0 ? (
         <EmptyState>Sem movimentos de rake</EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
+        <div className="relative overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
           <table className="w-full min-w-[40rem] text-xs">
             <thead className="text-slate-500">
               <tr>

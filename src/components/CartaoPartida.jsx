@@ -57,8 +57,8 @@ export default function CartaoPartida({ partida: p, nomes, meuClubeId, resultado
           {situacoes[p.status] && <span className="font-semibold text-amber-300"> · {situacoes[p.status]}</span>}
           {expansivel && <span aria-hidden="true"> {aberto ? '▲' : '▼'}</span>}
         </span>
+        {p.status === 'agendada' && <Odds id={p.id} className="block text-center" />}
       </Resumo>
-      <Odds id={p.id} className="px-3 pb-3" />
       {expansivel && aberto && (
         <div className="border-t border-slate-800 p-3">
           <GolsDaPartida partida={p} />

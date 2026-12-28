@@ -118,7 +118,7 @@ function TabelaElenco({ jogadores }) {
       <p className="text-xs text-slate-400">
         {jogadores.length} {jogadores.length === 1 ? 'jogador' : 'jogadores'}
       </p>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[29rem] text-sm">
           <thead>
             <tr className="text-[10px] text-slate-500 uppercase">

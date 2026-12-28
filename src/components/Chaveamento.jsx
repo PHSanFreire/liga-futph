@@ -170,7 +170,7 @@ function Colunas({ fases, inicio, fim, limite, aoMostrarMais, arvoreOk, meuClube
   colunas.forEach(({ fase, ligadaAntes }, i) => niveis.push(!fase.naArvore ? -1 : ligadaAntes ? niveis[i - 1] + 1 : 0))
 
   return (
-    <div className="flex gap-8 overflow-x-auto pb-4">
+    <div className="flex gap-8 relative overflow-x-auto pb-4">
       {colunas.map(({ fase, ligadaAntes }, ci) => {
         const altura = fase.naArvore ? ALTURA * 2 ** niveis[ci] : ALTURA
         const temProxima = arvoreOk && fase.naArvore && janela[ci + 1]?.naArvore

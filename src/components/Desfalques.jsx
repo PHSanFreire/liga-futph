@@ -20,7 +20,7 @@ const seletor = 'min-w-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py
 // Todos os indisponíveis, com o clube do contrato ativo
 async function buscarDesfalques() {
   const indisponiveis = await buscarEmBlocos(
-    () => supabase.from('indisponibilidades').select('jogador_id, motivo, jogos_restantes, gravidade, volta_em').order('jogador_id'),
+    () => supabase.from('indisponibilidades').select('jogador_id, motivo, jogos_restantes, gravidade, detalhe, volta_em').order('jogador_id'),
     (i) => i.jogador_id,
   )
   const ids = indisponiveis.map((i) => i.jogador_id)

@@ -39,7 +39,7 @@ function Ranking({ linhas, copa, nomes, meuClubeId }) {
   const comecou = linhas.some((l) => Number(l.jogos) > 0)
   return (
     <>
-      <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900 lg:overflow-visible">
+      <div className="relative overflow-x-auto rounded-xl border border-slate-800 bg-slate-900 lg:overflow-visible">
         <table className="w-full text-[11px] tabular-nums lg:text-sm">
           <thead className="text-slate-500 [&_th]:bg-slate-900">
             <tr>

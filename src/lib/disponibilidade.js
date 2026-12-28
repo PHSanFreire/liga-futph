@@ -12,7 +12,7 @@ export async function buscarDisponibilidade(jogadorIds) {
     await supabase.from('temporadas').select('id').eq('ativa', true).order('id', { ascending: false }).limit(1).maybeSingle(),
   )
   const [indisponiveis, cartoes] = await Promise.all([
-    supabase.from('indisponibilidades').select('jogador_id, motivo, jogos_restantes, gravidade, desde, volta_em').in('jogador_id', jogadorIds).then(exigir),
+    supabase.from('indisponibilidades').select('jogador_id, motivo, jogos_restantes, gravidade, detalhe, desde, volta_em').in('jogador_id', jogadorIds).then(exigir),
     temporada
       ? supabase.from('cartoes').select('jogador_id, amarelos, vermelhos').eq('temporada_id', temporada.id).in('jogador_id', jogadorIds).then(exigir)
       : [],
@@ -45,7 +45,10 @@ export const textoFora = (i, hoje) =>
 
 const gravidades = { leve: 'Lesão leve', media: 'Lesão média', grave: 'Lesão grave', vermelho: 'Cartão vermelho', amarelos: 'Acúmulo de amarelos' }
 
-export const textoGravidade = (i) => gravidades[i.gravidade] ?? ''
+// Por que levou o vermelho (suspensão antiga não tem)
+const vermelhos = { segundo_amarelo: 'segundo amarelo', impediu_gol: 'impediu um gol', falta_violenta: 'falta violenta', agressao: 'agressão' }
+
+export const textoGravidade = (i) => [gravidades[i.gravidade], vermelhos[i.detalhe]].filter(Boolean).join(': ')
 
 // Contagem até a próxima suspensão: a cada 5 amarelos o jogador cumpre um jogo
 export function textoAmarelos(cartoes) {

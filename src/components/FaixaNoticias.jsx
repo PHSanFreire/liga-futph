@@ -5,7 +5,7 @@ import { data, moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Escudo from './Escudo.jsx'
-import { OddsTexto } from './Odds.jsx'
+import Odds from './Odds.jsx'
 
 const VELOCIDADE = 28 // pixels por segundo
 
@@ -21,10 +21,11 @@ function Item({ item, nome }) {
     <Link
       to={jogo ? `/clubes/${item.clube_a_id}` : `/jogadores?jogador=${item.jogador_id}`}
       draggable="false"
-      className="flex h-20 max-w-[24rem] flex-col justify-center gap-1 rounded-xl border border-slate-800 bg-slate-900 px-3 text-sm font-medium whitespace-nowrap hover:border-emerald-400/60"
+      className="flex h-16 max-w-[24rem] flex-col justify-center gap-1 rounded-xl border border-slate-800 bg-slate-900 px-3 text-sm font-medium whitespace-nowrap hover:border-emerald-400/60"
     >
       <span className="text-[11px] font-semibold text-ouro">
         {item.motivo} <span className="font-normal text-slate-500">· {data(item.dia)}</span>
+        {item.item_tipo === 'proximo' && <Odds id={item.ref_id} className="ml-2" />}
       </span>
       <span className="flex items-center gap-1.5">
         {jogo ? (
@@ -47,7 +48,6 @@ function Item({ item, nome }) {
           </>
         )}
       </span>
-      {jogo && <OddsTexto id={item.ref_id} />}
     </Link>
   )
 }
@@ -107,7 +107,7 @@ export default function FaixaNoticias({ superligaId, nivel, copaId, nomes, class
       onTouchCancel={soltar(2500)}
       onFocus={segurar}
       onBlur={soltar(300)}
-      className={`min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
+      className={`min-w-0 relative overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
     >
       <ul className="flex w-max">
         {[0, 1].flatMap((copia) =>

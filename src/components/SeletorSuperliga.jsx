@@ -7,7 +7,7 @@ export default function SeletorSuperliga({ superligas, ativa, aoEscolher, comTod
   const opcoes = [...(comTodas ? [[null, 'Todas']] : []), ...superligas.map((s) => [s.id, nomeCurto(s)])]
 
   return (
-    <div role="group" aria-label="Superliga" className={`flex gap-1.5 overflow-x-auto pb-1 ${className}`}>
+    <div role="group" aria-label="Superliga" className={`flex gap-1.5 relative overflow-x-auto pb-1 ${className}`}>
       {opcoes.map(([id, rotulo]) => (
         <button
           key={id ?? 'todas'}

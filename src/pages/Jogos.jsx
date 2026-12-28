@@ -189,7 +189,7 @@ export default function Jogos() {
 
   return (
     <section>
-      <h2 className="text-xl font-semibold">Próximos jogos</h2>
+      <h2 className="text-xl font-semibold">Bets</h2>
       <Tabs opcoes={[['jogos', 'Jogos'], ['apostas', 'Minhas apostas'], ['ranking', 'Ranking'], ['casa', 'A casa']]} ativa={aba} aoMudar={(a) => setParams(a === 'jogos' ? {} : { aba: a }, { replace: true })} className="mt-3 mb-2" />
       {aba === 'jogos' && (
         <p className="mb-3 text-sm text-slate-400">

@@ -1,4 +1,4 @@
-import { Briefcase, CalendarDays, ChevronRight, Coins, Lightbulb, Newspaper, Search, Shield, Sprout, Star, Trophy, UserPlus, Users } from 'lucide-react'
+import { Briefcase, ChevronRight, Coins, Dices, Lightbulb, Newspaper, Search, Shield, Sprout, Star, Trophy, UserPlus, Users } from 'lucide-react'
 import { useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import AlertasDoClube from '../components/AlertasDoClube.jsx'
@@ -28,7 +28,7 @@ const quadros = (temClube) => [
   ['/meu-clube', 'Meu Clube', Star],
   ['/liga', 'Competições', Trophy],
   ['/mercado', 'Mercado', Briefcase, true],
-  ['/jogos', 'Jogos', CalendarDays],
+  ['/jogos', 'Bets', Dices],
   temClube ? ['/mercado?aba=sugestoes', 'Contratar', UserPlus] : ['/escolher-clube', 'Escolher clube', UserPlus],
   ['/clubes', 'Clubes', Shield],
   ['/jogadores', 'Jogadores', Search],
@@ -110,7 +110,7 @@ function ResumoDoClube({ clube, posicao, proximo, resultados, porId }) {
           ) : (
             <p className="text-sm text-slate-400">Nenhum jogo marcado.</p>
           )}
-          <Odds id={proximo?.id} className="mt-1.5" />
+          <Odds id={proximo?.id} className="block" />
           <div className="mt-1.5">
             <UltimosResultados resultados={resultados} />
           </div>
