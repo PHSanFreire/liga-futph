@@ -30,6 +30,7 @@ export const ACOES = {
   salvar_escalacao_livre: 'salvar a escalação',
   escalacao_automatica: 'ligar a escalação automática',
   escalacao_anterior: 'voltar à escalação anterior',
+  jogar_no_sacrificio: 'pôr um jogador para jogar no sacrifício',
   definir_preparacao: 'mudar o treino',
   contratar_staff: 'contratar para a comissão',
   renovar_staff: 'renovar com a comissão',

@@ -135,9 +135,9 @@ function Consulta({ clubeId, dados, numeros, todos, fora, energias }) {
 // Campo com a escalação titular do clube (traz o próprio título) + reservas.
 // clubeId: clube a mostrar; fora: Map (jogador_id) de indisponíveis, opcional; energias: Map de useEnergiaElenco, opcional;
 // podeEditar: o dono muda formação e jogadores direto no campo (EditorEscalacao); aoRenovar(jogador_id): abre a renovação;
-// urgentes: avisos para a barrinha; humores: Map para a carinha dos reservas;
+// aoMudarTime(): depois de salvar, para a tela reler quem está fora; urgentes: avisos para a barrinha; humores: Map para a carinha dos reservas;
 // versao: qualquer valor que, ao mudar, recarrega os dados (ex.: escalação refeita).
-export default function CampoEscalacao({ clubeId, fora, versao, energias, podeEditar = false, aoRenovar, urgentes, humores }) {
+export default function CampoEscalacao({ clubeId, fora, versao, energias, podeEditar = false, aoRenovar, aoMudarTime, urgentes, humores }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const buscar = useCallback(async () => ({ data: await buscarEscalacaoDoClube(clubeId, podeEditar) }), [clubeId, versao, podeEditar])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true, guardar: chaves.escalacao(clubeId, podeEditar) })
@@ -175,7 +175,10 @@ export default function CampoEscalacao({ clubeId, fora, versao, energias, podeEd
         numeros={pronto.numeros}
         fora={fora}
         energias={energias}
-        aoGravar={recarregar}
+        aoGravar={() => {
+          recarregar()
+          aoMudarTime?.()
+        }}
         aoRenovar={aoRenovar}
         urgentes={urgentes}
         humores={humores}

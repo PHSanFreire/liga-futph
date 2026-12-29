@@ -68,7 +68,7 @@ function MeuTime({ clubeId, escalacao }) {
           Não foi possível carregar lesões e suspensões.
         </p>
       )}
-      {fora.size > 0 && (
+      {[...fora.values()].some((i) => !i.sacrificio) && (
         <p className="mb-3 rounded-xl border border-red-800 bg-red-950/50 p-3 text-xs text-red-300">
           Há titular indisponível nesta escalação. O sistema refaz o time antes do próximo jogo.
         </p>

@@ -69,6 +69,7 @@ export default function MeuClube() {
   const avisar = useToast()
   const [negociando, setNegociando] = useState(null)
   const fecharNegociacao = useCallback(() => setNegociando(null), [])
+  const [versaoTime, setVersaoTime] = useState(0) // sobe quando alguém é liberado ou não para jogar no sacrifício: o campo relê
   const [vendo, setVendo] = useState(null) // jogador com a página aberta
   const [ajuste, setAjuste] = useState(null) // janela aberta: 'treino' | 'estadio'
   const fecharAjuste = useCallback(() => setAjuste(null), [])
@@ -184,7 +185,7 @@ export default function MeuClube() {
       </Roda>
       <div className="min-w-0">
       <div id="escalacao" className="mt-4 scroll-mt-[calc(var(--topo)+0.5rem)] lg:mt-0">
-        <CampoEscalacao key={meuClube.id} clubeId={meuClube.id} fora={disponibilidade?.fora} energias={energias} podeEditar aoRenovar={setRenovando} urgentes={pediramParaSair} humores={humores} />
+        <CampoEscalacao key={meuClube.id} clubeId={meuClube.id} fora={disponibilidade?.fora} energias={energias} podeEditar versao={versaoTime} aoRenovar={setRenovando} aoMudarTime={recarregar} urgentes={pediramParaSair} humores={humores} />
       </div>
 
       <div id="elenco" className="scroll-mt-[var(--topo)]">
@@ -215,7 +216,16 @@ export default function MeuClube() {
           Não foi possível carregar lesões e suspensões.
         </p>
       )}
-      {disponibilidade && <Enfermaria jogadores={elenco} fora={disponibilidade.fora} />}
+      {disponibilidade && (
+        <Enfermaria
+          jogadores={elenco}
+          fora={disponibilidade.fora}
+          aoMudar={() => {
+            recarregar()
+            setVersaoTime((v) => v + 1)
+          }}
+        />
+      )}
 
       <BaseClube
         key={`base-${meuClube.id}`}

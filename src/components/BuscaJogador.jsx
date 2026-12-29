@@ -59,7 +59,7 @@ function Clube({ id, nome }) {
 function Lesao({ l }) {
   return (
     <>
-      {data(l.data)} · fora por {tempoDaLesao(l.jogos)}
+      {data(l.data)} · previsão inicial de {tempoDaLesao(l.jogos)}
       {l.clube && (
         <>
           {' · '}

@@ -1,4 +1,4 @@
-import { tempoDaLesao } from '../lib/disponibilidade.js'
+import { textoDaNoticia } from '../lib/disponibilidade.js'
 import { HeartPulse, Medal, Pause, Play } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -170,6 +170,7 @@ function CartaoProposta({ item, nomes, meuClubeId }) {
 
 // Lesão que virou notícia: valor é o número de jogos fora; status, a gravidade
 function CartaoLesao({ item, nomes, meuClubeId }) {
+  const { texto, boa } = textoDaNoticia(item.status, item.valor)
   return (
     <li className={`${caixa(Boolean(meuClubeId) && item.clube_a_id === meuClubeId)} flex items-start gap-3 p-3`}>
       <HeartPulse aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-red-400" />
@@ -181,7 +182,7 @@ function CartaoLesao({ item, nomes, meuClubeId }) {
           </span>
         </p>
         <p className="mt-1 text-xs text-slate-400">
-          <b className="text-red-400">{item.status}</b>: fica fora por {tempoDaLesao(item.valor)}
+          <b className={boa ? 'text-success-400' : 'text-red-400'}>{item.status}</b>: {texto}
         </p>
       </div>
     </li>

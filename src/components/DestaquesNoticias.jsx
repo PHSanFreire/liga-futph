@@ -2,7 +2,7 @@ import { CalendarDays, Coins, Flame, Handshake, HeartPulse, Medal, Star, Swords,
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useOrigens } from '../contexts/origens.js'
-import { tempoDaLesao } from '../lib/disponibilidade.js'
+import { textoDaNoticia } from '../lib/disponibilidade.js'
 import { data, moeda } from '../lib/formato.js'
 import { dataHoraJogo } from '../lib/partidas.js'
 import HoraReal from './HoraReal.jsx'
@@ -129,8 +129,9 @@ function Proximo({ item, nome }) {
   )
 }
 
-// Lesão: valor é o número de jogos fora
+// Lesão ou mudança de prazo dela: valor em semanas
 function Lesao({ item, nome }) {
+  const { texto, boa } = textoDaNoticia(item.motivo, item.valor)
   return (
     <Link to={`/jogadores?jogador=${item.jogador_id}`} className="block h-full">
       <Card interativo className="flex h-full min-h-32 flex-col gap-2 p-3">
@@ -147,7 +148,7 @@ function Lesao({ item, nome }) {
           </span>
         </span>
         <span className="flex items-baseline justify-between gap-2">
-          <span className="text-sm font-bold text-red-400">Fora por {tempoDaLesao(item.valor)}</span>
+          <span className={`text-sm font-bold first-letter:uppercase ${boa ? 'text-success-400' : 'text-red-400'}`}>{texto}</span>
           <span className="shrink-0 text-[11px] text-slate-500">{data(item.dia)}</span>
         </span>
       </Card>

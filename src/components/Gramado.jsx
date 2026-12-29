@@ -37,7 +37,7 @@ function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia
       style={{ left: `${titular.x}%`, top: `${titular.y}%` }}
     >
       <span
-        className={`flex size-9 items-center justify-center rounded-full border-2 text-sm font-bold tabular-nums shadow-md ${grande ? 'xl:size-12 xl:text-lg' : ''} ${selecionado ? 'scale-110 ring-4 ring-white' : indisponivel ? 'ring-2 ring-red-500' : ''}`}
+        className={`flex size-9 items-center justify-center rounded-full border-2 text-sm font-bold tabular-nums shadow-md ${grande ? 'xl:size-12 xl:text-lg' : ''} ${selecionado ? 'scale-110 ring-4 ring-white' : indisponivel ? `ring-2 ${indisponivel.sacrificio ? 'ring-amber-400' : 'ring-red-500'}` : ''}`}
         style={{ backgroundColor: cor.fundo, borderColor: cor.borda, color: cor.texto }}
       >
         {numero ?? '—'}
@@ -156,7 +156,7 @@ export default function Gramado({ noCampo, numeros, fora, energias, selecionado 
           comDedo={comDedo}
           arrastando={arrasto?.slot === t.slot}
           numero={numeros.get(t.jogador_id)}
-          indisponivel={fora?.has(t.jogador_id)}
+          indisponivel={fora?.get(t.jogador_id)}
           energia={energias?.get(t.jogador_id)?.energia}
           selecionado={selecionado === t.slot}
           apagado={selecionado != null && selecionado !== t.slot}

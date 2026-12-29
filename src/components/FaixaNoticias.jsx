@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { Link } from 'react-router-dom'
-import { tempoDaLesao } from '../lib/disponibilidade.js'
+import { textoDaNoticia } from '../lib/disponibilidade.js'
 import { data, moeda } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { buscarNoticiasDaSerie, chaves } from '../lib/telas.js'
@@ -39,7 +39,7 @@ function Item({ item, nome }) {
         ) : item.item_tipo === 'lesao' ? (
           <>
             <span className="truncate">{item.jogador_nome}</span>
-            <span className="text-xs text-red-400">fora por {tempoDaLesao(item.valor)}</span>
+            <span className={`text-xs ${textoDaNoticia(item.motivo).boa ? 'text-success-400' : 'text-red-400'}`}>{textoDaNoticia(item.motivo, item.valor).texto}</span>
           </>
         ) : item.item_tipo === 'caixa' ? (
           // Boato da imprensa sobre o dinheiro do clube: o texto vem em jogador_nome

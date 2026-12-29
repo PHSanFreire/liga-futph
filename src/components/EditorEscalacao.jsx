@@ -1,8 +1,10 @@
-import { ArrowLeftRight, BatteryLow, Check, ChevronDown, FileText, Gauge, History, Move, Pencil, RotateCcw, Shirt, Sparkles, Wand2 } from 'lucide-react'
+import { ArrowLeftRight, BatteryLow, Check, ChevronDown, FileText, Gauge, HeartPulse, History, Move, Pencil, RotateCcw, Shirt, Sparkles, Wand2 } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
+import { useLiga } from '../contexts/liga.js'
 import { useToast } from '../contexts/toast.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { erroDoDesenho, funcaoNoCampo, funcoesPerto, nomeDoDesenho, posicaoNoLugar, posicionarLivre } from '../lib/campoLivre.js'
+import { emDuvida } from '../lib/disponibilidade.js'
 import { distribuir, modeloDe, perdaNoLugar } from '../lib/escalacao.js'
 import { posicionarTitulares } from '../lib/formacoes.js'
 import { nomeCurto } from '../lib/nomes.js'
@@ -25,8 +27,11 @@ import Tabs from './ui/Tabs.jsx'
 const FORA = 100 // indisponível só entra se não houver mais ninguém
 const MOTIVOS = { suspensao: 'suspenso', lesao: 'machucado' }
 
+const motivoFora = (i, hoje) => (emDuvida(i, hoje) ? (i.sacrificio ? 'no sacrifício' : 'não está 100%') : (MOTIVOS[i.motivo] ?? 'indisponível'))
+
 // Linha de um jogador: a nota já é a do lugar pedido (lugar nulo = a de origem). detalhe: linha extra
 function Reserva({ j, nota, desconto, fora, energia, humor, detalhe, aoTocar }) {
+  const { hoje } = useLiga()
   return (
     <button type="button" onClick={aoTocar} className="flex min-h-11 w-full items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-2 py-1.5 text-left hover:border-emerald-400/50">
       <PosBadge pos={j.posicao} />
@@ -36,7 +41,7 @@ function Reserva({ j, nota, desconto, fora, energia, humor, detalhe, aoTocar }) 
           <span className="min-w-0 truncate">{nomeCurto(j.nome)}</span>
           <CaraZangada humor={humor} className="size-3.5" />
         </span>
-        {fora && <span className="block text-[10px] font-semibold text-red-300">{MOTIVOS[fora.motivo] ?? 'indisponível'}</span>}
+        {fora && <span className={`block text-[10px] font-semibold ${emDuvida(fora, hoje) ? 'text-amber-300' : 'text-red-300'}`}>{motivoFora(fora, hoje)}</span>}
         {detalhe && <span className="block text-[11px] text-slate-400">{detalhe}</span>}
         {energia != null && <span className="sr-only">Energia {energia} de 100</span>}
         <BarraEnergia valor={energia} className="mt-1 h-1 w-full max-w-20" />
@@ -56,6 +61,7 @@ function Reserva({ j, nota, desconto, fora, energia, humor, detalhe, aoTocar }) 
 export default function EditorEscalacao({ clubeId, base, elenco, titulares, numeros, fora, energias, aoGravar, aoRenovar, urgentes, humores }) {
   const { modelos, perdas } = base
   const avisar = useToast()
+  const { hoje } = useLiga()
   const { ocupado, executar } = useAcao()
   const porId = useMemo(() => new Map([...titulares.map((t) => [t.jogador_id, t.jogador]), ...elenco.map((j) => [j.id, j])]), [elenco, titulares])
 
@@ -65,7 +71,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
   const valorEm = (j, lugar) => {
     const energia = energias?.get(j.id)?.energia ?? 100
     const cansaco = 0.08 * Math.min(Math.max((92 - energia) / 42, 0), 1)
-    return j.nota * (1 - cansaco) - perda(j, lugar) - (fora?.has(j.id) ? FORA : 0)
+    return j.nota * (1 - cansaco) - perda(j, lugar) - (!fora?.has(j.id) ? 0 : fora.get(j.id).sacrificio ? j.nota * 0.08 : FORA)
   }
 
   const [gravado] = useState(() => {
@@ -114,6 +120,10 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
 
   // Titular da escalação do dono que não pode jogar agora: quem entra no lugar dele
   const cobertos = mudou || base.auto ? [] : base.plano.filter((p) => !titulares.some((t) => t.slot === p.slot && t.jogador_id === p.jogador_id))
+
+  // Quem não está 100% e entrou agora no time: ao salvar, joga no sacrifício (_sacrificio_ao_salvar no banco)
+  const noSacrificio = time.filter((id) => emDuvida(fora?.get(id), hoje) && (fora.get(id).sacrificio || !gravado.time.includes(id))).map((id) => nomeCurto(porId.get(id).nome))
+  const doMenu = menu != null ? fora?.get(time[menu]) : null
 
   function aplicar(novo) {
     setMenu(null)
@@ -218,7 +228,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
         urgentes={urgentes}
         trocas={cobertos.map((p) => {
           const entra = titulares.find((t) => t.slot === p.slot)?.jogador
-          return { chave: `t-${p.slot}`, texto: `${nomeCurto(porId.get(p.jogador_id)?.nome ?? 'Um titular')} não joga a próxima${entra ? `, entra ${nomeCurto(entra.nome)}` : ''}` }
+          return { chave: `t-${p.slot}`, texto: `${nomeCurto(porId.get(p.jogador_id)?.nome ?? 'Um titular')} ${emDuvida(fora?.get(p.jogador_id), hoje) ? 'não está 100%' : 'não joga a próxima'}${entra ? `, entra ${nomeCurto(entra.nome)}` : ''}` }
         })}
       />
       <SectionTitle
@@ -276,7 +286,21 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
               ...(menu === 0 ? [] : [{ chave: 'mover', rotulo: 'Mover', Icone: Move, aoEscolher: () => { setEscolha({ tipo: 'mover', lugar: menu }); setMenu(null) } }]),
               ...(menu === 0 ? [] : [{ chave: 'funcao', rotulo: 'Função', Icone: Shirt, aoEscolher: () => { setFuncaoDe(menu); setMenu(null) } }]),
               { chave: 'caracteristicas', rotulo: 'Qualidades', Icone: Gauge, aoEscolher: verFicha('caracteristicas') },
-              { chave: 'contrato', rotulo: 'Contrato', Icone: FileText, aoEscolher: verFicha('contrato') },
+              // Titular que não está 100%: o lugar do Contrato vira a decisão de ele jogar (só cabem cinco opções no celular)
+              !mudou && emDuvida(doMenu, hoje)
+                ? {
+                    chave: 'sacrificio',
+                    rotulo: doMenu.sacrificio ? 'Deixar fora' : 'Pôr p/ jogar',
+                    Icone: HeartPulse,
+                    destaque: true,
+                    aoEscolher: () => {
+                      const nome = nomeCurto(porId.get(time[menu]).nome)
+                      const sim = !doMenu.sacrificio
+                      setMenu(null)
+                      executar('jogar_no_sacrificio', { p_jogador: time[menu], p_sim: sim }, sim ? `${nome} joga no sacrifício.` : `${nome} fica fora até se recuperar.`, aoGravar)
+                    },
+                  }
+                : { chave: 'contrato', rotulo: 'Contrato', Icone: FileText, aoEscolher: verFicha('contrato') },
               // Com seis opções o arco não cabe no celular: na linha, o histórico fica só na aba da janela de Qualidades
               ...(menu === 0 ? [{ chave: 'historico', rotulo: 'Histórico', Icone: History, aoEscolher: verFicha('historico') }] : []),
             ]}
@@ -292,6 +316,11 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
           <p className="mb-2 text-center text-xs text-slate-400">
             Você mudou o time (média {media.toFixed(1).replace('.', ',')}). Só vale depois de salvar.
           </p>
+          {noSacrificio.length > 0 && (
+            <p className="mb-2 text-center text-xs text-amber-300">
+              No sacrifício: {noSacrificio.join(', ')}. Pode render menos e tem risco de recaída.
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <button type="button" disabled={ocupado} onClick={desfazer} className="min-h-11 rounded-lg border border-slate-700 px-3 text-sm font-medium disabled:opacity-40">
               Desfazer
