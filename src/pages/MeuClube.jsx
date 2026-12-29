@@ -1,7 +1,8 @@
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
-import { ClipboardList, Dumbbell, HeartPulse, Landmark, Smile, Sprout, UserMinus, UserPlus, Users, UsersRound } from 'lucide-react'
+import { ClipboardList, Dumbbell, Handshake, HeartPulse, Landmark, Smile, Sprout, UserMinus, UserPlus, Users, UsersRound } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
+import Amistosos from '../components/Amistosos.jsx'
 import BaseClube from '../components/BaseClube.jsx'
 import CentroDoClube from '../components/CentroDoClube.jsx'
 import CampoEscalacao from '../components/CampoEscalacao.jsx'
@@ -61,6 +62,9 @@ export default function MeuClube() {
   const renovando = Number(params.get('renovar')) || null
   const setRenovando = useCallback((id) => setParams(id ? { renovar: String(id) } : {}, { replace: true }), [setParams])
   const fecharRenovacao = useCallback(() => setRenovando(null), [setRenovando])
+  // ?amistosos=1: vem do aviso de convite e da roda
+  const verAmistosos = params.has('amistosos')
+  const fecharAmistosos = useCallback(() => setParams({}, { replace: true }), [setParams])
   const { alertas, atualizar: atualizarAlertas } = usePendencias()
   const avisar = useToast()
   const [negociando, setNegociando] = useState(null)
@@ -156,6 +160,7 @@ export default function MeuClube() {
   const naRoda = [
     { chave: 'escalacao', rotulo: 'Escalação', Icone: ClipboardList, para: '/meu-clube#escalacao' },
     { chave: 'elenco', rotulo: 'Elenco', Icone: UsersRound, para: '/meu-clube#elenco' },
+    { chave: 'amistosos', rotulo: 'Amistosos', Icone: Handshake, para: '/meu-clube?amistosos=1', selo: alertas?.amistosos?.length },
     { chave: 'treino', rotulo: 'Treino', Icone: Dumbbell, aoTocar: () => setAjuste('treino') },
     ...(deptos ? [{ chave: 'contratar', rotulo: 'Contratar', Icone: UserPlus, para: '/mercado?aba=sugestoes' }] : []),
     { chave: 'base', rotulo: 'Base', Icone: Sprout, para: '/meu-clube#base' },
@@ -291,6 +296,11 @@ export default function MeuClube() {
       {ajuste && (
         <FolhaInferior titulo={ajuste === 'treino' ? 'Treino e rodízio' : 'Estádio'} aoFechar={fecharAjuste} centro larga>
           {ajuste === 'treino' ? <Preparacao porId={porId} /> : <Estadio porId={porId} aoMudar={recarregar} />}
+        </FolhaInferior>
+      )}
+      {verAmistosos && (
+        <FolhaInferior titulo="Amistosos" aoFechar={fecharAmistosos} centro larga>
+          <Amistosos clubeId={meuClube.id} porId={porId} />
         </FolhaInferior>
       )}
       {jogadorNegociando && (

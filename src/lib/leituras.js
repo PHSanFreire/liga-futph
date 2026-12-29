@@ -5,8 +5,8 @@ const VALIDADE = 10 * 1000
 
 // RPCs que só leem (stable no banco). As que não estão aqui contam como ação e apagam o guardado
 const LEITURAS = new Set(
-  `alertas_do_clube artilharia_geral base_clube base_liga caixa_da_casa calendario_pausas_temporada carreira_jogador clubes_a_venda clubes_caixa
-  clubes_com_dono comissao_negociar condicoes_agente_livre condicoes_emprestimo contratacoes_liga copa_chaveamento energia_elenco estadio_clube
+  `alertas_do_clube amistosos_do_clube artilharia_geral base_clube base_liga caixa_da_casa calendario_pausas_temporada carreira_jogador clubes_a_venda clubes_caixa
+  clubes_com_dono comissao_negociar condicoes_agente_livre condicoes_emprestimo contratacoes_liga copa_chaveamento datas_de_amistoso energia_elenco estadio_clube
   estimar_venda_clube estrutura_elenco estrutura_superligas fator_rival feed_noticias historico_jogador humor_elenco jogador_participacao jogos_dos_dias
   ligas_em_montagem listar_jogadores mapa_escudos mapa_nacionalidades_curto mapa_origem_clubes mercado_janela minhas_apostas minhas_esperas minhas_vendas_clube
   negociacoes_liga nomes_reais_ativo noticias_competicao noticias_destaque noticias_lesoes odds_partidas opcoes_do_jogador opiniao_elenco partida_atuacoes

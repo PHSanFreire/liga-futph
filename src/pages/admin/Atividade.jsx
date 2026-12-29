@@ -36,6 +36,8 @@ const TEXTOS = {
   ingresso: 'Mudou o ingresso',
   aposta: 'Fez uma aposta',
   cambio: 'Trocou rake e Eurofic',
+  amistoso: 'Marcou um amistoso',
+  amistoso_resposta: 'Respondeu a um convite de amistoso',
 }
 
 const textoDa = (a) => (a.tipo === 'erro' ? `Tentou ${ACOES[a.acao] ?? a.acao} e não conseguiu` : (TEXTOS[a.tipo] ?? a.tipo))
