@@ -1,6 +1,7 @@
 import { Handshake, Inbox, Lightbulb, Lock, LockOpen, Search, UserRoundCheck, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import AvisoElencoCheio from '../components/AvisoElencoCheio.jsx'
 import { BandeiraClube } from '../components/Bandeira.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import FichaJogador from '../components/FichaJogador.jsx'
@@ -344,6 +345,7 @@ export default function Mercado() {
       {meuClube && !mercadoAberto && <p className="mb-3 text-center text-sm text-amber-300 lg:text-left">Seu clube não pode contratar</p>}
       <div ref={conteudo} className="scroll-mt-[calc(var(--topo)+0.5rem)] max-lg:min-h-[calc(100dvh-var(--topo))]">
       <h3 className="mb-2 font-display text-lg font-bold tracking-wide uppercase">{abas.find(([chave]) => chave === aba)?.[1]}</h3>
+      <AvisoElencoCheio />
       {aba === 'propostas' ? (
         <PropostasClube meuClube={meuClube} porId={dados.porId} parametros={dados.parametros} aoMudou={recarregar} />
       ) : aba === 'sugestoes' ? (

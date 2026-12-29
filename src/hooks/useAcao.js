@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { usePendencias } from '../contexts/pendencias.js'
 import { useToast } from '../contexts/toast.js'
 import { traduzirErro } from '../lib/erros.js'
 import { limparCache } from '../lib/cache.js'
@@ -7,6 +8,7 @@ import { supabase } from '../lib/supabase.js'
 // Única forma de o app alterar dados: chamando funções do banco (rpc).
 export function useAcao() {
   const avisar = useToast()
+  const { atualizar } = usePendencias()
   const [ocupado, setOcupado] = useState(false)
   const emAndamento = useRef(false) // impede toque duplo antes de o botão desabilitar
 
@@ -23,6 +25,7 @@ export function useAcao() {
       limparCache()
       avisar(typeof mensagemSucesso === 'function' ? mensagemSucesso(data) : mensagemSucesso)
       aoConcluir?.()
+      atualizar() // os avisos do clube podem ter mudado (ex.: elenco cheio)
     } catch (e) {
       avisar(traduzirErro(e), 'erro')
     } finally {

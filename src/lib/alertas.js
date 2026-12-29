@@ -5,8 +5,8 @@ const URGENTE = 60 // dias da liga
 
 const faltam = (n) => (n <= 0 ? 'acaba hoje' : n === 1 ? 'falta 1 dia' : `faltam ${n} dias`)
 
-// Só o que é urgente (selo do menu e da roda): contrato com 60 dias ou menos e clube sem treinador
-export const contarUrgentes = (a) => (a ? [...a.contratos, ...a.staff].filter((c) => c.dias <= URGENTE).length + Number(a.vagas.includes('treinador')) : 0)
+// Só o que é urgente (selo do menu e da roda): contrato com 60 dias ou menos, clube sem treinador e elenco cheio com proposta aberta
+export const contarUrgentes = (a) => (a ? Number(a.cheio > 0) + [...a.contratos, ...a.staff].filter((c) => c.dias <= URGENTE).length + Number(a.vagas.includes('treinador')) : 0)
 
 // Lista pronta para a tela: jogos contra outros donos e, depois, do mais grave para o menos. Os dados vêm de alertas_do_clube (PendenciasContext).
 // titulo e texto: caixa do Início; curto: barrinha do Meu Clube
@@ -14,7 +14,10 @@ export function montarAlertas(a) {
   const curtas = a.curtas.map((c) => c.pos)
   const duelos = (a.duelos ?? []).map((d) => ({ chave: `d-${d.id}`, duelo: true, titulo: `Duelo contra ${d.apelido}`, curto: `Duelo contra ${d.apelido} (${d.adversario}), ${data(d.dia)}`, texto: `${d.competicao}, ${d.em_casa ? 'em casa' : 'fora'}.`, para: '/meu-clube#escalacao' }))
   const convites = (a.amistosos ?? []).map((c) => ({ chave: `am-${c.id}`, urgente: false, titulo: `${c.clube} quer um amistoso`, curto: `${c.clube} quer um amistoso em ${data(c.dia)}`, texto: `Dia ${data(c.dia)}. Sem resposta até ${data(c.ate)}, o jogo fica marcado.`, para: '/meu-clube?amistosos=1' }))
+  // cheio: quantas propostas de compra ou empréstimo estão abertas com o elenco no limite (0 = tem vaga)
+  const abertas = `${a.cheio} ${a.cheio === 1 ? 'proposta aberta' : 'propostas abertas'}`
   const outros = [
+    ...(a.cheio > 0 ? [{ chave: 'cheio', urgente: true, titulo: `Elenco cheio: ${a.elenco} jogadores`, curto: `Elenco cheio (${a.elenco}) com ${abertas}`, texto: `Você tem ${abertas}. Sem vaga, ${a.cheio === 1 ? 'ela cai' : 'elas caem'}: venda, empreste ou libere alguém.`, para: '/meu-clube#elenco' }] : []),
     ...convites,
     ...a.vagas.map((f) => ({ chave: `v-${f}`, urgente: f === 'treinador', titulo: `Seu clube está sem ${FUNCOES[f] ?? f}`, curto: `Sem ${FUNCOES[f] ?? f}`, texto: f === 'treinador' ? 'O time inteiro rende menos sem ele.' : 'O cargo vago rende abaixo do normal.', para: '/mercado?aba=treinadores' })),
     ...[
