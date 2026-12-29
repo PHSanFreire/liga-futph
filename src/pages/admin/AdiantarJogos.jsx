@@ -32,11 +32,22 @@ async function buscarSituacao() {
 // Fora do componente: continua valendo se o admin sair da tela e voltar no meio do avanço
 let avancando = false
 
+// A resposta pode se perder com o banco ainda trabalhando. Antes de dar erro, confere por até 90 s se o dia virou
+async function diaVirou(anterior) {
+  for (let i = 0; anterior && i < 18; i += 1) {
+    await new Promise((pronto) => setTimeout(pronto, 5000))
+    const { data: tempo } = await supabase.rpc('liga_tempo')
+    const agora = tempo?.data_liga?.slice(0, 10)
+    if (agora && agora > anterior) return agora
+  }
+  return null
+}
+
 const textoDias = (n) => `${n} ${n === 1 ? 'dia' : 'dias'}`
 
 function Painel({ temporada, agendadas, recarregar, atualizando }) {
   const avisar = useToast()
-  const { atualizar: atualizarData } = useLiga()
+  const { hoje, atualizar: atualizarData } = useLiga()
   const [texto, setTexto] = useState('')
   const [progresso, setProgresso] = useState(null)
   const [resultado, setResultado] = useState(null)
@@ -58,16 +69,25 @@ function Painel({ temporada, agendadas, recarregar, atualizando }) {
     setResultado(null)
     let feitos = 0
     let partidas = 0
-    let dataAtual = null
+    let dataAtual = hoje
     try {
       // Um dia por chamada: o banco corta chamadas com mais de 8s, e vários dias de
       // jogos juntos passariam disso (e nada seria salvo)
       while (feitos < dias) {
         setProgresso(`Avançando… dia ${feitos + 1} de ${dias}`)
-        const resposta = exigir(await supabase.rpc('admin_avancar_dias', { p_dias: 1 }))
+        const { data: resposta, error } = await supabase.rpc('admin_avancar_dias', { p_dias: 1 })
+        if (error) {
+          // Erro de regra (sem permissão, por exemplo) não adianta esperar
+          if (!/lock timeout|statement timeout|sendo processado|fetch|network|load failed|upstream|gateway/i.test(error.message ?? '')) throw error
+          setProgresso(`O banco está terminando o dia ${feitos + 1} de ${dias}…`)
+          const virou = await diaVirou(dataAtual)
+          if (!virou) throw error
+          dataAtual = virou
+        } else {
+          partidas += Number(resposta.partidas_simuladas)
+          dataAtual = resposta.data_liga.slice(0, 10)
+        }
         feitos++
-        partidas += Number(resposta.partidas_simuladas)
-        dataAtual = resposta.data_liga
       }
       const mensagem = `${partidas} partidas simuladas, data agora ${data(dataAtual)}.`
       setResultado({ mensagem })

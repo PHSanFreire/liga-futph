@@ -6,7 +6,10 @@ import { useToast } from './toast.js'
 import { LigaContext } from './liga.js'
 
 const CINCO_MINUTOS = 5 * 60 * 1000
-const ESPERA_EVENTOS = 500
+// Dia novo faz todo app aberto buscar tudo de novo. Espera os dias pararem de mudar e sorteia mais uns segundos,
+// para os aparelhos não baterem no banco juntos (em 28/12/2026 isso deixou o banco lento e travou o avanço de dias)
+const ESPERA_EVENTOS = 4000
+const SORTEIO = 5000
 
 // "2027-03-24" -> "24/03/2027"
 const dataCompleta = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
@@ -59,7 +62,7 @@ export function LigaProvider({ children }) {
   useEffect(() => {
     const primeira = setTimeout(atualizar, 0)
     // Reserva: se o Realtime falhar, a data ainda se atualiza sozinha
-    const timer = setInterval(atualizar, CINCO_MINUTOS)
+    const timer = setInterval(() => document.visibilityState === 'visible' && atualizar(), CINCO_MINUTOS)
     return () => {
       clearTimeout(primeira)
       clearInterval(timer)
@@ -67,7 +70,7 @@ export function LigaProvider({ children }) {
   }, [atualizar])
 
   // Realtime: o banco avisa quando liga_relogio muda. Vários dias de uma vez geram vários
-  // eventos, então espera um instante e usa só o último.
+  // eventos, então espera um instante e usa só o último. App em segundo plano não busca nada: ao voltar, confere a data.
   useEffect(() => {
     if (!usuarioId) return undefined
     let espera = null
@@ -79,7 +82,9 @@ export function LigaProvider({ children }) {
           const nova = payload.new?.data_atual
           if (!nova) return
           clearTimeout(espera)
-          espera = setTimeout(() => aplicarData(String(nova).slice(0, 10)), ESPERA_EVENTOS)
+          espera = setTimeout(() => {
+            if (document.visibilityState === 'visible') aplicarData(String(nova).slice(0, 10))
+          }, ESPERA_EVENTOS + Math.random() * SORTEIO)
         })
         .subscribe((status, erro) => {
           if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.warn('Realtime da liga indisponível:', status, erro?.message ?? '')
