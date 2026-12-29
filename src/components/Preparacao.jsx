@@ -26,20 +26,30 @@ const PRIORIDADES = [
   ['continental', 'Continental'],
 ]
 
-function Opcoes({ titulo, opcoes, atual, ocupado, apagado = false, aoEscolher }) {
+// Uma ou duas competições, em ordem fixa ("liga,continental"). Todas, nenhuma ou as três: 'equilibrado'
+function trocarPrioridade(atual, valor) {
+  if (valor === 'equilibrado') return valor
+  const marcadas = atual.split(',')
+  const novas = ['liga', 'copa', 'continental'].filter((c) => (c === valor) !== marcadas.includes(c))
+  return novas.length === 0 || novas.length === 3 ? 'equilibrado' : novas.join(',')
+}
+
+// varias: atual pode ter mais de um valor, separados por vírgula, e tocar no marcado desmarca
+function Opcoes({ titulo, opcoes, atual, ocupado, varias = false, aoEscolher }) {
+  const marcado = (valor) => (varias ? atual.split(',').includes(valor) : valor === atual)
   const explicacao = opcoes.find(([valor]) => valor === atual)?.[2]
   return (
-    <fieldset disabled={ocupado || apagado} className={apagado ? 'opacity-50' : ''}>
+    <fieldset disabled={ocupado}>
       <legend className="mb-1 text-xs font-semibold text-slate-300">{titulo}</legend>
       <div className={`grid gap-1.5 ${opcoes.length === 3 ? 'grid-cols-3' : 'grid-cols-[1fr_1fr_1fr_1.35fr]'}`}>
         {opcoes.map(([valor, rotulo]) => (
           <button
             key={valor}
             type="button"
-            aria-pressed={valor === atual}
-            onClick={() => valor !== atual && aoEscolher(valor)}
+            aria-pressed={marcado(valor)}
+            onClick={() => (varias || valor !== atual) && aoEscolher(valor)}
             className={`min-h-9 rounded-lg border px-0.5 text-xs font-semibold ${
-              valor === atual ? 'border-emerald-400 bg-emerald-950 text-emerald-400' : 'border-slate-800 bg-slate-900 text-slate-200 hover:border-emerald-400/50'
+              marcado(valor) ? 'border-emerald-400 bg-emerald-950 text-emerald-400' : 'border-slate-800 bg-slate-900 text-slate-200 hover:border-emerald-400/50'
             }`}
           >
             {rotulo}
@@ -93,12 +103,6 @@ export default function Preparacao({ porId }) {
       <Opcoes titulo="Intensidade do treino" opcoes={TREINOS} atual={dados.treino} ocupado={ocupado} aoEscolher={(v) => mudar({ p_treino: v })} />
       <Opcoes titulo="Foco do treino" opcoes={FOCOS} atual={dados.foco} ocupado={ocupado} aoEscolher={(v) => mudar({ p_foco: v })} />
       <div>
-        <Opcoes titulo="Competição que mais importa" opcoes={PRIORIDADES} atual={dados.prioridade} ocupado={ocupado} apagado={!dados.auto && !dados.rodizio} aoEscolher={(v) => mudar({ p_prioridade: v })} />
-        <p className="mt-1.5 text-xs text-slate-400">
-          {dados.auto || dados.rodizio ? 'Nela o time poupa menos; nas outras, poupa mais.' : 'Ligue "Poupar titulares em jogo fácil" para usar.'}
-        </p>
-      </div>
-      <div>
         <label className={`flex min-h-9 items-center justify-between gap-3 text-xs font-semibold text-slate-300 ${dados.auto ? 'opacity-60' : 'cursor-pointer'}`}>
           Poupar titulares em jogo fácil
           <input
@@ -116,6 +120,12 @@ export default function Preparacao({ porId }) {
         </label>
         <p className="text-xs text-slate-400">
           {dados.auto ? 'Sempre ligado na escalação automática.' : 'O sistema troca parte do seu time só naquele jogo e depois volta à sua escalação.'}
+        </p>
+      </div>
+      <div>
+        <Opcoes titulo="Competições que mais importam (até duas)" opcoes={PRIORIDADES} atual={dados.prioridade} ocupado={ocupado} varias aoEscolher={(v) => mudar({ p_prioridade: trocarPrioridade(dados.prioridade, v) })} />
+        <p className="mt-1.5 text-xs text-slate-400">
+          {dados.auto || dados.rodizio ? dados.prioridade === 'equilibrado' ? 'Todas valem igual. Marque uma ou duas para poupar menos nelas.' : 'Nas marcadas o time poupa menos; no resto, poupa mais.' : 'A escolha fica guardada, mas só faz efeito com "Poupar titulares em jogo fácil" ligado.'}
         </p>
       </div>
       {dados.forma != null && (
