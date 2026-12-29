@@ -4,6 +4,7 @@ import { useOrigens } from '../contexts/origens.js'
 import { useSuperligas } from '../hooks/useSuperligas.js'
 import { data, moeda } from '../lib/formato.js'
 import { posicoesDoSetor } from '../lib/posicao.js'
+import AvisoFora from './AvisoFora.jsx'
 import { tempoDaLesao } from '../lib/disponibilidade.js'
 import { nomeCurto, nomeDaSerie } from '../lib/superligas.js'
 import { supabase } from '../lib/supabase.js'
@@ -104,6 +105,7 @@ function Historico({ jogadorId, aoVoltar }) {
           </p>
         )}
 
+        <AvisoFora jogadorId={jogadorId} className="mt-3" />
         {!base && <BotaoNegociar jogadorId={Number(jogadorId)} nome={jogador.nome} clubeId={atual?.clube_id ?? null} className="mt-3 w-full" />}
         <div className="mt-3 space-y-1.5 border-t border-slate-800 pt-3">
           {base ? (
