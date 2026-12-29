@@ -1,5 +1,5 @@
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
-import { ClipboardList, Dumbbell, Handshake, HeartPulse, Landmark, Smile, Sprout, UserMinus, UserPlus, Users, UsersRound } from 'lucide-react'
+import { ClipboardList, Dumbbell, Handshake, Landmark, Smile, Sprout, UserMinus, UserPlus, Users, UsersRound, UserX } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import Amistosos from '../components/Amistosos.jsx'
@@ -169,8 +169,8 @@ export default function MeuClube() {
     ...(deptos ? [{ chave: 'negociar', rotulo: 'Negociar', Icone: UserMinus, para: '/mercado?aba=sugestoes&ver=negociar' }] : []),
     { chave: 'vestiario', rotulo: 'Vestiário', Icone: Smile, para: '/meu-clube#vestiario', selo: pediramParaSair.length, seloUrgente: true },
     fora > 0
-      ? { chave: 'enfermaria', rotulo: 'Lesões', Icone: HeartPulse, para: '/meu-clube#enfermaria', selo: fora, seloUrgente: true }
-      : { chave: 'enfermaria', rotulo: 'Lesões', Icone: HeartPulse, aoTocar: () => avisar('Ninguém machucado ou suspenso.') },
+      ? { chave: 'enfermaria', rotulo: 'Desfalques', Icone: UserX, para: '/meu-clube#enfermaria', selo: fora, seloUrgente: true }
+      : { chave: 'enfermaria', rotulo: 'Desfalques', Icone: UserX, aoTocar: () => avisar('Ninguém machucado ou suspenso.') },
   ]
 
   return (

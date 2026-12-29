@@ -31,8 +31,11 @@ export function Enfermaria({ jogadores, fora }) {
     .sort((a, b) => diasFora(a.indisponivel, hoje) - diasFora(b.indisponivel, hoje) || a.nome.localeCompare(b.nome))
 
   if (lista.length === 0) return null
+  const machucados = lista.filter((j) => j.indisponivel.motivo === 'lesao').length
+  const suspensos = lista.length - machucados
+  const resumo = [machucados && `${machucados} ${machucados === 1 ? 'machucado' : 'machucados'}`, suspensos && `${suspensos} ${suspensos === 1 ? 'suspenso' : 'suspensos'}`].filter(Boolean).join(', ')
   return (
-    <Dobra titulo={`Enfermaria (${lista.length})`} ancora="enfermaria">
+    <Dobra titulo={`Desfalques: ${resumo}`} ancora="enfermaria">
       <ul className="divide-y divide-slate-800">
         {lista.map((j) => (
           <li key={j.id} className="flex items-center justify-between gap-3 p-3">
