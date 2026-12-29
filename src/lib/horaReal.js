@@ -1,7 +1,7 @@
 import { diasEntre } from './formato.js'
 
-// A rotina do banco que anda o relógio roda a cada 5 minutos: o jogo sai na primeira volta depois da hora
-const VOLTA = 5 * 60 * 1000
+// A rotina do banco que solta os jogos (jogos_da_hora) roda a cada minuto
+const VOLTA = 60 * 1000
 const HORA = 60 * 60 * 1000
 
 const formato = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Bahia', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -17,20 +17,29 @@ function duracao(horas) {
   return inteiras ? `${inteiras}h${m ? String(m).padStart(2, '0') : ''}` : `${m} min`
 }
 
-// Os jogos de um dia da liga acontecem todos juntos, quando o relógio chega nesse dia.
+// Hora do jogo na liga, em horas (16h30 -> 16.5). Sem o horário, fim do dia: nessa altura todos já saíram
+const relogio = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Bahia', hour: '2-digit', minute: '2-digit', hour12: false })
+function horaNaLiga(hora) {
+  if (!hora) return 24
+  const [h, m] = relogio.format(new Date(hora)).split(':').map(Number)
+  return h + m / 60
+}
+
+// O dia da liga dura horas_por_dia de verdade e o jogo sai na hora dele, em proporção: com meia hora por dia, o das 16h sai 20 min depois da virada.
+// hora: agendada_para do jogo.
 // tempo: resposta de liga_tempo(). Devolve { texto, parado } ou nulo se não der para saber
-export function quandoDeVerdade(tempo, dia, agora = Date.now()) {
+export function quandoDeVerdade(tempo, dia, hora, agora = Date.now()) {
   if (!tempo?.data_liga || !dia) return null
   const porDia = Number(tempo.horas_por_dia)
   const faltam = diasEntre(tempo.data_liga.slice(0, 10), dia.slice(0, 10))
   if (!(porDia > 0) || Number.isNaN(faltam)) return null
-  if (tempo.congelado) return { parado: true, texto: duracao(Math.max(faltam, 0) * porDia) }
+  if (tempo.congelado) return { parado: true, texto: duracao(Math.max(faltam, 0) * porDia) } // parado, o jogo sai quando o admin avança para o dia dele
   if (!tempo.proximo_dia_em) return null
 
-  const exato = new Date(tempo.proximo_dia_em).getTime() + (faltam - 1) * porDia * HORA
+  const exato = new Date(tempo.proximo_dia_em).getTime() + (faltam - 1 + horaNaLiga(hora) / 24) * porDia * HORA
   const instante = Math.ceil(exato / VOLTA) * VOLTA
-  if (faltam <= 0 || instante <= agora) return { parado: false, texto: 'a qualquer momento' }
+  if (instante <= agora) return { parado: false, texto: 'a qualquer momento' }
   const p = partes(instante)
   const quando = diaDe(p) === diaDe(partes(agora)) ? 'hoje' : diaDe(p) === diaDe(partes(agora + 24 * HORA)) ? 'amanhã' : `${p.weekday.replace('.', '')} ${diaDe(p)}`
-  return { parado: false, texto: `${quando} às ${p.hour}:${p.minute}` }
+  return { parado: false, texto: `${quando} ${hora ? 'às' : 'até as'} ${p.hour}:${p.minute}` }
 }

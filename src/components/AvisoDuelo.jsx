@@ -23,7 +23,7 @@ export default function AvisoDuelo() {
         <span className="block text-xs text-slate-400">
           {d.competicao} · {dataHoraJogo(d.hora)}
         </span>
-        <HoraReal dia={d.dia} className="block" />
+        <HoraReal dia={d.dia} hora={d.hora} className="block" />
       </span>
       <span className="flex shrink-0 items-center text-xs font-semibold text-ouro">
         Escalar

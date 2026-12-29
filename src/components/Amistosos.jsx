@@ -141,7 +141,7 @@ function Aberto({ a, clubeId, porId, donos, ocupado, executar, aoMudar }) {
             {donos.has(rival) && <span className="text-xs text-ouro"> · {donos.get(rival)}</span>}
           </p>
           <p className="text-xs text-slate-400">
-            {diaDaSemana(a.dia)}, {data(a.dia)} · {emCasa ? 'em casa' : 'fora'}
+            {diaDaSemana(a.dia)}, {data(a.dia)}, 17:00 · {emCasa ? 'em casa' : 'fora'}
             {a.origem === 'auto' && ' · automático'}
           </p>
         </div>

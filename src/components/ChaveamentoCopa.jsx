@@ -121,7 +121,7 @@ function CartaoConfronto({ jogo: j, partidas, meuClubeId }) {
                   <span className="font-semibold text-slate-300">{p.perna === 1 ? 'Ida' : 'Volta'}</span> · {nomeDe(p.mandante_id)}{' '}
                   {jogada(p) ? <span className="font-bold text-slate-200 tabular-nums">{p.gols_mandante} x {p.gols_visitante}</span> : 'x'} {nomeDe(p.visitante_id)}
                   <span className="block text-[11px] text-slate-500">{jogada(p) ? quandoJoga(p) : textoDoJogo(p)}</span>
-                  {p?.status === 'agendada' && <HoraReal dia={p.data_jogo} className="block" />}
+                  {p?.status === 'agendada' && <HoraReal dia={p.data_jogo} hora={p.agendada_para} className="block" />}
                   {p.status === 'agendada' && <Odds id={p.id} className="block" />}
                 </span>
               </JogoDaCopa>
@@ -133,7 +133,7 @@ function CartaoConfronto({ jogo: j, partidas, meuClubeId }) {
           <JogoDaCopa partida={unica}>
             <span className="min-w-0 flex-1">
               {textoDoJogo(unica) ?? dataCurta(j.data_jogo)}
-              {unica?.status === 'agendada' && <HoraReal dia={unica.data_jogo} className="block" />}
+              {unica?.status === 'agendada' && <HoraReal dia={unica.data_jogo} hora={unica.agendada_para} className="block" />}
               {unica?.status === 'agendada' && <Odds id={unica.id} className="block" />}
             </span>
           </JogoDaCopa>

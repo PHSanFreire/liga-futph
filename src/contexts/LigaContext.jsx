@@ -21,17 +21,24 @@ export function LigaProvider({ children }) {
   const [estado, setEstado] = useState({ hoje: null, falhou: false, versao: 0, tempo: null })
   // Última data conhecida, para comparar sem depender do render
   const hojeAtual = useRef(null)
+  const jogosAtual = useRef(null) // última leva de jogos conhecida (liga_tempo().jogos_em)
 
   // Única porta de entrada de uma data: só quando ela MUDA limpa o cache, avisa e sobe a versão.
   // A primeira leitura (hojeAtual nulo) não conta como mudança.
+  // Leva de jogos nova no mesmo dia também recarrega, sem aviso na tela.
   const aplicarData = useCallback(
-    (nova) => {
+    (nova, jogosEm) => {
       const anterior = hojeAtual.current
+      const jogosAntes = jogosAtual.current
       hojeAtual.current = nova
+      jogosAtual.current = jogosEm ?? null
       if (anterior && anterior !== nova) {
         limparCache()
         avisar?.(`Novo dia: ${dataCompleta(nova)}`)
         setEstado((atual) => ({ ...atual, hoje: nova, falhou: false, versao: atual.versao + 1 }))
+      } else if (anterior && jogosEm && jogosEm !== jogosAntes) {
+        limparCache()
+        setEstado((atual) => ({ ...atual, falhou: false, versao: atual.versao + 1 }))
       } else {
         setEstado((atual) => ({ ...atual, hoje: nova, falhou: false }))
       }
@@ -46,7 +53,7 @@ export function LigaProvider({ children }) {
     if (error || !data?.data_liga) setEstado((atual) => ({ ...atual, falhou: true }))
     else {
       setEstado((atual) => ({ ...atual, tempo: data }))
-      aplicarData(data.data_liga.slice(0, 10))
+      aplicarData(data.data_liga.slice(0, 10), data.jogos_em)
     }
   }, [aplicarData])
 
@@ -69,21 +76,23 @@ export function LigaProvider({ children }) {
     }
   }, [atualizar])
 
-  // Realtime: o banco manda uma mensagem (trg_dia_novo) quando a data muda; a data em si vem sempre de liga_tempo. Vários dias de uma vez geram vários
+  // Realtime: o banco manda uma mensagem quando a data muda (trg_dia_novo) ou sai uma leva de jogos (jogos_da_hora); a data em si vem sempre de liga_tempo. Vários dias de uma vez geram vários
   // eventos, então espera um instante e usa só o último. App em segundo plano não busca nada: ao voltar, confere a data.
   useEffect(() => {
     if (!usuarioId) return undefined
     let espera = null
     let canal = null
+    const conferir = () => {
+      clearTimeout(espera)
+      espera = setTimeout(() => {
+        if (document.visibilityState === 'visible') atualizar()
+      }, ESPERA_EVENTOS + Math.random() * SORTEIO)
+    }
     try {
       canal = supabase
         .channel('dia-da-liga')
-        .on('broadcast', { event: 'dia' }, () => {
-          clearTimeout(espera)
-          espera = setTimeout(() => {
-            if (document.visibilityState === 'visible') atualizar()
-          }, ESPERA_EVENTOS + Math.random() * SORTEIO)
-        })
+        .on('broadcast', { event: 'dia' }, conferir)
+        .on('broadcast', { event: 'jogos' }, conferir)
         .subscribe((status, erro) => {
           if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.warn('Realtime da liga indisponível:', status, erro?.message ?? '')
         })

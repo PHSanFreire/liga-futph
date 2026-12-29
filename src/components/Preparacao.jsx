@@ -134,7 +134,7 @@ export default function Preparacao({ porId }) {
             <b className="font-semibold text-slate-200">{previsao(dados)}</b>
           </p>
         )}
-        {proximo && <HoraReal dia={proximo.data} className="block" />}
+        {proximo && <HoraReal dia={proximo.data} hora={proximo.hora} className="block" />}
         {proximo && <Odds id={proximo.partida_id} className="block" />}
         {dados.energia != null && (
           <p className="mt-1">

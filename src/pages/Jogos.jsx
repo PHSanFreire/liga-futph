@@ -78,7 +78,7 @@ function Jogo({ jogo: j, nomes, meuClubeId, legenda, selo, hoje, escolhido, aoEs
         {time(j.visitante_id, true)}
       </div>
       <p className="mt-1 text-center text-xs text-slate-500">{dataHoraJogo(j.agendada_para)}</p>
-      <p className="text-center leading-4"><HoraReal dia={j.data_jogo} /></p>
+      <p className="text-center leading-4"><HoraReal dia={j.data_jogo} hora={j.agendada_para} /></p>
       <div className="mt-2 grid grid-cols-3 gap-1.5">
         {PALPITES.map((rotulo, i) => (
           <button

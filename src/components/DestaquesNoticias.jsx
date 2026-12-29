@@ -118,7 +118,7 @@ function Proximo({ item, nome }) {
         </span>
         <span className="flex flex-col text-xs font-semibold text-emerald-400">
           {dataHoraJogo(item.status)}
-          <HoraReal dia={item.dia} />
+          <HoraReal dia={item.dia} hora={item.status} />
           <Odds id={item.partida_id} />
         </span>
         <span className="truncate text-[11px] text-slate-500">
