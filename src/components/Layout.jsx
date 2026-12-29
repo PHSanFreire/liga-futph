@@ -18,6 +18,7 @@ import { contarUrgentes } from '../lib/alertas.js'
 import { conferirAvisos, desligarAvisos, limparNumero } from '../lib/avisos.js'
 import { quandoApagar } from '../lib/cache.js'
 import { data } from '../lib/formato.js'
+import { horaDaLigaAgora } from '../lib/horaReal.js'
 import { itensVisiveis } from '../lib/navegacao.js'
 import { adiantarTelas } from '../lib/telas.js'
 
@@ -150,11 +151,28 @@ function MenuGeral({ itens, aoFechar, aoSair }) {
   )
 }
 
+// Hora cheia da liga, contada no aparelho (não consulta o banco). Só redesenha quando a hora muda
+function HoraDaLiga() {
+  const { tempo } = useLiga()
+  const [hora, setHora] = useState(() => horaDaLigaAgora(tempo))
+  useEffect(() => {
+    const conferir = () => setHora(horaDaLigaAgora(tempo))
+    const primeira = setTimeout(conferir, 0)
+    const timer = setInterval(conferir, 3000)
+    return () => {
+      clearTimeout(primeira)
+      clearInterval(timer)
+    }
+  }, [tempo])
+  if (hora === null) return null
+  return <span className="inline-block min-w-[4.5ch] whitespace-pre"> · {hora}h</span>
+}
+
 function DataDaLiga() {
   const { hoje, falhou } = useLiga()
   return (
     <p className="text-xs text-slate-400">
-      Liga: <span className="font-display text-sm font-semibold text-slate-200 tabular-nums">{hoje ? data(hoje) : falhou ? 'indisponível' : '…'}</span>
+      Liga: <span className="font-display text-sm font-semibold text-slate-200 tabular-nums">{hoje ? data(hoje) : falhou ? 'indisponível' : '…'}{hoje && <HoraDaLiga />}</span>
     </p>
   )
 }

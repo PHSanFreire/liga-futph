@@ -25,6 +25,15 @@ function horaNaLiga(hora) {
   return h + m / 60
 }
 
+// Que horas são agora na liga, só a hora cheia (0 a 23), pela mesma conta de _hora_liga() no banco. Relógio parado: nulo.
+// Depois das 24h, até a rotina virar o dia, fica em 23
+export function horaDaLigaAgora(tempo, agora = Date.now()) {
+  const porDia = Number(tempo?.horas_por_dia)
+  if (!tempo?.proximo_dia_em || tempo.congelado || !(porDia > 0)) return null
+  const passou = 1 - (new Date(tempo.proximo_dia_em).getTime() - agora) / (porDia * HORA)
+  return Math.min(Math.max(Math.floor(passou * 24), 0), 23)
+}
+
 // O dia da liga dura horas_por_dia de verdade e o jogo sai na hora dele, em proporção: com meia hora por dia, o das 16h sai 20 min depois da virada.
 // hora: agendada_para do jogo.
 // tempo: resposta de liga_tempo(). Devolve { texto, parado } ou nulo se não der para saber
