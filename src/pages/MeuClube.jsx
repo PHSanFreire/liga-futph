@@ -6,6 +6,7 @@ import Amistosos from '../components/Amistosos.jsx'
 import BaseClube from '../components/BaseClube.jsx'
 import CentroDoClube from '../components/CentroDoClube.jsx'
 import CampoEscalacao from '../components/CampoEscalacao.jsx'
+import { BarraFairPlay } from '../components/FairPlay.jsx'
 import { Enfermaria, Situacao } from '../components/Disponibilidade.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import Estadio from '../components/Estadio.jsx'
@@ -190,6 +191,7 @@ export default function MeuClube() {
 
       <div id="elenco" className="scroll-mt-[var(--topo)]">
       <SectionTitle>Elenco ({elenco.length})</SectionTitle>
+      <BarraFairPlay />
       {elenco.length === 0 ? (
         <Vazio>Seu clube não tem jogadores.</Vazio>
       ) : (

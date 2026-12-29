@@ -11,6 +11,7 @@ import Clubes from './admin/Clubes.jsx'
 import Escudos from './admin/Escudos.jsx'
 import Nacionalidades from './admin/Nacionalidades.jsx'
 import Parametros from './admin/Parametros.jsx'
+import FairPlay from './admin/FairPlay.jsx'
 import NomesClubes from './admin/NomesClubes.jsx'
 import Rake from './admin/Rake.jsx'
 import Tempo from './admin/Tempo.jsx'
@@ -25,6 +26,7 @@ const secoes = {
   clubes: ['Clubes', Clubes],
   nomes: ['Nomes', NomesClubes],
   escudos: ['Escudos', Escudos],
+  fairplay: ['Fair play', FairPlay],
   rake: ['Rake', Rake],
   base: ['Base', BaseFutura],
   nacionalidades: ['Nacionalidades', Nacionalidades],

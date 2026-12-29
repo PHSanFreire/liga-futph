@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLiga } from '../contexts/liga.js'
 import { useToast } from '../contexts/toast.js'
+import { useFairPlay } from '../hooks/useFairPlay.js'
 import { limparCache } from '../lib/cache.js'
 import { exigir } from '../lib/dados.js'
 import { traduzirErro } from '../lib/erros.js'
@@ -11,6 +12,7 @@ import { lerValor } from '../lib/valores.js'
 import BarraEnviar from './BarraEnviar.jsx'
 import CampoValor from './CampoValor.jsx'
 import { Carregando, Erro } from './Estado.jsx'
+import { AvisoFairPlay } from './FairPlay.jsx'
 import SeletorTemporadas from './SeletorTemporadas.jsx'
 
 const pedido = (c) => `salário ${moeda(c.salario_min)} /mês e luvas ${moeda(c.luvas_min)}`
@@ -43,7 +45,8 @@ function Formulario({ jogador, meuClube, iniciais, aoConcluir }) {
   const valorLuvas = lerValor(luvas)
   const saldo = Number(meuClube.saldo)
   const semCaixa = valorLuvas !== null && valorLuvas > saldo
-  const podeEnviar = !ocupado && valorSalario !== null && valorLuvas !== null && Boolean(hoje) && !semCaixa
+  const { fp, impede } = useFairPlay(valorSalario ?? 0)
+  const podeEnviar = !ocupado && !impede && valorSalario !== null && valorLuvas !== null && Boolean(hoje) && !semCaixa
 
   async function enviar(e) {
     e.preventDefault()
@@ -93,6 +96,7 @@ function Formulario({ jogador, meuClube, iniciais, aoConcluir }) {
       {Number(condicoes.luvas_min) > saldo && <Aviso cor="vermelho">Seu caixa não cobre as luvas que ele pede.</Aviso>}
 
       <CampoValor rotulo="Salário oferecido /mês" valor={salario} aoMudar={setSalario} />
+      <AvisoFairPlay fp={fp} aMais={valorSalario ?? 0} />
       <CampoValor rotulo="Luvas (pagas uma vez, na assinatura)" valor={luvas} aoMudar={setLuvas} />
       {semCaixa && <Aviso cor="vermelho">As luvas oferecidas passam do caixa do clube.</Aviso>}
 
@@ -113,7 +117,7 @@ function Formulario({ jogador, meuClube, iniciais, aoConcluir }) {
       <p className="text-xs text-slate-500">
         Resposta em até 30 dias da liga. Luvas só são cobradas se ele escolher você. Pagar mais aumenta a chance.
       </p>
-      <BarraEnviar rotulo="Luvas" total={valorLuvas ?? 0} aviso={semCaixa ? 'Saldo insuficiente' : null} desligado={!podeEnviar}>
+      <BarraEnviar rotulo="Luvas" total={valorLuvas ?? 0} aviso={semCaixa ? 'Saldo insuficiente' : impede ? 'Fair play' : null} desligado={!podeEnviar}>
         {ocupado ? 'Aguarde…' : 'Enviar oferta'}
       </BarraEnviar>
     </form>

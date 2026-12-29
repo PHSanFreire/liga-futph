@@ -1,6 +1,7 @@
 import { BandeiraJogador } from './Bandeira.jsx'
 import { useCallback, useState } from 'react'
 import { useLiga } from '../contexts/liga.js'
+import { useFairPlay } from '../hooks/useFairPlay.js'
 import { useJanela } from '../hooks/useJanela.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { confirmar } from '../lib/confirmar.js'
@@ -12,6 +13,7 @@ import Atributos from './Atributos.jsx'
 import BarraEnviar from './BarraEnviar.jsx'
 import CarreiraJogador from './CarreiraJogador.jsx'
 import { Carregando, Erro } from './Estado.jsx'
+import { AvisoFairPlay } from './FairPlay.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import NegociacaoLivre from './NegociacaoLivre.jsx'
 import SeletorTemporadas from './SeletorTemporadas.jsx'
@@ -127,6 +129,7 @@ function FormProposta({ jogador, fator, piso, vontade, meuClube, pct, acao, aoCo
   // Sugestão inicial: 20% acima do valor de mercado (mais caro se for rival)
   const [valor, setValor] = useState(jogador.valor == null ? '' : String(Math.round(Number(jogador.valor) * 1.2 * fator)))
   const contrato = useContrato(piso, vontade?.salario_min)
+  const { fp, impede } = useFairPlay(contrato.salario, true)
   const acima = (v) => Math.round((v * fator - 1) * 100)
 
   function enviar(e) {
@@ -147,8 +150,9 @@ function FormProposta({ jogador, fator, piso, vontade, meuClube, pct, acao, aoCo
       <Campo rotulo="Valor da proposta" dica={moeda(valor)} value={valor} onChange={(e) => setValor(e.target.value)} min={0} step="any" />
       <p className="text-xs text-slate-400">Clubes máquina costumam exigir de {acima(1.05)}% a {acima(1.25)}% acima do valor de mercado</p>
       <CamposContrato contrato={contrato} />
+      <AvisoFairPlay fp={fp} aMais={contrato.salario} />
       <Custo rotulo="Valor" valor={valor} pct={pct} saldo={meuClube.saldo} />
-      <BarraEnviar {...barra(valor, pct, meuClube.saldo)} desligado={acao.ocupado || !contrato.pronto || !cobre(valor, pct, meuClube.saldo)}>
+      <BarraEnviar {...barra(valor, pct, meuClube.saldo)} {...(impede && { aviso: 'Fair play' })} desligado={acao.ocupado || impede || !contrato.pronto || !cobre(valor, pct, meuClube.saldo)}>
         {acao.ocupado ? 'Aguarde…' : 'Enviar proposta'}
       </BarraEnviar>
     </form>
@@ -157,6 +161,7 @@ function FormProposta({ jogador, fator, piso, vontade, meuClube, pct, acao, aoCo
 
 function FormMulta({ jogador, piso, vontade, meuClube, pct, acao, aoConcluir }) {
   const contrato = useContrato(piso, vontade?.salario_min)
+  const { fp, impede } = useFairPlay(contrato.salario)
   const { hoje } = useLiga()
   const protegido = estaProtegido(jogador.protegido_ate, hoje)
   const multa = jogador.multa_rescisoria
@@ -180,10 +185,12 @@ function FormMulta({ jogador, piso, vontade, meuClube, pct, acao, aoConcluir }) 
       <Custo rotulo="Multa" valor={multa} pct={pct} saldo={meuClube.saldo} />
       <Vontade vontade={vontade} />
       <CamposContrato contrato={contrato} />
+      <AvisoFairPlay fp={fp} aMais={contrato.salario} />
       <BarraEnviar
         {...barra(multa, pct, meuClube.saldo)}
+        {...(impede && { aviso: 'Fair play' })}
         {...(vontade?.decisao === 'recusa' && { aviso: 'Ele não quer vir' })}
-        desligado={acao.ocupado || !contrato.pronto || protegido || vontade?.decisao === 'recusa' || !cobre(multa, pct, meuClube.saldo)}
+        desligado={acao.ocupado || impede || !contrato.pronto || protegido || vontade?.decisao === 'recusa' || !cobre(multa, pct, meuClube.saldo)}
       >
         {acao.ocupado ? 'Aguarde…' : !protegido ? 'Pagar multa' : hoje ? textoProtecao(jogador.protegido_ate, hoje) : 'Aguardando a data da liga'}
       </BarraEnviar>
@@ -214,6 +221,8 @@ function FormEmprestimo({ jogador, fator, meuClube, pct, maxEmprestimos, emprest
   const taxa = taxaDigitada ?? String(maquina ? Number(condicoes.taxa) : taxaSugerida(Number(jogador.valor ?? 0) * fator, dias))
   const [pctDigitado, setPctDigitado] = useState(null)
   const pctSalario = pctDigitado ?? String(maquina ? Number(condicoes.pct) : 100)
+  const aMais = (Number(jogador.salario_mensal ?? 0) * Number(pctSalario)) / 100
+  const { fp, impede: barrado } = useFairPlay(aMais)
   const [comOpcao, setComOpcao] = useState(false)
   const [opcao, setOpcao] = useState(jogador.valor == null ? '' : String(Math.round(Number(jogador.valor) * 1.2 * fator)))
   const noLimite = emprestados >= maxEmprestimos
@@ -277,11 +286,12 @@ function FormEmprestimo({ jogador, fator, meuClube, pct, maxEmprestimos, emprest
       {comOpcao && (
         <Campo rotulo="Valor da opção de compra" dica={moeda(opcao)} value={opcao} onChange={(e) => setOpcao(e.target.value)} min={0} step="any" />
       )}
+      <AvisoFairPlay fp={fp} aMais={aMais} />
       <Custo rotulo="Taxa" valor={taxa} pct={pct} saldo={meuClube.saldo} />
       <BarraEnviar
         {...barra(taxa, pct, meuClube.saldo)}
-        {...(noLimite ? { aviso: 'Limite de empréstimos' } : impede ? { aviso: 'Não disponível' } : condicoes?.vontade?.decisao === 'recusa' && { aviso: 'Ele não quer vir' })}
-        desligado={acao.ocupado || noLimite || Boolean(impede) || condicoes?.vontade?.decisao === 'recusa' || !cobre(taxa, pct, meuClube.saldo)}
+        {...(noLimite ? { aviso: 'Limite de empréstimos' } : barrado ? { aviso: 'Fair play' } : impede ? { aviso: 'Não disponível' } : condicoes?.vontade?.decisao === 'recusa' && { aviso: 'Ele não quer vir' })}
+        desligado={acao.ocupado || noLimite || barrado || Boolean(impede) || condicoes?.vontade?.decisao === 'recusa' || !cobre(taxa, pct, meuClube.saldo)}
       >
         {acao.ocupado ? 'Aguarde…' : 'Enviar pedido'}
       </BarraEnviar>

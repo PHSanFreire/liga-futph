@@ -1,11 +1,13 @@
 import { useCallback, useState } from 'react'
 import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
+import { useFairPlay } from '../hooks/useFairPlay.js'
 import { AVISO_SALARIO, moeda, opcoesTemporada, temporadaInicial, textoContrato } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro } from './Estado.jsx'
+import { AvisoFairPlay } from './FairPlay.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
 import SeletorTemporadas from './SeletorTemporadas.jsx'
 import Idade from './Idade.jsx'
@@ -19,6 +21,8 @@ function Formulario({ jogador, piso, hoje, aoConcluir }) {
   const noTeto = opcoes.every((o) => o.fim <= jogador.contrato_fim)
   const [salario, setSalario] = useState(String(Math.max(Number(jogador.salario_mensal), piso)))
   const [temporadas, setTemporadas] = useState(() => temporadaInicial(hoje, jogador.contrato_fim) ?? '')
+  const aMais = Number(salario) - Number(jogador.salario_mensal)
+  const { fp } = useFairPlay(aMais)
   const motivo = noTeto ? 'Contrato já está no prazo máximo' : null
 
   function enviar(e) {
@@ -48,6 +52,7 @@ function Formulario({ jogador, piso, hoje, aoConcluir }) {
       </label>
       {Number(salario) < piso && <p className="text-sm text-amber-300">O salário está abaixo do mínimo.</p>}
 
+      <AvisoFairPlay fp={fp && { ...fp, impedido_ate: null }} aMais={aMais} />
       <SeletorTemporadas valor={temporadas} aoMudar={setTemporadas} apos={jogador.contrato_fim} />
       <p className="text-xs text-slate-400">
         O contrato atual {textoContrato(jogador.contrato_fim, hoje)}. A renovação precisa terminar depois disso.
