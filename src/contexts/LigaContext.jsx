@@ -69,7 +69,7 @@ export function LigaProvider({ children }) {
     }
   }, [atualizar])
 
-  // Realtime: o banco avisa quando liga_relogio muda. Vários dias de uma vez geram vários
+  // Realtime: o banco manda uma mensagem (trg_dia_novo) quando a data muda; a data em si vem sempre de liga_tempo. Vários dias de uma vez geram vários
   // eventos, então espera um instante e usa só o último. App em segundo plano não busca nada: ao voltar, confere a data.
   useEffect(() => {
     if (!usuarioId) return undefined
@@ -77,13 +77,11 @@ export function LigaProvider({ children }) {
     let canal = null
     try {
       canal = supabase
-        .channel('liga-relogio')
-        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'liga_relogio' }, (payload) => {
-          const nova = payload.new?.data_atual
-          if (!nova) return
+        .channel('dia-da-liga')
+        .on('broadcast', { event: 'dia' }, () => {
           clearTimeout(espera)
           espera = setTimeout(() => {
-            if (document.visibilityState === 'visible') aplicarData(String(nova).slice(0, 10))
+            if (document.visibilityState === 'visible') atualizar()
           }, ESPERA_EVENTOS + Math.random() * SORTEIO)
         })
         .subscribe((status, erro) => {
@@ -96,7 +94,18 @@ export function LigaProvider({ children }) {
       clearTimeout(espera)
       if (canal) supabase.removeChannel(canal)
     }
-  }, [usuarioId, aplicarData])
+  }, [usuarioId, atualizar])
+
+  // Mesmo sem a mensagem, o app sabe a hora do próximo dia (a rotina do banco roda de 5 em 5 minutos) e confere sozinho
+  const proximo = estado.tempo?.congelado ? null : estado.tempo?.proximo_dia_em
+  useEffect(() => {
+    if (!proximo) return undefined
+    const volta = CINCO_MINUTOS
+    const hora = Math.ceil(new Date(proximo).getTime() / volta) * volta
+    const falta = Math.max(hora - Date.now(), 0) + 15000 + Math.random() * SORTEIO
+    const timer = setTimeout(() => document.visibilityState === 'visible' && atualizar(), falta)
+    return () => clearTimeout(timer)
+  }, [proximo, atualizar])
 
   // O PWA em segundo plano perde o websocket: ao voltar para o app ou à internet, confere a data
   useEffect(() => {

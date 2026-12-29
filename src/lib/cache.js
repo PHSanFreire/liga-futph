@@ -1,3 +1,5 @@
+import { esquecerLeituras } from './leituras.js'
+
 const VALIDADE = 60 * 1000
 
 // Cache em memória: vale enquanto o app estiver aberto, entre uma tela e outra
@@ -6,6 +8,7 @@ const guardados = new Map() // chave -> { em, promessa }
 // Chamar depois de qualquer ação que mude os dados.
 // Com prefixo, apaga só as chaves que começam com ele.
 export function limparCache(prefixo = '') {
+  esquecerLeituras()
   for (const chave of guardados.keys()) {
     if (chave.startsWith(prefixo)) guardados.delete(chave)
   }

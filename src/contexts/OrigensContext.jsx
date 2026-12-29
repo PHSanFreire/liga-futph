@@ -6,15 +6,33 @@ import { supabase } from '../lib/supabase.js'
 import { useLiga } from './liga.js'
 import { OrigensContext } from './origens.js'
 
-// As RPCs passam do limite de linhas por resposta (os jogadores são milhares): lê em blocos
+// Nacionalidade quase nunca muda: fica guardada no aparelho por um dia. Resposta: { br: { pais, ids: [...] } }
+const GUARDA = 'nacionalidades'
+const UM_DIA = 24 * 60 * 60 * 1000
+async function buscarNacionalidades() {
+  try {
+    const { em, dados } = JSON.parse(localStorage.getItem(GUARDA))
+    if (Date.now() - em < UM_DIA) return dados
+  } catch {
+    // nada guardado ou aparelho sem espaço: busca
+  }
+  const dados = exigir(await supabase.rpc('mapa_nacionalidades_curto'))
+  try {
+    localStorage.setItem(GUARDA, JSON.stringify({ em: Date.now(), dados }))
+  } catch {
+    // sem espaço: só não guarda
+  }
+  return dados
+}
+
 async function buscarBandeiras() {
   const [clubes, jogadores] = await Promise.all([
     buscarEmBlocos(() => supabase.rpc('mapa_origem_clubes').order('clube_id'), (l) => l.clube_id),
-    buscarEmBlocos(() => supabase.rpc('mapa_nacionalidades').order('jogador_id'), (l) => l.jogador_id),
+    buscarNacionalidades(),
   ])
   return {
     clubes: new Map(clubes.map((l) => [l.clube_id, l])),
-    jogadores: new Map(jogadores.map((l) => [l.jogador_id, l])),
+    jogadores: new Map(Object.entries(jogadores).flatMap(([codigo, { pais, ids }]) => ids.map((id) => [id, { jogador_id: id, codigo, pais }]))),
   }
 }
 
