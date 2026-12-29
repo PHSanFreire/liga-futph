@@ -241,11 +241,15 @@ function porDia(itens) {
 
 const doClube = (item, id) => item.clube_a_id === id || item.clube_b_id === id
 
+// Manchetes escritas no banco (_imprensa_do_dia, _imprensa_caixa e pedido para sair)
+const daImprensa = (i) => ['imprensa', 'caixa', 'jogador_insatisfeito'].includes(i.origem)
+
 // Filtros da lista; "Meu clube" só para quem tem clube
 const filtros = [
   ['tudo', 'Tudo', () => true],
   ['jogos', 'Jogos', (i) => i.item_tipo === 'partida'],
-  ['mercado', 'Mercado', (i) => !['partida', 'lesao', 'aposentadoria'].includes(i.item_tipo)],
+  ['imprensa', 'Imprensa', daImprensa],
+  ['mercado', 'Mercado', (i) => !['partida', 'lesao', 'aposentadoria'].includes(i.item_tipo) && !daImprensa(i)],
   ['lesoes', 'Lesões', null], // lista própria (noticias_lesoes): vai mais longe no tempo que as 200 notícias
   ['aposentados', 'Aposentados', (i) => i.item_tipo === 'aposentadoria'], // só depois da virada, enquanto há notícia
   ['meu', 'Meu clube', doClube],
@@ -325,6 +329,8 @@ function Painel({ feed, lesoes, destaques, nomes, meuClubeId }) {
   )
 }
 
+const principais = () => supabase.rpc('noticias_destaque', { p_limite: 10, p_tudo: true }).then(exigir)
+
 export default function Noticias() {
   const { usuario } = useAuth()
   // Recarrega sozinha quando o dia da liga muda (useConsulta escuta o Realtime)
@@ -333,8 +339,8 @@ export default function Noticias() {
     const [feed, clubes, destaques, lesoes] = await Promise.all([
       supabase.rpc('feed_noticias', { p_limite: LIMITE }).then(exigir),
       buscarClubes(usuarioId),
-      // Sem os destaques a lista continua funcionando
-      supabase.rpc('noticias_destaque', { p_limite: 10, p_tudo: true }).then(exigir).catch(() => []),
+      // Sem os destaques a lista continua funcionando; se o banco engasgar, tenta mais uma vez antes de desistir
+      principais().catch(principais).catch(() => []),
       supabase.rpc('noticias_lesoes', { p_limite: 60 }).then(exigir).catch(() => []),
     ])
     return { data: { feed, destaques, lesoes: lesoes.map((l) => ({ ...l, item_tipo: 'lesao' })), nomes: clubes.porId, meuClubeId: clubes.meuClube?.id } }
