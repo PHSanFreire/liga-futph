@@ -3,10 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useAcao } from '../hooks/useAcao.js'
 import { normalizar } from '../lib/busca.js'
 import { TEMPORADAS_PADRAO, moeda } from '../lib/formato.js'
-import { cargos, departamentos, mentalidades, momentos } from '../lib/staff.js'
+import { cargos, comMulta, departamentos, mentalidades, momentos, NIVEIS_MULTA } from '../lib/staff.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Bandeira, { BandeiraClube } from './Bandeira.jsx'
+import EscolherMulta from './EscolherMulta.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import EstiloTreinador from './EstiloTreinador.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
@@ -35,26 +36,29 @@ function Linha({ rotulo, children }) {
 function Contratacao({ t, cargo, atual, saldo, aoFechar, aoConcluir }) {
   const { ocupado, executar } = useAcao()
   const [temporadas, setTemporadas] = useState(TEMPORADAS_PADRAO)
+  const [nivel, setNivel] = useState(2)
+  const { salario } = comMulta(t.salario, NIVEIS_MULTA[nivel - 1])
   const hoje = Number(t.multa) + Number(atual?.rescisao ?? 0)
   const falta = hoje > Number(saldo)
   return (
     <FolhaInferior titulo={t.nome} icone={<Bandeira codigo={t.cod} className="mr-2" />} aoFechar={aoFechar}>
       <div className="space-y-1.5 rounded-xl border border-slate-800 bg-slate-900 p-3">
         <Linha rotulo="Qualidade">{t.qualidade}{atual && <span className="text-slate-500"> (o seu tem {atual.qualidade})</span>}</Linha>
-        <Linha rotulo="Salário">{moeda(t.salario)}/mês</Linha>
+        <Linha rotulo="Salário">{moeda(salario)}/mês</Linha>
         {Number(t.multa) > 0 && <Linha rotulo={`Multa ao ${t.clube}`}>{moeda(t.multa)}</Linha>}
         {atual && <Linha rotulo={`Rescisão de ${atual.nome}`}>{moeda(atual.rescisao)}</Linha>}
         <Linha rotulo="Total a pagar hoje">{moeda(hoje)}</Linha>
       </div>
       <EstiloTreinador t={t} />
       <PerfilScout regiao={t.regiao} estilo={t.estilo} />
+      <EscolherMulta base={t.salario} valor={nivel} aoMudar={setNivel} />
       <SeletorTemporadas valor={temporadas} aoMudar={setTemporadas} />
       {falta && <p className="text-sm text-red-400">Saldo insuficiente.</p>}
       <p className="text-xs text-slate-500">Depois de trocar, só dá para trocar de novo em 28 dias da liga.</p>
       <button
         type="button"
         disabled={ocupado || falta}
-        onClick={() => executar('contratar_staff', { p_staff: t.id, p_temporadas: Number(temporadas) }, `${t.nome} é o novo ${cargo.nome.toLowerCase()}!`, aoConcluir)}
+        onClick={() => executar('contratar_staff', { p_staff: t.id, p_temporadas: Number(temporadas), p_multa: nivel }, `${t.nome} é o novo ${cargo.nome.toLowerCase()}!`, aoConcluir)}
         className="min-h-12 w-full rounded-lg bg-emerald-500 font-semibold text-slate-950 disabled:opacity-40"
       >
         {ocupado ? 'Aguarde…' : 'Contratar'}

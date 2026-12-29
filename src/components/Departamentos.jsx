@@ -55,6 +55,7 @@ export default function Departamentos({ lista, podeGerir, aoMudar }) {
                     <span>{moeda(p.salario)}/mês</span>
                     {p.momento !== 'normal' && <span className={`font-semibold ${cor}`}>{momento}</span>}
                     <span>Contrato {textoContrato(p.contrato_fim, hoje)}</span>
+                    {podeGerir && p.multa_meses && <span>Multa {moeda(p.multa)}</span>}
                   </span>
                 )}
               </span>

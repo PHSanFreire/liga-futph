@@ -60,6 +60,7 @@ export default function Treinador({ clubeId, podeGerir = false, aoMudar }) {
               <p className="flex flex-wrap gap-x-3 text-xs text-slate-400">
                 <span>Salário: {moeda(t.salario)}/mês</span>
                 <span>Contrato {textoContrato(t.contrato_fim, hoje)}</span>
+                {podeGerir && t.multa_meses && <span>Multa {moeda(t.multa)}</span>}
                 <span>No clube desde {data(t.desde)}</span>
               </p>
             </div>

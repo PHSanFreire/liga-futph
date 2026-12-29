@@ -115,3 +115,15 @@ export const cargos = {
 }
 
 export const departamentos = ['fisiologista', 'medico', 'diretor', 'olheiro', 'scout', 'analista', 'psicologo', 'comercial']
+
+// Multa escolhida no contrato: meses de salário e quanto ela mexe no salário pedido. Igual a _staff_nivel_multa no banco
+export const NIVEIS_MULTA = [
+  { nivel: 1, nome: 'Baixa', meses: 24, fator: 0.9 },
+  { nivel: 2, nome: 'Normal', meses: 48, fator: 1 },
+  { nivel: 3, nome: 'Alta', meses: 96, fator: 1.15 },
+  { nivel: 4, nome: 'Muito alta', meses: 144, fator: 1.3 },
+]
+export function comMulta(base, { meses, fator }) {
+  const salario = Math.round((Number(base) * fator) / 100) * 100
+  return { salario, multa: Math.round((salario * meses) / 1000) * 1000 }
+}
