@@ -9,6 +9,7 @@ import Clube from './pages/Clube.jsx'
 import Clubes from './pages/Clubes.jsx'
 import ClubesInseridos from './pages/ClubesInseridos.jsx'
 import Dicas from './pages/Dicas.jsx'
+import Donos from './pages/Donos.jsx'
 import EscolherClube from './pages/EscolherClube.jsx'
 import Inicio from './pages/Inicio.jsx'
 import Jogos from './pages/Jogos.jsx'
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/noticias" element={<Noticias />} />
           <Route path="/meu-clube" element={<MeuClube />} />
           <Route path="/clubes" element={<Clubes />} />
+          <Route path="/donos" element={<Donos />} />
           <Route path="/clubes/inseridos" element={<ClubesInseridos />} />
           <Route path="/clubes/sul-americana" element={<LigaEmMontagem />} />
           <Route path="/clubes/:id" element={<Clube />} />

@@ -275,6 +275,10 @@ export default function Clubes() {
           Clubes inseridos →
         </Link>
       </div>
+      <Link to="/donos" className="mb-2 flex min-h-12 items-center justify-between gap-3 rounded-xl border border-emerald-400/40 bg-slate-900 px-3 text-sm font-semibold">
+        Ver só os clubes com dono
+        <span aria-hidden="true" className="text-emerald-400">→</span>
+      </Link>
       {admin && (
         <Link to="/clubes/sul-americana" className="mb-2 flex min-h-12 items-center justify-between gap-3 rounded-xl border border-emerald-400/40 bg-slate-900 px-3 text-sm font-semibold">
           Elencos das ligas novas (rascunho)
