@@ -25,7 +25,10 @@ function Item({ item, nome }) {
       className="flex h-16 max-w-[24rem] flex-col justify-center gap-1 rounded-xl border border-slate-800 bg-slate-900 px-3 text-sm font-medium whitespace-nowrap hover:border-emerald-400/60"
     >
       <span className="text-[11px] font-semibold text-ouro">
-        {item.motivo} <span className="font-normal text-slate-500">· {data(item.dia)}</span>
+        {item.motivo}{' '}
+        <span className="font-normal text-slate-500">
+          {item.item_tipo === 'lesao' && item.clube_a_id && `· ${nome(item.clube_a_id)} `}· {data(item.dia)}
+        </span>
         {item.item_tipo === 'proximo' && <Odds id={item.ref_id} className="ml-2" />}
       </span>
       <span className="flex items-center gap-1.5">
@@ -38,6 +41,7 @@ function Item({ item, nome }) {
           </>
         ) : item.item_tipo === 'lesao' ? (
           <>
+            <Escudo id={item.clube_a_id} className="size-4" />
             <span className="truncate">{item.jogador_nome}</span>
             <span className={`text-xs ${textoDaNoticia(item.motivo).boa ? 'text-success-400' : 'text-red-400'}`}>{textoDaNoticia(item.motivo, item.valor).texto}</span>
           </>
@@ -55,7 +59,8 @@ function Item({ item, nome }) {
           </>
         ) : (
           <>
-            <span className="truncate">{item.jogador_nome}</span>
+            {item.clube_b_id && <Escudo id={item.clube_b_id} className="size-4" />}
+            <span className="max-w-48 shrink-0 truncate">{item.jogador_nome}</span>
             <span aria-hidden="true" className="text-slate-500">→</span>
             {item.clube_a_id ? clube(item.clube_a_id) : 'Agente livre'}
             <span className="text-xs text-emerald-400">{moeda(item.valor)}</span>
