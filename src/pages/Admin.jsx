@@ -3,6 +3,7 @@ import { Navigate, useSearchParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
 import { Carregando } from '../components/Estado.jsx'
 import { useEhAdmin } from '../hooks/useEhAdmin.js'
+import Atividade from './admin/Atividade.jsx'
 import BaseFutura from './admin/BaseFutura.jsx'
 import CarteiraAdmin from './admin/CarteiraAdmin.jsx'
 import Convites from './admin/Convites.jsx'
@@ -17,6 +18,7 @@ import Usuarios from './admin/Usuarios.jsx'
 
 const secoes = {
   tempo: ['Tempo', Tempo],
+  atividade: ['Atividade', Atividade],
   usuarios: ['Usuários', Usuarios],
   carteira: ['Carteira', CarteiraAdmin],
   convites: ['Convites', Convites],
