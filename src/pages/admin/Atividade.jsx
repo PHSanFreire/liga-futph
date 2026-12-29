@@ -1,6 +1,7 @@
 import { ChevronDown } from 'lucide-react'
 import Escudo from '../../components/Escudo.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
+import { ACOES } from '../../lib/anotarErro.js'
 import { dataHoraCurta } from '../../lib/formato.js'
 import { supabase } from '../../lib/supabase.js'
 import { botao, Secao } from './comum.jsx'
@@ -36,6 +37,8 @@ const TEXTOS = {
   aposta: 'Fez uma aposta',
   cambio: 'Trocou rake e Eurofic',
 }
+
+const textoDa = (a) => (a.tipo === 'erro' ? `Tentou ${ACOES[a.acao] ?? a.acao} e não conseguiu` : (TEXTOS[a.tipo] ?? a.tipo))
 
 const HORA = 60 * 60 * 1000
 
@@ -91,7 +94,7 @@ function Jogador({ j, agora }) {
           <span className="min-w-0">
             <span className="block">Último acesso: {faz(acesso, agora) ?? 'nunca'}</span>
             <span className="block">
-              {j.acoes[0] ? `${TEXTOS[j.acoes[0].tipo] ?? j.acoes[0].tipo} ${faz(j.acoes[0].em, agora)}` : 'Ainda não mexeu em nada'}
+              {j.acoes[0] ? `${textoDa(j.acoes[0])} ${faz(j.acoes[0].em, agora)}` : 'Ainda não mexeu em nada'}
             </span>
           </span>
           <span className="flex shrink-0 items-end gap-2">
@@ -107,8 +110,8 @@ function Jogador({ j, agora }) {
           <ul className="space-y-1.5 text-sm">
             {j.acoes.map((a) => (
               <li key={a.id} className="flex justify-between gap-3">
-                <span className="min-w-0">
-                  {TEXTOS[a.tipo] ?? a.tipo}
+                <span className="min-w-0 break-words">
+                  <span className={a.tipo === 'erro' ? 'text-amber-300' : undefined}>{textoDa(a)}</span>
                   {a.jogador && <span className="text-slate-400"> · {a.jogador}</span>}
                   {a.vezes > 1 && <span className="text-slate-400"> · {a.vezes} vezes</span>}
                 </span>
@@ -128,7 +131,7 @@ export default function Atividade() {
       {({ jogadores, agora }, recarregar, atualizando) => (
         <>
           <div className="mb-2 flex items-center justify-between gap-3">
-            <p className="text-xs text-slate-400">Jogador e valor das negociações não aparecem: você também joga.</p>
+            <p className="text-xs text-slate-400">Jogador e clube só aparecem depois do negócio fechado.</p>
             <button type="button" disabled={atualizando} onClick={recarregar} className={`${botao} shrink-0`}>
               {atualizando ? 'Aguarde…' : 'Atualizar'}
             </button>
