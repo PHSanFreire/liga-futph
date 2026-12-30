@@ -9,6 +9,7 @@ import { BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 import { AvisoFairPlay } from './FairPlay.jsx'
 import FolhaInferior from './FolhaInferior.jsx'
+import ParecerRenovacao from './ParecerRenovacao.jsx'
 import SeletorTemporadas from './SeletorTemporadas.jsx'
 import Idade from './Idade.jsx'
 
@@ -61,7 +62,18 @@ function Formulario({ jogador, piso, opcoes, hoje, aoConcluir, aoMudar }) {
     )
   }
 
-  if (opcoes && (!opcoes.quer || opcoes.espera_ate)) return <PedidoDele jogador={jogador} o={opcoes} />
+  if (opcoes && (!opcoes.quer || opcoes.espera_ate)) return (
+    <div className="space-y-3">
+      <PedidoDele jogador={jogador} o={opcoes} />
+      <ParecerRenovacao jogadorId={jogador.id} />
+    </div>
+  )
+
+  // O que passa do pedido não precisa: ele já aceita o que pediu
+  function usarSugestao({ teto, temporadas: anos }) {
+    setSalario(String(Math.min(Number(teto), Number(opcoes?.pede ?? teto))))
+    if (anos) setTemporadas(String(anos))
+  }
 
   return (
     // noValidate: o motivo é explicado na própria tela, não no balão do navegador
@@ -71,6 +83,7 @@ function Formulario({ jogador, piso, opcoes, hoje, aoConcluir, aoMudar }) {
         {AVISO_SALARIO}. Atual: {moeda(jogador.salario_mensal)}/mês
       </p>
       {opcoes && <PedidoDele jogador={jogador} o={opcoes} />}
+      <ParecerRenovacao jogadorId={jogador.id} aoUsar={usarSugestao} />
       <label className="block text-sm text-slate-300">
         Novo salário /mês
         <input type="number" inputMode="decimal" min={piso} step="any" value={salario} onChange={(e) => setSalario(e.target.value)} className={campo} />
