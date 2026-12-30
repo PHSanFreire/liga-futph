@@ -10,6 +10,7 @@ import CartaoProposta from './CartaoProposta.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
 import EsperasDaNegociacao from './EsperasDaNegociacao.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
+import VagasDeProposta from './VagasDeProposta.jsx'
 
 // Pendentes vêm todas; o histórico é limitado às 30 mais recentes de cada tipo
 async function buscarNegocios(tabela, colunaVendedor, clubeId) {
@@ -40,12 +41,13 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
 
   const clubeId = meuClube.id
   const buscar = useCallback(async () => {
-    const [transferencias, emprestimos, vontades, vontadesEmprestimo, esperas] = await Promise.all([
+    const [transferencias, emprestimos, vontades, vontadesEmprestimo, esperas, vagas] = await Promise.all([
       buscarNegocios('transferencias', 'clube_origem_id', clubeId),
       buscarNegocios('emprestimos_propostas', 'clube_dono_id', clubeId),
       supabase.rpc('vontade_propostas'), // se falhar, só não mostra o que o jogador acha
       supabase.rpc('vontade_emprestimos'),
       supabase.rpc('minhas_esperas'), // idem: sem ela, só não mostra quem está esperando
+      supabase.rpc('minhas_vagas_proposta'), // idem: sem ela, só não mostra o limite
     ])
     const itens = [
       ...transferencias.map((t) => ({ ...t, tipo: 'transferencia', vendedorId: t.clube_origem_id })),
@@ -65,7 +67,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
       ...(vontades.data ?? []).map((v) => [`transferencia-${v.id}`, v]),
       ...(vontadesEmprestimo.data ?? []).map((v) => [`emprestimo-${v.id}`, v]),
     ])
-    return { data: { itens, esperas: esperas.data ?? [], vontadePorId, jogadores: new Map(jogadores.map((j) => [j.id, j])) } }
+    return { data: { itens, esperas: esperas.data ?? [], vagas: vagas.data ?? null, vontadePorId, jogadores: new Map(jogadores.map((j) => [j.id, j])) } }
   }, [clubeId])
 
   const { dados, erro, carregando, atualizando, recarregar } = useConsulta(buscar, { guardar: `propostas-${clubeId}` })
@@ -81,7 +83,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
-  const { itens, esperas, jogadores, vontadePorId } = dados
+  const { itens, esperas, vagas, jogadores, vontadePorId } = dados
   // Oferta de empréstimo: o jogador viria para mim, mas quem responde sou eu
   const ehOferta = (i) => i.tipo === 'emprestimo' && i.origem_proposta === 'oferta'
   const ehEnviada = (i) => i.clube_destino_id === clubeId && !ehOferta(i)
@@ -115,6 +117,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
         item={item}
         abertura={janela?.aberta === false ? janela.muda_em : null}
         vontade={vontadePorId.get(`${item.tipo}-${item.id}`)}
+        aoNegociarMulta={aposAcao}
         aoResponderPedido={(aceitar) => acoes.responderPedido(item, aceitar, nome)}
         jogador={jogador}
         nome={nome}
@@ -124,7 +127,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
         agora={agora}
         ocupado={acoes.ocupado || atualizando}
         aoResponder={(aceitar) => acoes.responder(item, aceitar, nome, parametros.taxa_transferencia_pct)}
-        aoCancelar={() => acoes.cancelar(item)}
+        aoCancelar={() => acoes.cancelar(item, nome, vagas)}
         aoContrapropor={(valor, pct) => (item.tipo === 'emprestimo' ? acoes.contraproporEmprestimo(item, valor, pct, outraParte) : acoes.contrapropor(item, valor, outraParte))}
         aoMelhorar={(valor, pct) => acoes.melhorar(item, valor, pct, outraParte, nome)}
         aoResponderContra={(aceitar) => acoes.responderContra(item, aceitar, nome, parametros.taxa_transferencia_pct, outraParte)}
@@ -135,6 +138,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
 
   return (
     <>
+      <VagasDeProposta vagas={vagas} />
       <SectionTitle className="mb-2">Esperando sua resposta ({minhas.length})</SectionTitle>
       {minhas.length === 0 ? <Vazio>Nenhuma proposta esperando sua resposta.</Vazio> : <ul className={grade}>{minhas.map(cartao)}</ul>}
 

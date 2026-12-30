@@ -58,7 +58,7 @@ function Formulario({ jogador, piso, hoje, aoConcluir }) {
         O contrato atual {textoContrato(jogador.contrato_fim, hoje)}. A renovação precisa terminar depois disso.
       </p>
       {motivo && <p role="alert" className="text-sm text-amber-300">{motivo}</p>}
-      <p className="text-xs text-slate-500">A renovação também recalcula a multa rescisória.</p>
+      <p className="text-xs text-slate-500">A multa rescisória é recalculada: soma os salários até o fim do contrato e nunca diminui. Depois de renovar, você tem 28 dias para negociar uma multa maior na ficha dele.</p>
 
       <button
         type="submit"

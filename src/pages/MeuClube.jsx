@@ -18,8 +18,10 @@ import { SemAtalhos } from '../components/SetasDeTela.jsx'
 import Preparacao from '../components/Preparacao.jsx'
 import FolhaInferior from '../components/FolhaInferior.jsx'
 import LinhaElenco from '../components/LinhaElenco.jsx'
+import NegociarMulta from '../components/NegociarMulta.jsx'
 import ResumoJogador from '../components/ResumoJogador.jsx'
 import SemClube from '../components/SemClube.jsx'
+import PedidosAumento from '../components/PedidosAumento.jsx'
 import Vestiario from '../components/Vestiario.jsx'
 import { usePendencias } from '../contexts/pendencias.js'
 import { useAuth } from '../contexts/auth.js'
@@ -212,6 +214,7 @@ export default function MeuClube() {
         </ul>
       )}
 
+      <PedidosAumento aoConcluir={() => { recarregar(); recarregarHumor() }} />
       <Vestiario dados={humor} recarregar={recarregarHumor} aoNegociar={setNegociando} />
       {!disponibilidade && (
         <p className="mt-3 rounded-xl border border-amber-800 bg-amber-950/50 p-3 text-xs text-amber-300">
@@ -273,6 +276,7 @@ export default function MeuClube() {
               {disponibilidade && <Situacao indisponivel={disponibilidade.fora.get(aberto.id)} cartoes={disponibilidade.cartoes.get(aberto.id)} />}
               {venceLogo(aberto) && <AlertaContrato fim={aberto.contrato_fim} hoje={hoje} emprestimo={aberto.contrato_tipo === 'emprestimo'} />}
               {aVenda.has(aberto.id) && <p className="text-xs font-medium text-sky-300">À venda por {moeda(aVenda.get(aberto.id))}</p>}
+              {aberto.contrato_tipo !== 'emprestimo' && <NegociarMulta jogadorId={aberto.id} nome={aberto.nome} aoConcluir={recarregar} />}
               {estaProtegido(aberto.protegido_ate, hoje) && <p className="text-xs text-slate-400">{textoProtecao(aberto.protegido_ate, hoje)}</p>}
               {aberto.contrato_tipo !== 'emprestimo' ? (
                 <div className="grid grid-cols-2 gap-2">

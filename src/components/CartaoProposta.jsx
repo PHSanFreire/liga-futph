@@ -6,6 +6,7 @@ import FormContraEmprestimo from './FormContraEmprestimo.jsx'
 import FormContraproposta from './FormContraproposta.jsx'
 import FormMelhorarOferta from './FormMelhorarOferta.jsx'
 import HistoricoNegociacao from './HistoricoNegociacao.jsx'
+import NegociarMulta from './NegociarMulta.jsx'
 import PosBadge from './PosBadge.jsx'
 import VontadeJogador from './VontadeJogador.jsx'
 import { useLiga } from '../contexts/liga.js'
@@ -24,7 +25,7 @@ const rotulosStatus = {
 
 // Cartão de uma proposta de transferência ou empréstimo, com os botões de responder, contrapropor e cancelar.
 // Usado em Mercado > Minhas propostas. outroMaquina: a outra parte é clube da máquina.
-export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, enviada, agora, ocupado, aoResponder, aoCancelar, aoContrapropor, aoResponderContra, aoMelhorar, aoResponderPedido, vontade, abertura }) {
+export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, enviada, agora, ocupado, aoResponder, aoCancelar, aoContrapropor, aoResponderContra, aoMelhorar, aoResponderPedido, aoNegociarMulta, vontade, abertura }) {
   const [negociando, setNegociando] = useState(false)
   const { hoje } = useLiga()
   const pendente = item.status === 'pendente'
@@ -153,6 +154,8 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
           </div>
         </div>
       )}
+
+      {acertados && !preAcordo && !emprestimo && enviada && !livre && <NegociarMulta key={`${item.id}-${item.pedido_jogador}`} propostaId={item.id} nome={nome} pedindo={item.pedido_jogador != null} aoConcluir={aoNegociarMulta} />}
 
       {pendente && !vencida && !acertados && enviada && outroMaquina && !contra && (
         <p className="mt-2 text-xs text-amber-300">{disputa ? 'Clube controlado pela máquina: responde em até 30 dias da liga. Melhorar a oferta em 5% ou mais apressa a resposta.' : 'Clube controlado pela máquina: responde em até 10 minutos'}</p>

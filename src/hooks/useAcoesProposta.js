@@ -27,7 +27,10 @@ export function useAcoesProposta(aoConcluir) {
     )
   }
 
-  function cancelar(item) {
+  // vagas: minhas_vagas_proposta (nula = sem limite). Recém-enviada cancela sem custo
+  async function cancelar(item, nome, vagas) {
+    const custa = vagas && item.origem_proposta !== 'oferta' && Date.now() - new Date(item.criado_em).getTime() > vagas.perdao_min * 60000
+    if (custa && !(await confirmar(`Desistir de ${nome}? Você só poderá tentar de novo depois que a janela de transferências virar (abrir ou fechar), e a vaga desta proposta volta em ${vagas.dias} dias da liga.`, { perigo: true }))) return
     executar(
       item.tipo === 'emprestimo' ? 'cancelar_emprestimo_proposta' : 'cancelar_proposta',
       { p_id: item.id },

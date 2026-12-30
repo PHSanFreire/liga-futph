@@ -152,7 +152,7 @@ function FormProposta({ jogador, fator, piso, vontade, meuClube, pct, acao, aoCo
       <AvisoRival fator={fator} />
       <Vontade vontade={vontade} />
       <Campo rotulo="Valor da proposta" dica={moeda(valor)} value={valor} onChange={(e) => setValor(e.target.value)} min={0} step="any" />
-      <p className="text-xs text-slate-400">Clubes máquina costumam exigir de {acima(1.05)}% a {acima(1.25)}% acima do valor de mercado</p>
+      <p className="text-xs text-slate-400">Clubes máquina costumam exigir de {acima(1.05)}% a {acima(1.25)}% acima do valor de mercado. Craque do time custa bem mais: o preço dele acompanha a multa.</p>
       <CamposContrato contrato={contrato} />
       <AvisoFairPlay fp={fp} aMais={contrato.salario} />
       <Custo rotulo="Valor" valor={valor} pct={pct} saldo={meuClube.saldo} />
