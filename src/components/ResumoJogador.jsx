@@ -58,6 +58,7 @@ function Contrato({ ficha }) {
             {emprestado && atual.clube_dono && <Linha rotulo="Clube dono">{atual.clube_dono}</Linha>}
             <Linha rotulo="Salário">{moeda(atual.salario_mensal)}/mês</Linha>
             <Linha rotulo="Contrato até">{data(atual.fim)}</Linha>
+            {emprestado && atual.opcao_compra != null && <Linha rotulo={atual.compra_obrigatoria ? 'Compra obrigatória' : 'Opção de compra'}>{moeda(atual.opcao_compra)}</Linha>}
             {atual.multa_rescisoria != null && <Linha rotulo="Multa rescisória">{moeda(atual.multa_rescisoria)}</Linha>}
           </>
         ) : (

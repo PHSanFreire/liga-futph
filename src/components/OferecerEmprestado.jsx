@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useAcao } from '../hooks/useAcao.js'
+import { compraInicial, compraPronta, parametrosDaCompra } from '../lib/compraNoFim.js'
 import { formatarPrazo, moeda } from '../lib/formato.js'
 import { lerValor } from '../lib/valores.js'
+import CompraNoFim from './CompraNoFim.jsx'
 
 // Mesma régua que o banco usa para sortear os pedidos (_pedir_emprestado)
 function expectativa(fracao) {
@@ -20,19 +22,20 @@ export default function OferecerEmprestado({ d, aoConcluir }) {
   const oferecido = e.taxa != null
   const [texto, setTexto] = useState(String(Number(e.taxa ?? justa)))
   const [pct, setPct] = useState(Number(e.pct ?? 50))
+  const [compra, setCompra] = useState(() => compraInicial(e.opcao, e.obrigatoria, d.valor))
   const taxa = lerValor(texto) ?? (texto.trim() === '0' ? 0 : null)
   const total = (t, p) => t + (p / 100) * Number(d.salario) * (e.dias / 30)
   const [aviso, cor] = taxa == null ? [] : expectativa(total(taxa, pct) / Math.max(total(justa, 50), 1))
 
   function enviar(evento) {
     evento.preventDefault()
-    if (taxa != null) executar('oferecer_emprestado', { p_jogador: d.id, p_taxa: taxa, p_pct: pct }, oferecido ? 'Condições atualizadas.' : `${d.nome} está disponível para empréstimo!`, aoConcluir)
+    if (taxa != null && compraPronta(compra)) executar('oferecer_emprestimo', { p_jogador: d.id, p_taxa: taxa, p_pct: pct, ...parametrosDaCompra(compra) }, oferecido ? 'Condições atualizadas.' : `${d.nome} está disponível para empréstimo!`, aoConcluir)
   }
 
   return (
     <form onSubmit={enviar} className="space-y-3">
       <p className="text-sm text-slate-400">
-        Você marca o mínimo e os clubes interessados pedem. Nada acontece sem você aceitar, e ele volta no fim do prazo ({formatarPrazo(e.dias)}).
+        Você marca o mínimo e os clubes interessados pedem. Nada acontece sem você aceitar. O empréstimo dura {formatarPrazo(e.dias)}.
         {e.pedidos > 0 && <b className="text-amber-300"> Já há {e.pedidos} {e.pedidos === 1 ? 'pedido' : 'pedidos'} por ele.</b>}
       </p>
       <label className="block text-sm text-slate-300">
@@ -65,6 +68,8 @@ export default function OferecerEmprestado({ d, aoConcluir }) {
       <p aria-live="polite" className="text-sm">
         {taxa == null ? <span className="text-red-400">Valor não reconhecido</span> : <><b>{moeda(taxa)}</b> <span className={cor}>· {aviso}</span></>}
       </p>
+      <CompraNoFim compra={compra} mercado={d.valor} aoMudar={setCompra} />
+      {compra.modo === 'obrigacao' && lerValor(compra.texto) > Number(d.valor) * 1.3 && <p className="text-xs text-amber-300">Compra cara: poucos clubes da máquina, ou nenhum, vão aceitar essa obrigação.</p>}
       {!d.mercado_aberto && <p className="text-xs text-amber-300">O mercado está fechado: os pedidos começam quando ele abrir.</p>}
       <div className={`grid gap-2 ${oferecido ? 'grid-cols-2' : ''}`}>
         {oferecido && (
@@ -77,7 +82,7 @@ export default function OferecerEmprestado({ d, aoConcluir }) {
             Tirar da lista
           </button>
         )}
-        <button type="submit" disabled={ocupado || taxa == null} className="min-h-12 rounded-lg bg-emerald-500 font-semibold text-slate-950 disabled:opacity-40">
+        <button type="submit" disabled={ocupado || taxa == null || !compraPronta(compra)} className="min-h-12 rounded-lg bg-emerald-500 font-semibold text-slate-950 disabled:opacity-40">
           {ocupado ? 'Aguarde…' : oferecido ? 'Mudar condições' : 'Oferecer emprestado'}
         </button>
       </div>

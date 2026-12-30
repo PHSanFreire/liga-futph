@@ -296,9 +296,16 @@ export default function MeuClube() {
                 </div>
               ) : (
                 aberto.opcao_compra != null && (
+                  <>
+                  {aberto.compra_obrigatoria && (
+                    <p className="rounded-lg border border-amber-800 bg-amber-950/50 px-3 py-2 text-sm text-amber-300">
+                      Compra obrigatória em {data(aberto.contrato_fim)}: deixe {moeda(Number(aberto.opcao_compra) + imposto(aberto.opcao_compra, parametros.taxa_transferencia_pct))} em caixa. Sem isso ele volta e você paga multa de 20%.
+                    </p>
+                  )}
                   <button type="button" disabled={ocupado || atualizando} onClick={() => exercer(aberto)} className="min-h-11 w-full rounded-lg bg-emerald-500 px-3 text-sm font-semibold text-slate-950 disabled:opacity-50">
-                    {ocupado ? 'Aguarde…' : `Exercer opção de compra (${moeda(aberto.opcao_compra)} + imposto)`}
+                    {ocupado ? 'Aguarde…' : `${aberto.compra_obrigatoria ? 'Comprar agora' : 'Exercer opção de compra'} (${moeda(aberto.opcao_compra)} + imposto)`}
                   </button>
+                  </>
                 )
               )}
             </div>

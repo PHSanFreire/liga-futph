@@ -5,12 +5,14 @@ import { useFairPlay } from '../hooks/useFairPlay.js'
 import { useJanela } from '../hooks/useJanela.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { confirmar } from '../lib/confirmar.js'
+import { compraInicial, compraPronta, parametrosDaCompra, textoDaCompra } from '../lib/compraNoFim.js'
 import { imposto } from '../lib/dados.js'
 import { AVISO_SALARIO, data, DIAS_POR_MES, estaProtegido, TEMPORADAS_PADRAO, formatarPrazo, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import AvisoFora from './AvisoFora.jsx'
 import Atributos from './Atributos.jsx'
+import CompraNoFim from './CompraNoFim.jsx'
 import BarraEnviar from './BarraEnviar.jsx'
 import CarreiraJogador from './CarreiraJogador.jsx'
 import { Carregando, Erro } from './Estado.jsx'
@@ -224,8 +226,11 @@ function FormEmprestimo({ jogador, fator, meuClube, pct, maxEmprestimos, emprest
   const pctSalario = pctDigitado ?? String(maquina ? Number(condicoes.pct) : 100)
   const aMais = (Number(jogador.salario_mensal ?? 0) * Number(pctSalario)) / 100
   const { fp, impede: barrado } = useFairPlay(aMais)
-  const [comOpcao, setComOpcao] = useState(false)
-  const [opcao, setOpcao] = useState(jogador.valor == null ? '' : String(Math.round(Number(jogador.valor) * 1.2 * fator)))
+  // Se o dono ofereceu o jogador com compra no fim, o pedido já começa assim; null = a pessoa não mexeu
+  const buscarOferta = useCallback(() => supabase.from('jogadores_para_emprestar').select('opcao_compra, compra_obrigatoria').eq('jogador_id', jogador.id).maybeSingle(), [jogador.id])
+  const { dados: oferta } = useConsulta(buscarOferta)
+  const [compraEscolhida, setCompra] = useState(null)
+  const compra = compraEscolhida ?? compraInicial(oferta?.opcao_compra, oferta?.compra_obrigatoria, Number(jogador.valor ?? 0) * 1.2 * fator)
   const noLimite = emprestados >= maxEmprestimos
   const impede = condicoes?.aberto === false ? 'O mercado está fechado agora.' : condicoes?.empresta === false ? condicoes.motivo : null
   const abaixo = maquina && (Number(taxa) < Number(condicoes.taxa) || Number(pctSalario) < Number(condicoes.pct))
@@ -233,14 +238,14 @@ function FormEmprestimo({ jogador, fator, meuClube, pct, maxEmprestimos, emprest
   function enviar(e) {
     e.preventDefault()
     acao.executar(
-      'propor_emprestimo',
+      'pedir_emprestimo',
       {
         p_jogador: jogador.id,
         p_clube_destino: meuClube.id,
         p_taxa: Number(taxa),
         p_dias: dias,
         p_pct_salario: Number(pctSalario),
-        p_opcao_compra: comOpcao ? Number(opcao) : null,
+        ...parametrosDaCompra(compra),
       },
       'Pedido de empréstimo enviado!',
       aoConcluir,
@@ -280,19 +285,16 @@ function FormEmprestimo({ jogador, fator, meuClube, pct, maxEmprestimos, emprest
         Não pode passar do contrato atual do jogador, que {textoContrato(jogador.contrato_fim, hoje)}.
       </p>
       <Campo rotulo="% do salário que meu clube paga" value={pctSalario} onChange={(e) => setPctDigitado(e.target.value)} min={0} max={100} step="any" />
-      <label className="flex items-center gap-2 text-sm text-slate-300">
-        <input type="checkbox" checked={comOpcao} onChange={(e) => setComOpcao(e.target.checked)} className="size-5 accent-emerald-500" />
-        Incluir opção de compra
-      </label>
-      {comOpcao && (
-        <Campo rotulo="Valor da opção de compra" dica={moeda(opcao)} value={opcao} onChange={(e) => setOpcao(e.target.value)} min={0} step="any" />
+      {oferta?.opcao_compra != null && (
+        <p className="rounded-lg border border-amber-800 bg-amber-950/50 px-3 py-2 text-sm text-amber-300">O dono oferece com {textoDaCompra(oferta.opcao_compra, oferta.compra_obrigatoria)}.</p>
       )}
+      <CompraNoFim compra={compra} mercado={jogador.valor} aoMudar={setCompra} />
       <AvisoFairPlay fp={fp} aMais={aMais} />
       <Custo rotulo="Taxa" valor={taxa} pct={pct} saldo={meuClube.saldo} />
       <BarraEnviar
         {...barra(taxa, pct, meuClube.saldo)}
         {...(noLimite ? { aviso: 'Limite de empréstimos' } : barrado ? { aviso: 'Fair play' } : impede ? { aviso: 'Não disponível' } : condicoes?.vontade?.decisao === 'recusa' && { aviso: 'Ele não quer vir' })}
-        desligado={acao.ocupado || noLimite || barrado || Boolean(impede) || condicoes?.vontade?.decisao === 'recusa' || !cobre(taxa, pct, meuClube.saldo)}
+        desligado={acao.ocupado || !compraPronta(compra) || noLimite || barrado || Boolean(impede) || condicoes?.vontade?.decisao === 'recusa' || !cobre(taxa, pct, meuClube.saldo)}
       >
         {acao.ocupado ? 'Aguarde…' : 'Enviar pedido'}
       </BarraEnviar>

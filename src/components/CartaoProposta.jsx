@@ -9,6 +9,7 @@ import HistoricoNegociacao from './HistoricoNegociacao.jsx'
 import PosBadge from './PosBadge.jsx'
 import VontadeJogador from './VontadeJogador.jsx'
 import { useLiga } from '../contexts/liga.js'
+import { textoDaCompra } from '../lib/compraNoFim.js'
 import { data, dataLocal, formatarPrazo, moeda, tempoRestante, textoAgenteLivre, textoFimContrato } from '../lib/formato.js'
 import { RODADAS, ultimoPedido } from '../lib/negociacao.js'
 import Idade from './Idade.jsx'
@@ -95,7 +96,7 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
       )}
       <p className="mt-1 text-sm text-slate-300">
         {emprestimo
-          ? `Taxa ${moeda(item.taxa)} · ${formatarPrazo(item.dias)} · ${enviada || oferta ? 'você paga' : 'eles pagam'} ${Number(item.pct_salario_destino)}% do salário${item.salario ? ` (${moeda(Math.round((item.salario * item.pct_salario_destino) / 100))}/mês)` : ''} · opção de compra: ${item.opcao_compra == null ? 'não' : moeda(item.opcao_compra)}`
+          ? `Taxa ${moeda(item.taxa)} · ${formatarPrazo(item.dias)} · ${enviada || oferta ? 'você paga' : 'eles pagam'} ${Number(item.pct_salario_destino)}% do salário${item.salario ? ` (${moeda(Math.round((item.salario * item.pct_salario_destino) / 100))}/mês)` : ''} · ${textoDaCompra(item.opcao_compra, item.compra_obrigatoria)}`
           : `Salário ${moeda(item.salario_mensal)}/mês${item.fim_contrato ? ` · ${textoFimContrato(item.fim_contrato)}` : ''}`}
       </p>
       <p className="mt-1 text-xs text-slate-500">

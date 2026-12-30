@@ -11,6 +11,8 @@ export const ACOES = {
   pagar_multa: 'pagar a multa de um jogador',
   contratar_agente_livre: 'contratar um jogador sem clube',
   propor_emprestimo: 'pedir um empréstimo',
+  pedir_emprestimo: 'pedir um empréstimo',
+  oferecer_emprestimo: 'oferecer um jogador para empréstimo',
   melhorar_emprestimo: 'melhorar um pedido de empréstimo',
   cancelar_emprestimo_proposta: 'cancelar um pedido de empréstimo',
   responder_emprestimo: 'responder a um empréstimo',
