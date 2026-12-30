@@ -7,6 +7,7 @@ import { textoDaNota, textoDoPremio } from '../lib/premios.js'
 import { supabase } from '../lib/supabase.js'
 import { buscarSuperligas } from '../lib/superligas.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import AvisoAposentadoria from './AvisoAposentadoria.jsx'
 import AvisoFora from './AvisoFora.jsx'
 import Atributos from './Atributos.jsx'
 import { BandeiraClube } from './Bandeira.jsx'
@@ -338,6 +339,7 @@ export default function ResumoJogador({ jogador, posicaoNoTime, perda = 0, abaIn
         <BotaoNegociar jogadorId={jogador.id} nome={jogador.nome} clubeId={clubeId} className="max-sm:w-full" />
       </div>
       <AvisoFora jogadorId={jogador.id} className="mb-4" />
+      <AvisoAposentadoria jogadorId={jogador.id} className="mb-4" />
       {children}
       <OpiniaoComissao jogadorId={jogador.id} energia={dados?.participacao.energia} className="mb-4" />
       <Tabs opcoes={ABAS} ativa={aba} aoMudar={setAba} className="mb-4" />

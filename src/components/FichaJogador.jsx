@@ -10,6 +10,7 @@ import { imposto } from '../lib/dados.js'
 import { AVISO_SALARIO, data, DIAS_POR_MES, estaProtegido, TEMPORADAS_PADRAO, formatarPrazo, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import AvisoAposentadoria from './AvisoAposentadoria.jsx'
 import AvisoFora from './AvisoFora.jsx'
 import Atributos from './Atributos.jsx'
 import CompraNoFim from './CompraNoFim.jsx'
@@ -399,6 +400,7 @@ export default function FichaJogador({ jogador, clube, meuClube, mercadoAberto, 
       </div>
 
       <AvisoFora jogadorId={jogador.id} trocando={Boolean(meuClube) && jogador.clube_id !== meuClube.id} />
+      <AvisoAposentadoria jogadorId={jogador.id} trocando={Boolean(meuClube) && jogador.clube_id !== meuClube.id} />
 
       <div className="space-y-1">
         <Linha rotulo="Valor de mercado" valor={moeda(jogador.valor)} />
