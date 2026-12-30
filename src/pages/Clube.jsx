@@ -87,8 +87,9 @@ export default function Clube() {
     const fora = [...(disponibilidade?.fora.values() ?? [])]
     const lesionados = fora.filter((i) => i.motivo === 'lesao').length
     const suspensos = fora.length - lesionados
-    // Só decide o que aparece; quem barra de verdade é a função financas_clube no banco
-    const podeVerFinancas = clube.dono_id === usuario.id || admin
+    // Só decide o que aparece; quem barra de verdade é a função financas_clube no banco.
+    // O admin também joga: as finanças de clube com outro dono só abrem em Admin > Clubes
+    const podeVerFinancas = clube.dono_id === usuario.id || (admin && !clube.dono_id)
     const naFinancas = podeVerFinancas && aba === 'financas'
     conteudo = (
       <>

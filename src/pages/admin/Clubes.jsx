@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import CampoValor from '../../components/CampoValor.jsx'
+import FinancasClube from '../../components/FinancasClube.jsx'
 import FolhaInferior from '../../components/FolhaInferior.jsx'
 import { useAcao } from '../../hooks/useAcao.js'
 import { confirmar } from '../../lib/confirmar.js'
@@ -65,6 +66,9 @@ function Lista({ clubes, donos, recarregar, atualizando }) {
   const [abertoId, setAbertoId] = useState(null)
   const fechar = useCallback(() => setAbertoId(null), [])
   const clube = clubes.find((c) => c.id === abertoId)
+  const [extratoId, setExtratoId] = useState(null)
+  const fecharExtrato = useCallback(() => setExtratoId(null), [])
+  const doExtrato = clubes.find((c) => c.id === extratoId)
 
   function concluir() {
     fechar()
@@ -88,10 +92,19 @@ function Lista({ clubes, donos, recarregar, atualizando }) {
               <button type="button" disabled={atualizando} onClick={() => setAbertoId(c.id)} className={botao}>
                 Ajustar caixa
               </button>
+              <button type="button" onClick={() => setExtratoId(c.id)} className={botao}>
+                Ver finanças
+              </button>
             </div>
           </li>
         ))}
       </ul>
+
+      {doExtrato && (
+        <FolhaInferior titulo={`Finanças: ${doExtrato.nome}`} aoFechar={fecharExtrato} centro larga>
+          <FinancasClube key={doExtrato.id} clubeId={doExtrato.id} />
+        </FolhaInferior>
+      )}
 
       {clube && (
         <FolhaInferior titulo={`Ajustar caixa: ${clube.nome}`} aoFechar={fechar}>
