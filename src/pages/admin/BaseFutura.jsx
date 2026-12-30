@@ -52,7 +52,7 @@ function Linha({ j }) {
           {j.situacao === 'fila' ? (
             <>
               {TIPOS[j.tipo]}
-              {j.chance != null && ` · ${porcento(j.chance)} de chance na próxima virada`}
+              {j.chance != null && ` · ${porcento(j.chance)} de chance por temporada`}
             </>
           ) : (
             <>
@@ -110,7 +110,7 @@ function Lista({ jogadores }) {
   return (
     <div>
       <p className="mb-3 rounded-xl border border-slate-800 bg-slate-900 p-3 text-xs text-slate-400">
-        Só você vê esta lista. Não há data marcada: quem surge é sorteado na virada de cada temporada, por isso aparece a chance e não o dia. Em quem ainda vai surgir, a nota é a da
+        Só você vê esta lista. Não há data marcada: os jovens surgem ao longo da temporada, um ou dois por dia no mundo todo, por sorteio. Por isso aparece a chance e não o dia. Em quem ainda vai surgir, a nota é a da
         vida real; aqui ele começa baixo e o potencial só é sorteado quando surge.
       </p>
       <input

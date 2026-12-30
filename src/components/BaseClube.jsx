@@ -34,7 +34,7 @@ export default function BaseClube({ clubeId, podeGerir = false, aoSubir, classNa
   let conteudo
   if (carregando && !dados) conteudo = <Carregando />
   else if (erro && !dados) conteudo = <Erro erro={erro} aoTentar={recarregar} />
-  else if (!dados?.length) conteudo = <Vazio>Nenhum jogador na base no momento.</Vazio>
+  else if (!dados?.length) conteudo = <Vazio>Nenhum jogador na base no momento. Eles surgem ao longo da temporada.</Vazio>
   else {
     conteudo = (
       <>

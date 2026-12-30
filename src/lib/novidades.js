@@ -1,6 +1,7 @@
 // O que mudou no jogo, do mais novo para o mais antigo. Escreva junto com a mudança: aparece quando o app é publicado.
 // id: sobe de um em um e nunca se repete; dia: data real; para: onde a pessoa usa a novidade
 export const NOVIDADES = [
+  { id: 15, dia: '2026-12-30', titulo: 'A base agora revela o ano todo', texto: 'Jovens surgem a qualquer momento, não só na virada. Você recebe um aviso quando seu clube recruta alguém, e quem chama a atenção vira notícia. Mas nem todos vingam.', para: '/meu-clube#base', botao: 'Ver minha base' },
   { id: 14, dia: '2026-12-30', titulo: 'Vestiário mais claro', texto: 'Quem já joga o que esperava não aparece mais cobrando minutos. Promessa que você está cumprindo fica marcada como em dia.', para: '/meu-clube#vestiario', botao: 'Abrir o Vestiário' },
   { id: 13, dia: '2026-12-30', titulo: 'Atalho para as renovações', texto: 'No Meu Clube, toque em Renovações. O número mostra quantos contratos estão perto do fim, e tocar no jogador já abre a conversa.', para: '/meu-clube', botao: 'Abrir o Meu Clube' },
   { id: 12, dia: '2026-12-30', titulo: 'Ouça a comissão antes de renovar', texto: 'Treinador, analista, scout, diretor, médico, fisiologista, psicólogo e olheiro dizem o que acham da renovação, com sugestão de salário e prazo. Quem decide é você.', para: '/mercado?aba=contratos&meus=1', botao: 'Ver contratos do meu elenco' },

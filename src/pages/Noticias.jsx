@@ -245,13 +245,16 @@ const doClube = (item, id) => item.clube_a_id === id || item.clube_b_id === id
 // Manchetes escritas no banco (_imprensa_do_dia, _imprensa_caixa e pedido para sair)
 const daImprensa = (i) => ['imprensa', 'caixa', 'jogador_insatisfeito'].includes(i.origem)
 
+const daBase = (i) => i.origem === 'base' // jovem recrutado (_base_anuncia)
+
 // Filtros da lista; "Meu clube" só para quem tem clube
 const filtros = [
   ['tudo', 'Tudo', () => true],
   ['novidades', 'Novidades', () => false], // o que mudou no jogo (lib/novidades.js), não vem do banco
   ['jogos', 'Jogos', (i) => i.item_tipo === 'partida'],
   ['imprensa', 'Imprensa', daImprensa],
-  ['mercado', 'Mercado', (i) => !['partida', 'lesao', 'aposentadoria'].includes(i.item_tipo) && !daImprensa(i)],
+  ['mercado', 'Mercado', (i) => !['partida', 'lesao', 'aposentadoria'].includes(i.item_tipo) && !daImprensa(i) && !daBase(i)],
+  ['base', 'Base', daBase], // só enquanto há notícia
   ['lesoes', 'Lesões', null], // lista própria (noticias_lesoes): vai mais longe no tempo que as 200 notícias
   ['aposentados', 'Aposentados', (i) => i.item_tipo === 'aposentadoria'], // só depois da virada, enquanto há notícia
   ['meu', 'Meu clube', doClube],
@@ -322,7 +325,7 @@ function Painel({ feed, lesoes, destaques, nomes, meuClubeId }) {
       {destaques.length > 0 && filtro !== 'novidades' && <DestaquesNoticias itens={destaques} nomes={nomes} />}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:order-1">
         <Tabs
-          opcoes={filtros.filter(([chave, , passa]) => (chave !== 'meu' || meuClubeId) && (chave !== 'aposentados' || feed.some(passa))).map(([chave, rotulo]) => [chave, rotulo])}
+          opcoes={filtros.filter(([chave, , passa]) => (chave !== 'meu' || meuClubeId) && (!['aposentados', 'base'].includes(chave) || feed.some(passa))).map(([chave, rotulo]) => [chave, rotulo])}
           ativa={filtro}
           aoMudar={setFiltro}
           className="mb-2 shrink-0"
@@ -333,7 +336,13 @@ function Painel({ feed, lesoes, destaques, nomes, meuClubeId }) {
   )
 }
 
-const principais = () => supabase.rpc('noticias_destaque', { p_limite: 10, p_tudo: true }).then(exigir)
+const principais = async () => {
+  const [itens, joias] = await Promise.all([
+    supabase.rpc('noticias_destaque', { p_limite: 10, p_tudo: true }).then(exigir),
+    supabase.rpc('joias_da_base', { p_limite: 2 }).then(exigir).catch(() => []),
+  ])
+  return [...itens, ...joias].sort((a, b) => Number(b.peso) - Number(a.peso))
+}
 
 export default function Noticias() {
   const { usuario } = useAuth()
