@@ -1,6 +1,7 @@
 // O que mudou no jogo, do mais novo para o mais antigo. Escreva junto com a mudança: aparece quando o app é publicado.
 // id: sobe de um em um e nunca se repete; dia: data real; para: onde a pessoa usa a novidade
 export const NOVIDADES = [
+  { id: 13, dia: '2026-12-30', titulo: 'Atalho para as renovações', texto: 'No Meu Clube, toque em Renovações. O número mostra quantos contratos estão perto do fim, e tocar no jogador já abre a conversa.', para: '/meu-clube', botao: 'Abrir o Meu Clube' },
   { id: 12, dia: '2026-12-30', titulo: 'Ouça a comissão antes de renovar', texto: 'Treinador, analista, scout, diretor, médico, fisiologista, psicólogo e olheiro dizem o que acham da renovação, com sugestão de salário e prazo. Quem decide é você.', para: '/mercado?aba=contratos&meus=1', botao: 'Ver contratos do meu elenco' },
   { id: 11, dia: '2026-12-30', titulo: 'Renovar agora é negociar', texto: 'O jogador diz quanto quer ganhar para renovar. Você pode oferecer menos, mas ele pode recusar, e na terceira recusa a conversa esfria. Alguns não querem ficar. Comece cedo: perto do fim do contrato ele pede mais.', para: '/mercado?aba=contratos&meus=1', botao: 'Ver contratos do meu elenco' },
   { id: 10, dia: '2026-12-30', titulo: 'Trocar jogador ficou mais fácil', texto: 'Ao tocar em Substituir, quem faz a função aparece primeiro e em destaque. Ao pôr um reserva no time, o campo destaca os titulares que jogam na função dele.', para: '/meu-clube#escalacao', botao: 'Abrir a escalação' },

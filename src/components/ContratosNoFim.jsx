@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAcao } from '../hooks/useAcao.js'
 import { confirmar } from '../lib/confirmar.js'
 import { data, moeda, moedaCurta } from '../lib/formato.js'
@@ -44,6 +44,7 @@ function Situacao({ j }) {
 // Mercado > Fim de contrato: quem está perto de ficar livre e as minhas ofertas de pré-contrato (RPC contratos_no_fim)
 export default function ContratosNoFim({ porId, meuClube, aoMudou }) {
   const [params] = useSearchParams()
+  const navegar = useNavigate()
   const [quem, setQuem] = useState(params.get('meus') === '1' && meuClube ? 'meus' : 'todos')
   const [posicao, setPosicao] = useState('')
   const [nota, setNota] = useState(0)
@@ -132,7 +133,7 @@ export default function ContratosNoFim({ porId, meuClube, aoMudou }) {
           <ul className="grid grid-cols-1 gap-1.5 xl:grid-cols-2">
             {dados.lista.map((j) => (
               <li key={j.id} className="min-w-0">
-                <button type="button" onClick={() => setAberto(j)} className="w-full rounded-xl border border-slate-800 bg-slate-900 p-3 text-left text-sm hover:border-emerald-400/50">
+                <button type="button" onClick={() => (j.meu && !j.assinou ? navegar(`/meu-clube?renovar=${j.id}`) : setAberto(j))} className="w-full rounded-xl border border-slate-800 bg-slate-900 p-3 text-left text-sm hover:border-emerald-400/50">
                   <Nome j={j} id={j.id} />
                   <span className="mt-1 flex items-center gap-1.5 text-xs text-slate-400">
                     <BandeiraClube id={j.clube_id} />
@@ -141,6 +142,7 @@ export default function ContratosNoFim({ porId, meuClube, aoMudou }) {
                   </span>
                   <span className="mt-1 block text-xs">
                     <Situacao j={j} />
+                    {j.meu && !j.assinou && <b className="text-emerald-400"> · Renovar</b>}
                     {RENOVA[j.renova] && !j.assinou && <b className="text-slate-300"> · {RENOVA[j.renova]}</b>}
                   </span>
                 </button>

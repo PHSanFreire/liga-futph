@@ -1,5 +1,5 @@
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
-import { ClipboardList, Dumbbell, Handshake, Landmark, Smile, Sprout, UserMinus, UserPlus, UserX, Users, UsersRound, Wallet } from 'lucide-react'
+import { ClipboardList, Dumbbell, FileClock, Handshake, Landmark, Smile, Sprout, UserMinus, UserPlus, UserX, Users, UsersRound, Wallet } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import Amistosos from '../components/Amistosos.jsx'
@@ -110,6 +110,8 @@ export default function MeuClube() {
   const aberto = elenco.find((j) => j.id === vendo)
   const jogadorRenovando = elenco.find((j) => j.id === renovando)
 
+  // Mesmo prazo da lista de Fim de contrato (contratos_no_fim): 15 meses
+  const perto = hoje ? elenco.filter((j) => j.contrato_tipo !== 'emprestimo' && j.contrato_fim && diasEntre(hoje, j.contrato_fim) <= 456).length : 0
   const venceLogo = (j) => Boolean(hoje && j.contrato_fim) && diasEntre(hoje, j.contrato_fim) <= AVISO_VENCIMENTO
   const avisosDe = (j) => {
     const emprestado = j.contrato_tipo === 'emprestimo'
@@ -171,6 +173,7 @@ export default function MeuClube() {
     { chave: 'comissao', rotulo: 'Comissão', Icone: Users, para: '/meu-clube#comissao', selo: alertas?.vagas.length },
     { chave: 'estadio', rotulo: 'Estádio', Icone: Landmark, aoTocar: () => setAjuste('estadio') },
     ...(deptos ? [{ chave: 'negociar', rotulo: 'Negociar', Icone: UserMinus, para: '/mercado?aba=sugestoes&ver=negociar' }] : []),
+    { chave: 'renovacoes', rotulo: 'Renovações', Icone: FileClock, para: '/mercado?aba=contratos&meus=1', selo: perto },
     { chave: 'financas', rotulo: 'Finanças', Icone: Wallet, para: `/clubes/${meuClube.id}?aba=financas` },
     { chave: 'vestiario', rotulo: 'Vestiário', Icone: Smile, para: '/meu-clube#vestiario', selo: pediramParaSair.length, seloUrgente: true },
     fora > 0
