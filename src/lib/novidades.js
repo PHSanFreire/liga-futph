@@ -1,0 +1,39 @@
+// O que mudou no jogo, do mais novo para o mais antigo. Escreva junto com a mudança: aparece quando o app é publicado.
+// id: sobe de um em um e nunca se repete; dia: data real; para: onde a pessoa usa a novidade
+export const NOVIDADES = [
+  { id: 8, dia: '2026-12-30', titulo: 'Leve jogador em fim de contrato', texto: 'Quando faltam 6 meses para o contrato acabar, o jogador pode assinar com outro clube sem o dele receber nada. Os primeiros abrem na virada para 2028 na liga. Já dá para ver a lista e planejar, inclusive quem é do seu elenco.', para: '/mercado?aba=contratos', botao: 'Ver quem está no fim do contrato' },
+  { id: 7, dia: '2026-12-30', titulo: 'Veja as finanças do seu clube', texto: 'No Meu Clube, toque em Finanças: os meses lado a lado, quanto cada jogador ganha e quanto ele pesa na folha.', para: '/meu-clube', botao: 'Abrir o Meu Clube' },
+  { id: 6, dia: '2026-12-30', titulo: 'Agora são até 5 propostas abertas', texto: 'Compra e empréstimo contam juntos. Quem desiste de um jogador depois de 10 minutos só tenta de novo quando a janela virar.', para: '/mercado?aba=propostas', botao: 'Ver minhas propostas' },
+  { id: 5, dia: '2026-12-30', titulo: 'Jogador disputado pode pedir aumento', texto: 'Se dois clubes ou mais fizerem propostas sérias por ele, pode pedir até 20% a mais. Você decide no Meu Clube.', para: '/meu-clube', botao: 'Abrir o Meu Clube' },
+  { id: 4, dia: '2026-12-29', titulo: 'Negocie a multa com o jogador', texto: 'As multas subiram e agora acompanham o salário. Depois de acertar com o clube, você escolhe o tamanho da multa e o jogador diz se aceita.', para: '/mercado?aba=propostas', botao: 'Ver minhas propostas' },
+  { id: 3, dia: '2026-12-29', titulo: 'Empréstimo com compra no fim', texto: 'Ao pedir ou oferecer um empréstimo, dá para combinar opção ou obrigação de compra, com o preço já acertado.', para: '/mercado', botao: 'Abrir o Mercado' },
+  { id: 2, dia: '2026-12-29', titulo: 'Jogador pode anunciar a aposentadoria', texto: 'Alguns veteranos avisam que vão parar no fim da temporada. Na proposta, o jogo mostra quando há esse risco.', para: '/mercado', botao: 'Abrir o Mercado' },
+  { id: 1, dia: '2026-12-29', titulo: 'Os clubes da turma numa tela só', texto: 'Veja quem comanda cada clube e quem cada um contratou ou vendeu.', para: '/donos', botao: 'Ver os donos' },
+]
+
+const CHAVE = 'novidades-vistas'
+
+// Última novidade que esta pessoa já abriu neste aparelho. localStorage pode estar bloqueado
+function ultimaVista() {
+  try {
+    return Number(localStorage.getItem(CHAVE)) || 0
+  } catch {
+    return 0
+  }
+}
+
+export const naoVistas = () => {
+  const vista = ultimaVista()
+  return NOVIDADES.filter((n) => n.id > vista)
+}
+
+export function marcarVistas() {
+  try {
+    localStorage.setItem(CHAVE, String(NOVIDADES[0].id))
+  } catch {
+    // sem localStorage: o cartão volta na próxima visita
+  }
+}
+
+// Para a barrinha de notícias: só as dos últimos 3 dias
+export const novidadesRecentes = (limite = 3) => NOVIDADES.filter((n) => Date.now() - new Date(`${n.dia}T00:00:00`).getTime() < 4 * 24 * 60 * 60 * 1000).slice(0, limite)

@@ -27,6 +27,8 @@ export const ACOES = {
   renovar_contrato: 'renovar um contrato',
   rescindir_contrato: 'dispensar um jogador',
   prometer_jogos: 'prometer jogos a um jogador',
+  propor_pre_contrato: 'oferecer um pré-contrato',
+  cancelar_pre_contrato: 'cancelar um pré-contrato',
   responder_aumento: 'responder a um pedido de aumento',
   subir_da_base: 'subir um jogador da base',
   descartar_da_base: 'dispensar um jogador da base',

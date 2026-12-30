@@ -1,9 +1,10 @@
-import { Handshake, Inbox, Lightbulb, Lock, LockOpen, Search, UserRoundCheck, Users } from 'lucide-react'
+import { FileClock, Handshake, Inbox, Lightbulb, Lock, LockOpen, Search, UserRoundCheck, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import AvisoElencoCheio from '../components/AvisoElencoCheio.jsx'
 import { BandeiraClube } from '../components/Bandeira.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
+import ContratosNoFim from '../components/ContratosNoFim.jsx'
 import FichaJogador from '../components/FichaJogador.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
 import MercadoTreinadores from '../components/MercadoTreinadores.jsx'
@@ -197,6 +198,7 @@ const naRoda = {
   elencos: [Users],
   liga: [Handshake, 'Negócios'],
   livres: [UserRoundCheck, 'Livres'],
+  contratos: [FileClock, 'Contratos'],
   treinadores: [Search, 'Comissão'],
 }
 
@@ -229,12 +231,12 @@ function JanelaNoCentro({ clube }) {
 export default function Mercado() {
   const { usuario } = useAuth()
   const { recebidas } = usePendencias()
-  // Aba na URL (?aba=propostas|sugestoes|elencos|livres|liga|treinadores); sem ela, Minhas propostas
+  // Aba na URL (?aba=propostas|sugestoes|elencos|livres|contratos|liga|treinadores); sem ela, Minhas propostas
   const [params, setParams] = useSearchParams()
   const abaPedida = params.get('aba')
   // Links antigos: ?aba=negociacoes era a liga, e com vis=recebidas|enviadas, as propostas do clube
   const abaCerta = abaPedida === 'negociacoes' && !['recebidas', 'enviadas'].includes(params.get('vis')) ? 'liga' : abaPedida
-  const abaValida = ['livres', 'elencos', 'liga', 'treinadores', 'sugestoes'].includes(abaCerta) ? abaCerta : 'propostas'
+  const abaValida = ['livres', 'elencos', 'liga', 'treinadores', 'sugestoes', 'contratos'].includes(abaCerta) ? abaCerta : 'propostas'
   const conteudo = useRef(null)
   // No celular, quem chega por um link com aba (Contratar, Negociar, propostas) cai direto no conteúdo, abaixo da roda
   const [veioComAba] = useState(Boolean(abaPedida))
@@ -244,7 +246,7 @@ export default function Mercado() {
         const novo = new URLSearchParams(atual)
         novo.set('aba', nova)
         // situação e filtros da Liga não valem nas outras abas
-        for (const k of ['sub', 'q', 'quem', 'ord', 'vis', 'tipo', 'cargo', 'ver']) novo.delete(k)
+        for (const k of ['sub', 'q', 'quem', 'ord', 'vis', 'tipo', 'cargo', 'ver', 'meus']) novo.delete(k)
         return novo
       },
       { replace: true },
@@ -305,6 +307,7 @@ export default function Mercado() {
     ['elencos', 'Elencos'],
     ['liga', 'Negociações'],
     ['livres', 'Agentes livres'],
+    ['contratos', 'Fim de contrato'],
     // Só com a comissão técnica ligada no banco
     ...(Number(dados.parametros.motor_staff) === 1 ? [['treinadores', deptos ? 'Comissão técnica' : 'Treinadores']] : []),
   ]
@@ -370,6 +373,8 @@ export default function Mercado() {
           emprestados={dados.emprestados}
           aoAtualizarBase={recarregar}
         />
+      ) : aba === 'contratos' ? (
+        <ContratosNoFim porId={dados.porId} meuClube={meuClube} aoMudou={recarregar} />
       ) : aba === 'treinadores' ? (
         <MercadoTreinadores comDeptos={Number(dados.parametros.motor_deptos) === 1} meuClube={meuClube} aoAtualizarBase={recarregar} />
       ) : (

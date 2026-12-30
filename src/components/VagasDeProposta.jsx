@@ -14,7 +14,7 @@ export default function VagasDeProposta({ vagas }) {
       </p>
       <p className="mt-1 text-xs text-slate-400">
         {vagas.presas > 0 && `${vagas.presas === 1 ? 'Uma vaga presa' : `${vagas.presas} vagas presas`} por cancelamento; a primeira volta em ${data(vagas.solta_em)}. `}
-        {cheio ? 'Para fazer outra, espere uma resposta.' : `Você ainda pode fazer ${vagas.limite - usadas}. Compra e empréstimo contam juntos.`}
+        {cheio ? 'Para fazer outra, espere uma resposta.' : `Você ainda pode fazer ${vagas.limite - usadas}. Compra, empréstimo e pré-contrato contam juntos.`}
       </p>
       {vagas.desistencias.length > 0 && (
         <p className="mt-1 text-xs text-slate-400">

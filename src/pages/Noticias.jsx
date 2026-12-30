@@ -1,10 +1,11 @@
 import { textoDaNoticia } from '../lib/disponibilidade.js'
 import { HeartPulse, Medal, Pause, Play } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
 import DestaquesNoticias from '../components/DestaquesNoticias.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
+import ListaNovidades from '../components/ListaNovidades.jsx'
 import GolsDaPartida from '../components/GolsDaPartida.jsx'
 import PosBadge from '../components/PosBadge.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
@@ -247,6 +248,7 @@ const daImprensa = (i) => ['imprensa', 'caixa', 'jogador_insatisfeito'].includes
 // Filtros da lista; "Meu clube" só para quem tem clube
 const filtros = [
   ['tudo', 'Tudo', () => true],
+  ['novidades', 'Novidades', () => false], // o que mudou no jogo (lib/novidades.js), não vem do banco
   ['jogos', 'Jogos', (i) => i.item_tipo === 'partida'],
   ['imprensa', 'Imprensa', daImprensa],
   ['mercado', 'Mercado', (i) => !['partida', 'lesao', 'aposentadoria'].includes(i.item_tipo) && !daImprensa(i)],
@@ -305,7 +307,9 @@ function ListaRolante({ feed, nomes, meuClubeId }) {
 
 // Destaques + lista filtrada. No computador, os destaques ficam ao lado
 function Painel({ feed, lesoes, destaques, nomes, meuClubeId }) {
-  const [filtro, setFiltro] = useState('tudo')
+  const [params] = useSearchParams()
+  const novidades = params.get('ver') === 'novidades'
+  const [filtro, setFiltro] = useState(novidades ? 'novidades' : 'tudo')
   // Estável por filtro: a auto-rolagem volta ao topo quando a lista muda
   const lista = useMemo(() => {
     if (filtro === 'lesoes') return lesoes
@@ -315,7 +319,7 @@ function Painel({ feed, lesoes, destaques, nomes, meuClubeId }) {
 
   return (
     <div className="flex h-[calc(100dvh-13rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col gap-3 lg:h-[calc(100dvh-9rem)] lg:flex-row lg:gap-6">
-      {destaques.length > 0 && <DestaquesNoticias itens={destaques} nomes={nomes} />}
+      {destaques.length > 0 && filtro !== 'novidades' && <DestaquesNoticias itens={destaques} nomes={nomes} />}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:order-1">
         <Tabs
           opcoes={filtros.filter(([chave, , passa]) => (chave !== 'meu' || meuClubeId) && (chave !== 'aposentados' || feed.some(passa))).map(([chave, rotulo]) => [chave, rotulo])}
@@ -323,7 +327,7 @@ function Painel({ feed, lesoes, destaques, nomes, meuClubeId }) {
           aoMudar={setFiltro}
           className="mb-2 shrink-0"
         />
-        {lista.length === 0 ? <Vazio>Nada por aqui nos últimos dias.</Vazio> : <ListaRolante feed={lista} nomes={nomes} meuClubeId={meuClubeId} />}
+        {filtro === 'novidades' ? <ListaNovidades /> : lista.length === 0 ? <Vazio>Nada por aqui nos últimos dias.</Vazio> : <ListaRolante feed={lista} nomes={nomes} meuClubeId={meuClubeId} />}
       </div>
     </div>
   )

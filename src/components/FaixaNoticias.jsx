@@ -1,7 +1,8 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { textoDaNoticia } from '../lib/disponibilidade.js'
 import { data, moeda } from '../lib/formato.js'
+import { novidadesRecentes } from '../lib/novidades.js'
 import { supabase } from '../lib/supabase.js'
 import { buscarNoticiasDaSerie, chaves } from '../lib/telas.js'
 import { useConsulta } from '../lib/useConsulta.js'
@@ -71,6 +72,14 @@ function Item({ item, nome }) {
   )
 }
 
+// O que mudou no jogo, na frente das notícias
+const Novidade = ({ item }) => (
+  <Link to="/noticias?ver=novidades" draggable="false" className="flex h-16 max-w-[24rem] flex-col justify-center gap-1 rounded-xl border border-sky-700 bg-sky-950/60 px-3 text-sm font-medium whitespace-nowrap">
+    <span className="text-[11px] font-semibold text-sky-300">Novidade no jogo</span>
+    <span className="truncate">{item.titulo}</span>
+  </Link>
+)
+
 // Notícias da competição passando devagar para o lado
 export default function FaixaNoticias({ superligaId, nivel, copaId, nomes, className = '' }) {
   const buscar = useCallback(
@@ -78,14 +87,18 @@ export default function FaixaNoticias({ superligaId, nivel, copaId, nomes, class
     [superligaId, nivel, copaId],
   )
   const { dados } = useConsulta(buscar, { guardar: chaves.noticias(superligaId, nivel, copaId) })
+  const [novidades] = useState(() => novidadesRecentes())
   if (!dados?.length) return null
   const nome = (id) => nomes.get(id)?.nome ?? '—'
   return (
     <FaixaRolante
       rotulo="Notícias da competição"
-      itens={dados.map((item) => ({ chave: `${item.item_tipo}-${item.ref_id}`, no: <Item item={item} nome={nome} /> }))}
+      itens={[
+        ...novidades.map((n) => ({ chave: `nov-${n.id}`, no: <Novidade item={n} /> })),
+        ...dados.map((item) => ({ chave: `${item.item_tipo}-${item.ref_id}`, no: <Item item={item} nome={nome} /> })),
+      ]}
       // Poucas notícias: repete até encher a tela, para a volta não deixar buraco
-      repetir={Math.max(1, Math.ceil(8 / dados.length))}
+      repetir={Math.max(1, Math.ceil(8 / (dados.length + novidades.length)))}
       className={className}
     />
   )
