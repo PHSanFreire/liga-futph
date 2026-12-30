@@ -25,6 +25,7 @@ export const ACOES = {
   oferecer_emprestado: 'oferecer um jogador para empréstimo',
   tirar_do_emprestimo: 'tirar um jogador da lista de empréstimo',
   renovar_contrato: 'renovar um contrato',
+  negociar_renovacao: 'negociar a renovação de um jogador',
   rescindir_contrato: 'dispensar um jogador',
   prometer_jogos: 'prometer jogos a um jogador',
   propor_pre_contrato: 'oferecer um pré-contrato',

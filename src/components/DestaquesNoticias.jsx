@@ -32,6 +32,7 @@ const icones = {
   'Lesão séria': HeartPulse,
   Desfalque: HeartPulse,
   Aposentadoria: Medal,
+  'Vai se aposentar': Medal,
 }
 
 function Motivo({ item }) {
@@ -156,7 +157,7 @@ function Lesao({ item, nome }) {
   )
 }
 
-// Craque que parou: valor é a idade; status, a maior nota da carreira
+// Craque que parou ou anunciou que vai parar (motivo): valor é a idade; status, a maior nota da carreira
 function Aposentadoria({ item, nome }) {
   return (
     <Link to={`/jogadores?jogador=${item.jogador_id}`} className="block h-full">
@@ -176,7 +177,7 @@ function Aposentadoria({ item, nome }) {
           )}
         </span>
         <span className="flex items-baseline justify-between gap-2">
-          <span className="text-sm font-bold text-ouro">Parou aos {Number(item.valor)} anos · auge {item.status}</span>
+          <span className="text-sm font-bold text-ouro">{item.motivo === 'Vai se aposentar' ? `Última temporada, aos ${Number(item.valor)} anos` : `Parou aos ${Number(item.valor)} anos`} · auge {item.status}</span>
           <span className="shrink-0 text-[11px] text-slate-500">{data(item.dia)}</span>
         </span>
       </Card>

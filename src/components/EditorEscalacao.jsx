@@ -29,11 +29,47 @@ const MOTIVOS = { suspensao: 'suspenso', lesao: 'machucado' }
 
 const motivoFora = (i, hoje) => (emDuvida(i, hoje) ? (i.sacrificio ? 'no sacrifício' : 'não está 100%') : (MOTIVOS[i.motivo] ?? 'indisponível'))
 
-// Linha de um jogador: a nota já é a do lugar pedido (lugar nulo = a de origem). detalhe: linha extra
-function Reserva({ j, nota, desconto, fora, energia, humor, detalhe, aoTocar }) {
+// Joga naquele lugar: é a posição dele ou uma das outras que ele também faz
+const fazAFuncao = (j, lugar) => j.posicao === lugar || Boolean(j.posicoes?.includes(lugar))
+
+// Lista de quem pode entrar num lugar: primeiro quem faz a função, em destaque; os outros embaixo, apagados.
+// itens: [{ jogador, no(tom) }], já na ordem certa
+function PorFuncao({ itens, lugar }) {
+  const daFuncao = itens.filter((i) => fazAFuncao(i.jogador, lugar))
+  const outros = itens.filter((i) => !fazAFuncao(i.jogador, lugar))
+  const nome = nomeDaPosicao(lugar)
+  const grupo = (lista, tom) => (
+    <ul className="grid gap-2 sm:grid-cols-2">
+      {lista.map((i) => <li key={i.jogador.id} className="min-w-0">{i.no(tom)}</li>)}
+    </ul>
+  )
+  return (
+    <>
+      {daFuncao.length > 0 ? (
+        <>
+          <h4 className="text-sm font-bold text-emerald-400">Fazem a função: {nome} ({daFuncao.length})</h4>
+          {grupo(daFuncao, 'destaque')}
+        </>
+      ) : (
+        <p className="text-sm text-amber-300">Ninguém aqui faz a função de {nome.toLowerCase()}.</p>
+      )}
+      {outros.length > 0 && (
+        <>
+          <h4 className="pt-1 text-xs font-semibold text-slate-400">Improvisados ({outros.length})</h4>
+          {grupo(outros, daFuncao.length > 0 ? 'apagado' : undefined)}
+        </>
+      )}
+    </>
+  )
+}
+
+const TONS = { destaque: 'border-emerald-400 bg-emerald-950', apagado: 'border-slate-800 bg-slate-900 opacity-50 hover:opacity-100 focus-visible:opacity-100' }
+
+// Linha de um jogador: a nota já é a do lugar pedido (lugar nulo = a de origem). detalhe: linha extra; tom: chave de TONS
+function Reserva({ j, nota, desconto, fora, energia, humor, detalhe, tom, aoTocar }) {
   const { hoje } = useLiga()
   return (
-    <button type="button" onClick={aoTocar} className="flex min-h-11 w-full items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-2 py-1.5 text-left hover:border-emerald-400/50">
+    <button type="button" onClick={aoTocar} className={`flex min-h-11 w-full items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left hover:border-emerald-400/50 ${TONS[tom] ?? 'border-slate-800 bg-slate-900'}`}>
       <PosBadge pos={j.posicao} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1 text-xs">
@@ -218,6 +254,8 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
   }
   const jogadorDaFicha = ficha ? porId.get(ficha.id) : null
   const lugarDaFicha = ficha ? time.indexOf(ficha.id) : -1
+  // Reserva escolhido para entrar: em evidência no campo, os lugares onde ele faz a função (vazio = nenhum, e ninguém se apaga)
+  const lugaresDele = escolha?.tipo === 'entrar' ? new Set(escalados.filter((t) => fazAFuncao(porId.get(escolha.id), t.posicao_slot)).map((t) => t.slot)) : null
   const jogadorEscolhido = escolha ? porId.get(escolha.id ?? time[escolha.lugar]) : null
 
   return (
@@ -269,6 +307,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
           <span>
             {escolha.tipo === 'mover' ? 'Toque em quem troca de lugar com ' : 'Toque em quem sai para entrar '}
             <b>{nomeCurto(jogadorEscolhido.nome)}</b>.
+            {lugaresDele && (lugaresDele.size > 0 ? ' Em destaque, quem joga na função dele.' : ' Nenhum titular joga na função dele.')}
           </span>
           <button type="button" onClick={() => setEscolha(null)} className="min-h-9 shrink-0 px-2 font-semibold text-emerald-400">
             Cancelar
@@ -276,7 +315,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
         </p>
       )}
 
-      <Gramado grande noCampo={noCampo} numeros={numeros} fora={fora} energias={energias} selecionado={escolha?.tipo === 'mover' ? escolha.lugar + 1 : null} aoTocar={tocarNoCampo} aoSoltar={soltar} comDedo={editando} perdaEm={(t, posicao) => perda(t.jogador, posicao)}>
+      <Gramado grande noCampo={noCampo} numeros={numeros} fora={fora} energias={energias} selecionado={escolha?.tipo === 'mover' ? escolha.lugar + 1 : null} destaque={lugaresDele?.size ? lugaresDele : null} aoTocar={tocarNoCampo} aoSoltar={soltar} comDedo={editando} perdaEm={(t, posicao) => perda(t.jogador, posicao)}>
         {menu != null && (
           <MenuDoJogador
             titular={noCampo.find((t) => t.slot === menu + 1)}
@@ -442,14 +481,17 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
           <p className="text-xs text-slate-400">
             Nota de cada um como {nomeDaPosicao(lugarTrocando).toLowerCase()}. Hoje ali: {notaEm(porId.get(time[trocando]), lugarTrocando)}.
           </p>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {trocaCom === 'titulares' &&
-              escalados
+          <PorFuncao
+            lugar={lugarTrocando}
+            itens={trocaCom === 'titulares'
+              ? escalados
                 .filter((t) => t.slot !== 1 && t.slot !== trocando + 1)
                 .sort((a, b) => notaEm(b.jogador, lugarTrocando) - notaEm(a.jogador, lugarTrocando))
-                .map((t) => (
-                  <li key={t.jogador_id}>
+                .map((t) => ({
+                  jogador: t.jogador,
+                  no: (tom) => (
                     <Reserva
+                      tom={tom}
                       j={t.jogador}
                       nota={notaEm(t.jogador, lugarTrocando)}
                       desconto={perda(t.jogador, lugarTrocando)}
@@ -459,14 +501,16 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
                       detalhe={`${nomeCurto(porId.get(time[trocando]).nome)} vai para ${t.posicao_slot}: ${notaEm(porId.get(time[trocando]), t.posicao_slot)}`}
                       aoTocar={() => inverter(trocando, t.slot - 1)}
                     />
-                  </li>
-                ))}
-            {trocaCom === 'reservas' && reservas
+                  ),
+                }))
+              : reservas
               .filter((j) => (j.posicao === 'GK') === (lugarTrocando === 'GK'))
               .sort((a, b) => valorEm(b, lugarTrocando) - valorEm(a, lugarTrocando))
-              .map((j) => (
-                <li key={j.id}>
+              .map((j) => ({
+                jogador: j,
+                no: (tom) => (
                   <Reserva
+                    tom={tom}
                     j={j}
                     nota={notaEm(j, lugarTrocando)}
                     desconto={perda(j, lugarTrocando)}
@@ -475,9 +519,9 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
                     humor={humores?.get(j.id)}
                     aoTocar={() => porNoLugar(trocando, j.id)}
                   />
-                </li>
-              ))}
-          </ul>
+                ),
+              }))}
+          />
         </FolhaInferior>
       )}
 
@@ -503,6 +547,8 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
                   onClick={() => {
                     setEscolha({ tipo: 'entrar', id: jogadorDaFicha.id })
                     setFicha(null)
+                    // o banco fica abaixo do campo: volta para ele depois que a janela fecha
+                    setTimeout(() => document.getElementById('escalacao')?.scrollIntoView({ behavior: 'smooth' }), 100)
                   }}
                   className="min-h-11 rounded-lg bg-emerald-500 px-4 text-sm font-semibold text-slate-950"
                 >

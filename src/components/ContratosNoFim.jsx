@@ -18,6 +18,9 @@ const POR_PAGINA = 30
 const campo = 'min-h-11 min-w-0 rounded-lg border border-slate-700 bg-slate-900 px-3 text-base'
 const ESTADO = { aberta: ['Esperando a resposta', 'text-sky-300'], assinado: ['Assinado', 'text-success-400'], recusada: ['Não deu certo', 'text-red-400'], cancelada: ['Você desistiu', 'text-slate-400'], cumprido: ['Já chegou', 'text-success-400'], caiu: ['Não vem mais', 'text-red-400'] }
 
+// O que a imprensa diz da conversa dele com o clube da máquina
+const RENOVA = { travada: 'Renovação travada', nao_quer: 'Não quer renovar' }
+
 const Nome = ({ j, id }) => (
   <span className="flex min-w-0 items-center gap-1.5 font-medium">
     <BandeiraJogador id={id} />
@@ -136,7 +139,10 @@ export default function ContratosNoFim({ porId, meuClube, aoMudou }) {
                     <span className="truncate">{porId.get(j.clube_id)?.nome ?? '—'}</span>
                     <span className="shrink-0">· {j.idade} anos · vale {moedaCurta(j.valor)}</span>
                   </span>
-                  <span className="mt-1 block text-xs"><Situacao j={j} /></span>
+                  <span className="mt-1 block text-xs">
+                    <Situacao j={j} />
+                    {RENOVA[j.renova] && !j.assinou && <b className="text-slate-300"> · {RENOVA[j.renova]}</b>}
+                  </span>
                 </button>
               </li>
             ))}

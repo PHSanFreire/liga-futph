@@ -22,7 +22,7 @@ function LinhasDoCampo() {
   )
 }
 
-function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia, aoTocar, arrastar, comDedo, arrastando, grande }) {
+function Marcador({ titular, numero, indisponivel, selecionado, destacado, apagado, energia, aoTocar, arrastar, comDedo, arrastando, grande }) {
   const jogador = titular.jogador
   const funcao = funcaoNoCampo(titular.posicao_slot, titular.y)
   const cor = corPosicao(funcao)
@@ -33,11 +33,11 @@ function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia
       {...arrastar}
       aria-pressed={selecionado}
       aria-label={`${jogador?.nome ?? 'Jogador'}, ${nomeDaPosicao(funcao)}, camisa ${numero ?? '—'}, nota ${jogador?.nota ?? '—'}${energia != null ? `, energia ${energia} de 100` : ''}`}
-      className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center transition-opacity select-none ${apagado ? 'opacity-60' : ''} ${arrastar ? 'cursor-grab' : ''} ${arrastar && comDedo ? 'touch-none' : ''} ${arrastando ? 'z-10 cursor-grabbing' : ''}`}
+      className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center transition-opacity select-none ${apagado ? (destacado === false ? 'opacity-35' : 'opacity-60') : ''} ${arrastar ? 'cursor-grab' : ''} ${arrastar && comDedo ? 'touch-none' : ''} ${arrastando ? 'z-10 cursor-grabbing' : ''}`}
       style={{ left: `${titular.x}%`, top: `${titular.y}%` }}
     >
       <span
-        className={`flex size-9 items-center justify-center rounded-full border-2 text-sm font-bold tabular-nums shadow-md ${grande ? 'xl:size-12 xl:text-lg' : ''} ${selecionado ? 'scale-110 ring-4 ring-white' : indisponivel ? `ring-2 ${indisponivel.sacrificio ? 'ring-amber-400' : 'ring-red-500'}` : ''}`}
+        className={`flex size-9 items-center justify-center rounded-full border-2 text-sm font-bold tabular-nums shadow-md ${grande ? 'xl:size-12 xl:text-lg' : ''} ${selecionado || destacado ? 'scale-110 ring-4 ring-white' : indisponivel ? `ring-2 ${indisponivel.sacrificio ? 'ring-amber-400' : 'ring-red-500'}` : ''}`}
         style={{ backgroundColor: cor.fundo, borderColor: cor.borda, color: cor.texto }}
       >
         {numero ?? '—'}
@@ -72,11 +72,12 @@ function Marcador({ titular, numero, indisponivel, selecionado, apagado, energia
 
 // Campo com os 11 já posicionados (posicionarTitulares).
 // selecionado: slot marcado; energias: Map jogador_id -> { energia }, barrinha de cansaço embaixo de cada um.
+// destaque: Set de slots que ficam em evidência, com os outros apagados (quem o reserva escolhido pode substituir).
 // children: o que fica por cima do campo (MenuDoJogador).
 // aoSoltar(slot, x, y): liga o arrastar (menos no goleiro); perdaEm(titular, posicao): nota ao vivo enquanto arrasta.
 // comDedo: libera arrastar por toque; desligado, o dedo só rola a página (o mouse arrasta sempre).
 // grande: no computador ocupa o que couber da altura da tela, com marcadores maiores.
-export default function Gramado({ noCampo, numeros, fora, energias, selecionado = null, aoTocar, aoSoltar, comDedo = false, perdaEm, grande = false, children }) {
+export default function Gramado({ noCampo, numeros, fora, energias, selecionado = null, destaque = null, aoTocar, aoSoltar, comDedo = false, perdaEm, grande = false, children }) {
   const campo = useRef(null)
   const toque = useRef(null) // { slot, x0, y0, dx, dy, moveu }
   const engolirClique = useRef(false) // o clique que o navegador dispara ao soltar não abre o menu
@@ -159,7 +160,8 @@ export default function Gramado({ noCampo, numeros, fora, energias, selecionado 
           indisponivel={fora?.get(t.jogador_id)}
           energia={energias?.get(t.jogador_id)?.energia}
           selecionado={selecionado === t.slot}
-          apagado={selecionado != null && selecionado !== t.slot}
+          destacado={destaque ? destaque.has(t.slot) : undefined}
+          apagado={destaque ? !destaque.has(t.slot) : selecionado != null && selecionado !== t.slot}
           aoTocar={tocar}
           grande={grande}
         />
