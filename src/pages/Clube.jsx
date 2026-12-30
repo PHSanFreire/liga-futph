@@ -1,6 +1,6 @@
 import { BandeiraClube } from '../components/Bandeira.jsx'
 import { useCallback, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import Abas from '../components/Abas.jsx'
 import ArtilheirosClube from '../components/ArtilheirosClube.jsx'
 import BaseClube from '../components/BaseClube.jsx'
@@ -38,7 +38,8 @@ export default function Clube() {
   const { hoje } = useLiga()
   const { usuario } = useAuth()
   const { admin } = useEhAdmin()
-  const [aba, setAba] = useState('geral')
+  const [params] = useSearchParams()
+  const [aba, setAba] = useState(() => (params.get('aba') === 'financas' ? 'financas' : 'geral')) // o Meu Clube abre direto em ?aba=financas
 
   const buscar = useCallback(async () => {
     const [clube, elenco, partidas, nomes, caixas] = await Promise.all([

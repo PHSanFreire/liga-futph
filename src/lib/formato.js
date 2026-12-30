@@ -34,6 +34,12 @@ const rotulosLancamento = {
   staff_multa: 'Multa e rescisão da comissão',
   rescisao_jogador: 'Rescisão de jogador',
   leilao_clube: 'Leilão de clube',
+  luvas: 'Luvas',
+  imposto_luxo: 'Imposto de luxo',
+  fundo_solidariedade: 'Fundo de solidariedade',
+  emprestimo_emergencia: 'Empréstimo de emergência',
+  pagamento_emprestimo: 'Pagamento do empréstimo de emergência',
+  multa_fair_play: 'Multa do fair play',
   rake_entrada: 'Entrada de rake',
   rake_correcao: 'Correção de rake',
 }

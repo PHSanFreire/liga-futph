@@ -10,7 +10,7 @@ const LEITURAS = new Set(
   estimar_venda_clube estrutura_elenco estrutura_superligas fair_play fator_rival feed_noticias historico_jogador humor_elenco jogador_participacao jogos_dos_dias
   ligas_em_montagem listar_jogadores mapa_escudos mapa_nacionalidades_curto mapa_origem_clubes mercado_janela minhas_apostas minhas_esperas minhas_vagas_proposta minhas_vendas_clube movimentos_dos_donos
   negociacoes_liga nomes_reais_ativo noticias_competicao noticias_destaque noticias_lesoes odds_partidas opcoes_do_jogador opcoes_multa opiniao_elenco partida_atuacoes
-  piso_salarial premios_competicao premios_temporada preparacao_clube rake_minhas_operacoes ranking_apostas ranking_continental risco_aposentadoria scout_jogador scout_sugestoes
+  piso_salarial premios_competicao premios_temporada preparacao_clube rake_minhas_operacoes ranking_apostas ranking_continental risco_aposentadoria salarios_clube scout_jogador scout_sugestoes
   staff_clube staff_mercado vontade_emprestimos vontade_jogador vontade_propostas`.split(/\s+/),
 )
 // Nem guardam nem apagam: a hora da liga precisa ser a de agora, e estas não mudam nada que as telas mostram

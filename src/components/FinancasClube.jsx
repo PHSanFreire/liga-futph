@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { useLiga } from '../contexts/liga.js'
 import { useToast } from '../contexts/toast.js'
 import { comCache, limparCache } from '../lib/cache.js'
 import { exigir } from '../lib/dados.js'
@@ -6,7 +7,9 @@ import { traduzirErro } from '../lib/erros.js'
 import { data, moeda, nomeMes, rotuloLancamento } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
+import ComparaMeses from './ComparaMeses.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
+import { SalariosDoElenco, SalariosDoMes } from './SalariosDoElenco.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 
 // O banco devolve no máximo 200 lançamentos
@@ -43,7 +46,7 @@ function Quadro({ rotulo, valor }) {
 }
 
 // porMes: [{ mes: 'AAAA-MM', tipo, total }] no calendário da liga
-function MesDaLiga({ porMes }) {
+function MesDaLiga({ porMes, clubeId }) {
   const [escolhido, setEscolhido] = useState(null)
   const meses = [...new Set(porMes.map((l) => l.mes))].sort().reverse()
   if (meses.length === 0) return null
@@ -81,12 +84,14 @@ function MesDaLiga({ porMes }) {
           </li>
         ))}
       </ul>
+      <SalariosDoMes key={mes} clubeId={clubeId} mes={mes} />
     </>
   )
 }
 
 export default function FinancasClube({ clubeId }) {
   const avisar = useToast()
+  const { hoje } = useLiga()
   // Abrir a aba sempre descarta o que estava guardado
   const buscar = useCallback(async () => {
     limparCache(prefixo(clubeId))
@@ -126,7 +131,9 @@ export default function FinancasClube({ clubeId }) {
         <p className={`mt-1 text-3xl font-bold break-words ${Number(saldo) < 0 ? 'text-red-400' : 'text-success-400'}`}>{moeda(saldo)}</p>
       </div>
 
-      <MesDaLiga porMes={porMes ?? []} />
+      <MesDaLiga porMes={porMes ?? []} clubeId={clubeId} />
+      <ComparaMeses porMes={porMes ?? []} hoje={hoje} />
+      <SalariosDoElenco clubeId={clubeId} />
 
       <SectionTitle>Resumo por fonte (desde o início)</SectionTitle>
       {porTipo.length === 0 ? (
