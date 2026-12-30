@@ -7,6 +7,17 @@ import { HUMOR_BAIXO } from './CaraZangada.jsx'
 import Dobra from './Dobra.jsx'
 import PosBadge from './PosBadge.jsx'
 
+// Já joga o que esperava (mesma folga do banco: 5 pontos)
+const jogaOBastante = (j) => j.espera != null && Number(j.fez) >= Number(j.espera) - 5
+const reclama = (j) => j.pediu || j.humor < HUMOR_BAIXO || (j.promessa_ate && !jogaOBastante(j))
+
+// [ícone, cor, texto] da situação de cada um
+function situacao(j) {
+  if (j.pediu) return [Angry, 'text-red-400', 'Pediu para sair']
+  if (!reclama(j)) return [Smile, 'text-success-400', 'Promessa em dia']
+  return [Frown, 'text-amber-300', j.promessa_ate && !jogaOBastante(j) ? 'Esperando sua promessa' : 'Chateado']
+}
+
 function clima(valor) {
   if (valor <= -0.2) return [Frown, 'text-red-400', 'Clima ruim: o time rende menos.']
   if (valor < 0.05) return [Meh, 'text-amber-300', 'Clima normal.']
@@ -22,9 +33,12 @@ export default function Vestiario({ dados, recarregar, aoNegociar }) {
   }
 
   const [Icone, cor, texto] = clima(Number(dados.clima))
-  const chateados = dados.lista.filter((j) => j.pediu || j.humor < HUMOR_BAIXO || j.promessa_ate)
+  // Quem reclama primeiro; depois quem só espera o fim do prazo de uma promessa que está sendo cumprida
+  const chateados = dados.lista.filter(reclama)
+  const emDia = dados.lista.filter((j) => j.promessa_ate && !reclama(j))
+  const resumo = chateados.length ? `${chateados.length} ${chateados.length === 1 ? 'chateado' : 'chateados'}` : `${emDia.length} ${emDia.length === 1 ? 'promessa' : 'promessas'} em dia`
 
-  if (chateados.length === 0) {
+  if (chateados.length + emDia.length === 0) {
     return (
       <p id="vestiario" className="mt-3 flex scroll-mt-24 items-center gap-1.5 text-xs text-slate-400">
         <Icone aria-hidden="true" className={`size-4 shrink-0 ${cor}`} />
@@ -41,17 +55,19 @@ export default function Vestiario({ dados, recarregar, aoNegociar }) {
   }
 
   return (
-    <Dobra titulo={`Vestiário (${chateados.length} ${chateados.length === 1 ? 'chateado' : 'chateados'})`} ancora="vestiario">
+    <Dobra titulo={`Vestiário (${resumo})`} ancora="vestiario">
         <p className="flex items-center gap-2 p-3 text-sm">
           <Icone aria-hidden="true" className={`size-5 shrink-0 ${cor}`} />
           <span>{texto}</span>
         </p>
-        {/* Quem reclama */}
+        {/* Quem reclama e quem tem promessa correndo */}
           <ul className="divide-y divide-slate-800 border-t border-slate-800">
-            {chateados.map((j) => (
+            {[...chateados, ...emDia].map((j) => {
+              const [Cara, tom, rotulo] = situacao(j)
+              return (
               <li key={j.id} className="space-y-2 p-3">
                 <div className="flex items-start gap-2">
-                  {j.pediu ? <Angry aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-red-400" /> : <Frown aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-amber-300" />}
+                  <Cara aria-hidden="true" className={`mt-0.5 size-5 shrink-0 ${tom}`} />
                   <div className="min-w-0 flex-1 text-sm">
                     <p className="flex items-center gap-1.5 font-medium">
                       <BandeiraJogador id={j.id} />
@@ -60,9 +76,10 @@ export default function Vestiario({ dados, recarregar, aoNegociar }) {
                       <b>{j.nota}</b>
                     </p>
                     <p className="text-xs text-slate-400">
-                      <b className={j.pediu ? 'text-red-400' : 'text-amber-300'}>{j.pediu ? 'Pediu para sair' : j.promessa_ate ? 'Esperando sua promessa' : 'Chateado'}</b>
+                      <b className={tom}>{rotulo}</b>
                       {j.motivo && `: ${j.motivo}`}. Jogou {Number(j.fez)}% dos minutos e espera {Number(j.espera)}%.
-                      {j.promessa_ate && ` Você prometeu mais jogos até ${data(j.promessa_ate)}.`}
+                      {!j.motivo && reclama(j) && jogaOBastante(j) && ' Já joga o que esperava: o humor volta aos poucos.'}
+                      {j.promessa_ate && (jogaOBastante(j) ? ` Continue assim até ${data(j.promessa_ate)}.` : ` Você prometeu mais jogos até ${data(j.promessa_ate)}.`)}
                     </p>
                   </div>
                 </div>
@@ -81,7 +98,8 @@ export default function Vestiario({ dados, recarregar, aoNegociar }) {
                   </div>
                 )}
               </li>
-            ))}
+              )
+            })}
           </ul>
     </Dobra>
   )
