@@ -11,14 +11,16 @@ import { traduzirErro } from '../../lib/erros.js'
 import { dataHoraLocal, moeda } from '../../lib/formato.js'
 import { supabase } from '../../lib/supabase.js'
 import { botao, botaoPrincipal, campo, Secao } from './comum.jsx'
+import ConvitesDeAmigos from './ConvitesDeAmigos.jsx'
 
 async function buscar() {
-  const [pendentes, convites] = await Promise.all([
+  const [pendentes, convites, amigos] = await Promise.all([
     supabase.rpc('admin_jogadores_pendentes').then(exigir),
     supabase.rpc('admin_listar_convites').then(exigir),
+    supabase.rpc('admin_convites_amigos').then(exigir),
   ])
   // Histórico: só os aceitos (os pendentes já aparecem na lista de jogadores)
-  return { data: { pendentes: pendentes ?? [], aceitos: (convites ?? []).filter((c) => c.status === 'aceito') } }
+  return { data: { pendentes: pendentes ?? [], aceitos: (convites ?? []).filter((c) => c.status === 'aceito'), amigos: amigos ?? [] } }
 }
 
 function Erro({ texto }) {
@@ -177,7 +179,7 @@ function Jogador({ j, aoMudar }) {
 export default function Convites() {
   return (
     <Secao consulta={buscar}>
-      {({ pendentes, aceitos }, recarregar) => (
+      {({ pendentes, aceitos, amigos }, recarregar) => (
         <>
           <Formulario aoCadastrar={recarregar} />
           <SectionTitle>Jogadores cadastrados (aguardando ativação)</SectionTitle>
@@ -190,6 +192,7 @@ export default function Convites() {
               ))}
             </ul>
           )}
+          <ConvitesDeAmigos itens={amigos} recarregar={recarregar} />
           {aceitos.length > 0 && (
             <details className="mt-4 rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm">
               <summary className="cursor-pointer font-medium text-slate-300">Convites aceitos ({aceitos.length})</summary>

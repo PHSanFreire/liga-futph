@@ -58,6 +58,9 @@ export const linkDoConvite = (token) => `${window.location.origin}/convite/${tok
 export const mensagemDoConvite = (apelido, token) =>
   `Fala, ${apelido}! Você foi convidado para a Liga FutPH. Entre por este link para criar seu usuário e sua senha: ${linkDoConvite(token)}`
 
+export const mensagemDeAmigo = (nome, token) =>
+  `Fala, ${nome}! Estou jogando a Liga FutPH e quero você lá. Crie sua conta por este link, escolha um clube e comece com 1 bilhão de Eurofic (dinheiro do jogo): ${linkDoConvite(token)}`
+
 export const mensagemDeSenha = (apelido, usuario, token) =>
   `Fala, ${apelido}! Crie uma nova senha da Liga FutPH por este link (vale 24 horas): ${linkDoConvite(token)}\n\nSeu usuário é ${usuario}.`
 

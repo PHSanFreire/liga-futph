@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Carregando } from '../components/Estado.jsx'
 import { useAuth } from '../contexts/auth.js'
 import { limparCache } from '../lib/cache.js'
+import { moeda, qtdRake } from '../lib/formato.js'
 import { limparUsuario, sugerirUsuario, usuarioValido } from '../lib/convites.js'
 import { supabase } from '../lib/supabase.js'
 
@@ -63,6 +64,7 @@ export default function Convite() {
   const { entrar, entrarComLogin } = useAuth()
   const navegar = useNavigate()
   const [info, setInfo] = useState(undefined) // undefined = carregando; null = inválido
+  const [apelido, setApelido] = useState('') // só no convite de amigo: ele escolhe o nome na liga
   const [usuario, setUsuario] = useState('')
   const [senha, setSenha] = useState('')
   const [confirmar, setConfirmar] = useState('')
@@ -75,6 +77,7 @@ export default function Convite() {
     supabase.rpc('convite_info', { p_token: token }).then(({ data, error }) => {
       if (!ativo) return
       setInfo(error ? null : (data ?? null))
+      if (data?.de_amigo) setApelido(data.apelido)
       if (data) setUsuario(sugerirUsuario(data.nome, data.apelido))
     })
     return () => {
@@ -99,12 +102,13 @@ export default function Convite() {
   async function aoEnviar(e) {
     e.preventDefault()
     setErro('')
+    if (info.de_amigo && apelido.trim().length < 2) return setErro('Escreva o nome que você vai usar na liga.')
     if (!soSenha && !usuarioValido(usuario)) return setErro('O usuário precisa ter de 8 a 20 letras ou números, com pelo menos uma letra.')
     if (senha.length < 8) return setErro('A senha precisa ter pelo menos 8 caracteres.')
     if (senha !== confirmar) return setErro('As senhas não conferem.')
     setEnviando(true)
     try {
-      const { data, error } = await supabase.functions.invoke('aceitar-convite', { body: soSenha ? { token, senha } : { token, usuario, senha } })
+      const { data, error } = await supabase.functions.invoke('aceitar-convite', { body: soSenha ? { token, senha } : { token, usuario, senha, ...(info.de_amigo && { apelido: apelido.trim() }) } })
       if (error || data?.erro || !(data?.email || data?.usuario)) throw new Error(await mensagemDaFuncao(error, data))
       limparCache()
       if (soSenha) await entrarComLogin(data.usuario, senha)
@@ -119,12 +123,21 @@ export default function Convite() {
   return (
     <Moldura>
       <p className="mt-6 text-center text-lg font-semibold">Olá, {info.nome}!</p>
-      <p className="mt-1 text-center text-sm text-slate-400">
+      {info.de_amigo && (
+        <p className="mt-1 text-center text-sm text-slate-300">
+          {info.convidou} convidou você. Sua conta começa com <b>{moeda(info.presente)}</b> e <b>{qtdRake(info.presente_rake)} rake</b>, dinheiro de brincadeira para montar seu time.
+        </p>
+      )}
+      {!info.de_amigo && <p className="mt-1 text-center text-sm text-slate-400">
         {soSenha ? 'Seu usuário' : 'Seu apelido na liga'}: <span className="font-semibold text-emerald-400">{soSenha ? info.usuario : info.apelido}</span>
-      </p>
+      </p>}
       <p className="mt-1 text-center text-sm text-slate-400">{soSenha ? 'Crie uma nova senha para entrar.' : 'Escolha um usuário e uma senha. É com eles que você entra depois.'}</p>
 
       <form onSubmit={aoEnviar} className="mt-6 space-y-4">
+        {info.de_amigo && <label className="block text-sm text-slate-300">
+          Seu nome na liga
+          <input className={`${campo} mt-1`} value={apelido} onChange={(e) => setApelido(e.target.value)} required maxLength={30} autoComplete="nickname" />
+        </label>}
         {!soSenha && <label className="block text-sm text-slate-300">
           Usuário (mínimo 8 letras ou números)
           <input className={`${campo} mt-1`} value={usuario} onChange={(e) => setUsuario(limparUsuario(e.target.value))} required maxLength={20} placeholder="phfreire" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" />

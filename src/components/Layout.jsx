@@ -19,7 +19,9 @@ import { conferirAvisos, desligarAvisos, limparNumero } from '../lib/avisos.js'
 import { quandoApagar } from '../lib/cache.js'
 import { data } from '../lib/formato.js'
 import { horaDaLigaAgora } from '../lib/horaReal.js'
+import { jaInstalado } from '../lib/instalar.js'
 import { itensVisiveis } from '../lib/navegacao.js'
+import { supabase } from '../lib/supabase.js'
 import { adiantarTelas } from '../lib/telas.js'
 
 function Logo({ className = '' }) {
@@ -226,6 +228,27 @@ function useAvisosDoCelular(usuarioId) {
   }, [navegar])
 }
 
+// Abriu pelo ícone da tela inicial: conta para quem convidou esta pessoa (app_instalado; só a primeira vez vale). Uma vez por conta e aparelho
+function useAppInstalado(usuarioId) {
+  useEffect(() => {
+    if (!usuarioId || !jaInstalado()) return
+    const chave = `app-instalado-${usuarioId}`
+    try {
+      if (localStorage.getItem(chave)) return
+    } catch {
+      // sem armazenamento, avisa de novo: o banco ignora a repetição
+    }
+    supabase.rpc('app_instalado').then(({ error }) => {
+      if (error) return
+      try {
+        localStorage.setItem(chave, '1')
+      } catch {
+        // idem
+      }
+    })
+  }, [usuarioId])
+}
+
 // Tela nova começa do topo (a volta do navegador mantém o lugar). Quem abre numa parte da tela desce depois disso
 function useTopoAoTrocar() {
   const { pathname } = useLocation()
@@ -246,6 +269,7 @@ export default function Layout() {
   useTelasProntas(usuario?.id)
   useTopoAoTrocar()
   useAvisosDoCelular(usuario?.id)
+  useAppInstalado(usuario?.id)
   const [menuAberto, setMenuAberto] = useState(false)
   const fecharMenu = useCallback(() => setMenuAberto(false), [])
 

@@ -5,6 +5,7 @@ import AvisoNovidades from '../components/AvisoNovidades.jsx'
 import AvisoDuelo from '../components/AvisoDuelo.jsx'
 import AvisoVendaClube from '../components/AvisoVendaClube.jsx'
 import CentroDoClube from '../components/CentroDoClube.jsx'
+import ConvidarAmigo from '../components/ConvidarAmigo.jsx'
 import ConviteAvisos from '../components/ConviteAvisos.jsx'
 import Escudo from '../components/Escudo.jsx'
 import { Carregando, Erro } from '../components/Estado.jsx'
@@ -110,6 +111,7 @@ export default function Inicio() {
         <AvisoNovidades />
         <AvisoDuelo />
         <ConviteAvisos />
+        <ConvidarAmigo />
         <AvisoVendaClube />
         {recebidas > 0 && (
           <Link to="/mercado?aba=propostas" className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-emerald-400/60 bg-emerald-950 px-3 text-sm font-semibold text-emerald-400">
