@@ -5,6 +5,10 @@ import { supabase } from './supabase.js'
 // Ordem dos lugares em jogadores.perdas (a mesma de pen_tabela.slot_i no banco)
 export const LUGARES = ['GK', 'LB', 'CB', 'RB', 'CDM', 'CM', 'LM', 'RM', 'CAM', 'LW', 'RW', 'ST']
 
+// Ordem das listas de reservas: do gol ao ataque e, na mesma posição, a maior nota primeiro
+const DO_GOL_AO_ATAQUE = ['GK', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'LM', 'RM', 'LW', 'RW', 'ST']
+export const porPosicao = (a, b) => DO_GOL_AO_ATAQUE.indexOf(a.posicao) - DO_GOL_AO_ATAQUE.indexOf(b.posicao) || b.nota - a.nota
+
 // Média de pontos que cada posição perde em cada lugar: Map "LM|LW" (lugar|posição de origem) -> pontos.
 // Só vale para quem não tem a tabela própria (jogador.perdas). Se falhar, a tela só não mostra a perda.
 export const buscarPerdas = () =>

@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useNegociar } from '../hooks/useNegociar.jsx'
 import { posicionarLivre } from '../lib/campoLivre.js'
 import { numeroCamisa } from '../lib/camisa.js'
-import { buscarEscalacaoDoClube } from '../lib/escalacao.js'
+import { buscarEscalacaoDoClube, porPosicao } from '../lib/escalacao.js'
 import { posicionarTitulares } from '../lib/formacoes.js'
 import { nomeCurto } from '../lib/nomes.js'
 import { chaves } from '../lib/telas.js'
@@ -41,7 +41,7 @@ function Consulta({ clubeId, dados, numeros, todos, fora, energias }) {
 
   const noCampo = dados.campo ? posicionarLivre(dados.campo, dados.titulares) : posicionarTitulares(dados.formacao, dados.titulares)
   const idsTitulares = new Set(dados.titulares.map((t) => t.jogador_id))
-  const reservas = dados.elenco.filter((j) => !idsTitulares.has(j.id))
+  const reservas = dados.elenco.filter((j) => !idsTitulares.has(j.id)).sort(porPosicao)
   const jogador = ficha ? todos.find((j) => j.id === ficha.id) : null
   const titular = ficha ? dados.titulares.find((t) => t.jogador_id === ficha.id) : null
   const abrir = (aba) => () => {

@@ -5,7 +5,7 @@ import { useToast } from '../contexts/toast.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { erroDoDesenho, funcaoNoCampo, funcoesPerto, nomeDoDesenho, posicaoNoLugar, posicionarLivre } from '../lib/campoLivre.js'
 import { emDuvida } from '../lib/disponibilidade.js'
-import { distribuir, modeloDe, perdaNoLugar } from '../lib/escalacao.js'
+import { distribuir, modeloDe, perdaNoLugar, porPosicao } from '../lib/escalacao.js'
 import { posicionarTitulares } from '../lib/formacoes.js'
 import { nomeCurto } from '../lib/nomes.js'
 import { nomeDaPosicao } from '../lib/posicao.js'
@@ -151,7 +151,7 @@ export default function EditorEscalacao({ clubeId, base, elenco, titulares, nume
   })
   const noCampo = campo ? posicionarLivre(campo, escalados) : posicionarTitulares(formacao, escalados)
   const media = escalados.reduce((s, t) => s + t.jogador.nota - t.perda, 0) / 11
-  const reservas = elenco.filter((j) => !time.includes(j.id)).sort((a, b) => b.nota - a.nota)
+  const reservas = elenco.filter((j) => !time.includes(j.id)).sort(porPosicao)
   const lugarTrocando = trocando != null ? slots[trocando] : null
 
   // Titular da escalação do dono que não pode jogar agora: quem entra no lugar dele
