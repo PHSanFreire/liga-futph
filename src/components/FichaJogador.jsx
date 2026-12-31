@@ -86,7 +86,7 @@ function useContrato(piso, sugerido) {
   return { piso, salario, setSalario, temporadas, setTemporadas, valores, pronto: Boolean(hoje) }
 }
 
-function CamposContrato({ contrato, rotuloSalario = 'Salário oferecido /mês' }) {
+function CamposContrato({ contrato, contaDe, rotuloSalario = 'Salário oferecido /mês' }) {
   const { piso, salario, setSalario, temporadas, setTemporadas } = contrato
   return (
     <>
@@ -98,7 +98,7 @@ function CamposContrato({ contrato, rotuloSalario = 'Salário oferecido /mês' }
         min={piso}
         step="any"
       />
-      <SeletorTemporadas valor={temporadas} aoMudar={setTemporadas} />
+      <SeletorTemporadas valor={temporadas} aoMudar={setTemporadas} contaDe={contaDe} />
     </>
   )
 }
@@ -129,7 +129,7 @@ function Vontade({ vontade }) {
   )
 }
 
-function FormProposta({ jogador, fator, piso, vontade, meuClube, pct, acao, aoConcluir }) {
+function FormProposta({ jogador, fator, piso, vontade, meuClube, pct, acao, aoConcluir, contaDe }) {
   // Sugestão inicial: 20% acima do valor de mercado (mais caro se for rival)
   const [valor, setValor] = useState(jogador.valor == null ? '' : String(Math.round(Number(jogador.valor) * 1.2 * fator)))
   const contrato = useContrato(piso, vontade?.salario_min)
@@ -153,7 +153,7 @@ function FormProposta({ jogador, fator, piso, vontade, meuClube, pct, acao, aoCo
       <Vontade vontade={vontade} />
       <Campo rotulo="Valor da proposta" dica={moeda(valor)} value={valor} onChange={(e) => setValor(e.target.value)} min={0} step="any" />
       <p className="text-xs text-slate-400">Clubes máquina costumam exigir de {acima(1.05)}% a {acima(1.25)}% acima do valor de mercado. Craque do time custa bem mais: o preço dele acompanha a multa.</p>
-      <CamposContrato contrato={contrato} />
+      <CamposContrato contrato={contrato} contaDe={contaDe} />
       <AvisoFairPlay fp={fp} aMais={contrato.salario} />
       <Custo rotulo="Valor" valor={valor} pct={pct} saldo={meuClube.saldo} />
       <BarraEnviar {...barra(valor, pct, meuClube.saldo)} {...(impede && { aviso: 'Fair play' })} desligado={acao.ocupado || impede || !contrato.pronto || !cobre(valor, pct, meuClube.saldo)}>
@@ -309,8 +309,20 @@ const opcoes = [
   ['emprestimo', 'Pedir empréstimo'],
 ]
 
-// Busca o piso salarial e a rivalidade antes de montar os formulários
-function AcoesComClube({ jogador, meuClube, parametros, emprestados, aoConcluir }) {
+// Jogador emprestado: a proposta vai para o clube dono, nos últimos 6 meses do empréstimo, e ele muda quando voltar (RPC emprestado_situacao)
+function AcoesEmprestado({ jogador, meuClube, ...resto }) {
+  const buscar = useCallback(() => supabase.rpc('emprestado_situacao', { p_jogador: jogador.id }), [jogador.id])
+  const { dados: s, erro, carregando, recarregar } = useConsulta(buscar)
+  if (carregando) return <Carregando />
+  if (erro) return <Erro erro={erro} aoTentar={recarregar} />
+  if (!s) return <p className="text-center text-sm text-amber-300">O empréstimo acabou de terminar. Feche e abra a ficha de novo.</p>
+  if (s.dono_id === meuClube.id) return <p className="text-center text-sm text-slate-400">Ele é seu e está emprestado ao {s.clube}. Volta em {data(s.fim)}.</p>
+  if (s.impede) return <p className="text-center text-sm text-amber-300">{s.impede}</p>
+  return <AcoesComClube {...resto} jogador={{ ...jogador, clube_id: s.dono_id }} meuClube={meuClube} emprestimo={s} />
+}
+
+// Busca o piso salarial e a rivalidade antes de montar os formulários. emprestimo: ele está emprestado (só dá para fazer proposta ao dono)
+function AcoesComClube({ jogador, meuClube, parametros, emprestados, aoConcluir, emprestimo }) {
   const [opcao, setOpcao] = useState('proposta')
   const acao = useAcao()
   const janela = useJanela()
@@ -329,16 +341,18 @@ function AcoesComClube({ jogador, meuClube, parametros, emprestados, aoConcluir 
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
   // Janela fechada: só proposta, que vira pré-acordo. Multa e empréstimo esperam abrir
-  const fechada = janela?.aberta === false
+  const fechada = janela?.aberta === false || Boolean(emprestimo)
   const escolhida = fechada ? 'proposta' : opcao
 
-  const comum = { jogador, meuClube, acao, aoConcluir, piso: dados.piso, fator: dados.fator, vontade: dados.vontade, pct: parametros.taxa_transferencia_pct }
+  const comum = { jogador, meuClube, acao, aoConcluir, piso: dados.piso, fator: dados.fator, vontade: dados.vontade, pct: parametros.taxa_transferencia_pct, contaDe: emprestimo?.conta_de }
 
   return (
     <div>
       {fechada && (
         <p className="mb-3 rounded-lg border border-amber-800 bg-amber-950/50 px-3 py-2 text-sm text-amber-300">
-          Mercado fechado, mas você já pode negociar. Se der certo, ele chega em {data(janela.muda_em)}, quando a janela abrir. Multa e empréstimo só com o mercado aberto.
+          {emprestimo
+            ? `A proposta vai para o ${emprestimo.dono}, o dono dele. Se der certo, ele fica no ${emprestimo.clube} até o empréstimo acabar e chega em ${data(emprestimo.muda_em)}. O dinheiro só sai nesse dia, e não dá para desistir do acordo.`
+            : `Mercado fechado, mas você já pode negociar. Se der certo, ele chega em ${data(janela.muda_em)}, quando a janela abrir. Multa e empréstimo só com o mercado aberto.`}
         </p>
       )}
       <div className={`mb-3 grid gap-1 ${fechada ? 'grid-cols-1' : 'grid-cols-3'}`}>
@@ -374,10 +388,11 @@ export default function FichaJogador({ jogador, clube, meuClube, mercadoAberto, 
   const protegido = estaProtegido(jogador.protegido_ate, hoje)
   let acoes = null
 
-  if (jogador.contrato_tipo === 'emprestimo' && jogador.clube_id !== meuClube?.id) {
-    acoes = <p className="text-center text-sm text-amber-300">Emprestado: indisponível</p>
-  } else if (meuClube && jogador.clube_id !== meuClube.id) {
-    acoes = mercadoAberto ? (
+  const emprestado = jogador.contrato_tipo === 'emprestimo'
+  if (meuClube && (emprestado || jogador.clube_id !== meuClube.id)) {
+    acoes = mercadoAberto && emprestado ? (
+      <AcoesEmprestado {...{ jogador, meuClube, parametros, emprestados, aoConcluir }} />
+    ) : mercadoAberto ? (
       <Acoes {...{ jogador, meuClube, parametros, emprestados, aoConcluir }} />
     ) : (
       <p className="text-center text-sm text-amber-300">Mercado fechado para a sua liga.</p>

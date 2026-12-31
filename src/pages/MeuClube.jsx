@@ -30,6 +30,7 @@ import { useToast } from '../contexts/toast.js'
 import { useLiga } from '../contexts/liga.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { useEnergiaElenco } from '../hooks/useEnergiaElenco.js'
+import { useNegociar } from '../hooks/useNegociar.jsx'
 import { numeroCamisa } from '../lib/camisa.js'
 import { confirmar } from '../lib/confirmar.js'
 import { exigir, imposto } from '../lib/dados.js'
@@ -61,6 +62,7 @@ function AlertaContrato({ fim, hoje, emprestimo }) {
 export default function MeuClube() {
   const { usuario } = useAuth()
   const { ocupado, executar } = useAcao()
+  const negociar = useNegociar()
   // ?renovar=ID: vem do alerta de contrato e já abre a renovação
   const [params, setParams] = useSearchParams()
   const renovando = Number(params.get('renovar')) || null
@@ -276,6 +278,7 @@ export default function MeuClube() {
       </div>
       </div>
 
+      {negociar.folha}
       {aberto && (
         <FolhaInferior titulo={`${camisas.get(aberto.id)} · ${aberto.nome}`} icone={<BandeiraJogador id={aberto.id} className="mr-2" />} aoFechar={fecharPagina} centro larga>
           <ResumoJogador key={aberto.id} jogador={aberto}>
@@ -305,6 +308,17 @@ export default function MeuClube() {
                     </button>
                   ))}
                 </div>
+              ) : aberto.opcao_compra == null ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    fecharPagina()
+                    negociar.abrir({ id: aberto.id, nome: aberto.nome })
+                  }}
+                  className="min-h-11 w-full rounded-lg border border-emerald-500 px-3 text-sm font-semibold text-emerald-400"
+                >
+                  Tentar comprar do {porId.get(aberto.clube_dono_id)?.nome ?? 'clube dono'}
+                </button>
               ) : (
                 aberto.opcao_compra != null && (
                   <>

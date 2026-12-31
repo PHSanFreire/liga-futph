@@ -42,6 +42,7 @@ function lerRolagem() {
 // Selos de status das propostas (transferência e empréstimo)
 const selos = {
   pendente: ['Pendente', 'bg-slate-800 text-slate-300'],
+  acertada: ['Negócio fechado', 'bg-success-950 text-success-300'], // esperando a janela ou o fim do empréstimo
   aceita: ['Contratação concluída', 'bg-success-950 text-success-300'],
   recusada: ['Recusada', 'bg-red-950 text-red-300'],
   cancelada: ['Cancelada', 'bg-slate-800 text-slate-500'],
@@ -139,13 +140,15 @@ function CartaoPartidaNoticia({ item, nomes, meuClubeId }) {
 function CartaoProposta({ item, nomes, meuClubeId }) {
   const emprestimo = item.item_tipo === 'emprestimo'
   const meu = Boolean(meuClubeId) && (item.clube_a_id === meuClubeId || item.clube_b_id === meuClubeId)
-  const [textoSelo, corSelo] = seloDe(item.status, emprestimo)
+  // O banco manda o detalhe só quando todos aceitaram e falta o dia da mudança
+  const acertada = !emprestimo && item.status === 'pendente' && Boolean(item.detalhe)
+  const [textoSelo, corSelo] = seloDe(acertada ? 'acertada' : item.status, emprestimo)
   return (
     <li className={`${caixa(meu)} p-3`}>
       {/* Cada pedaço da frase é centralizado na linha: o escudo não empurra o texto */}
       <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm break-words text-slate-300">
         <Clube id={item.clube_a_id} nomes={nomes} />
-        <span>{!emprestimo ? 'fez proposta por' : item.status === 'aceita' ? 'pegou emprestado' : 'pediu emprestado'}</span>
+        <span>{acertada ? 'fechou com' : !emprestimo ? 'fez proposta por' : item.status === 'aceita' ? 'pegou emprestado' : 'pediu emprestado'}</span>
         <Jogador item={item} />
         {item.clube_b_id ? (
           <span className="flex min-w-0 items-center">

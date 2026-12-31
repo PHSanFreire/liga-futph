@@ -28,6 +28,7 @@ const icones = {
   'Contratação de peso': Coins,
   'Maior contratação dos últimos dias': Coins,
   'Proposta de impacto': Handshake,
+  'Negócio fechado': Handshake,
   'Lesão grave': HeartPulse,
   'Lesão séria': HeartPulse,
   Desfalque: HeartPulse,
@@ -95,7 +96,7 @@ function Transferencia({ item, nome }) {
         </span>
         <span className="flex items-baseline justify-between gap-2">
           <span className="text-sm font-bold text-emerald-400 tabular-nums">{moeda(item.valor)}</span>
-          <span className="shrink-0 text-[11px] text-slate-500">{fechada ? data(item.dia) : 'em negociação'}</span>
+          <span className="shrink-0 text-[11px] text-slate-500">{fechada ? data(item.dia) : (item.detalhe ?? 'em negociação')}</span>
         </span>
       </Card>
     </Link>

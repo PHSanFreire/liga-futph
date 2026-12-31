@@ -147,7 +147,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
 
       {fechados.length > 0 && (
         <>
-          <SectionTitle className="mt-6 mb-2">Fechados, esperando a janela ({fechados.length})</SectionTitle>
+          <SectionTitle className="mt-6 mb-2">Fechados, esperando o dia ({fechados.length})</SectionTitle>
           <ul className={grade}>{fechados.map(cartao)}</ul>
         </>
       )}

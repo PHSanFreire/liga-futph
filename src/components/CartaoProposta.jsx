@@ -36,6 +36,9 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
   const acertados = pendente && Boolean(item.jogador_em)
   // Pré-acordo: todo mundo aceitou com a janela fechada; o jogador muda quando ela abrir
   const preAcordo = pendente && Boolean(item.acertado_em)
+  // Dia da mudança: a abertura da janela ou, se ele está emprestado, a volta do empréstimo
+  const muda = item.muda_em ?? abertura
+  const depoisDoEmprestimo = Boolean(item.muda_em) && item.muda_em !== abertura
   const vencida = !acertados && !disputa && pendente && new Date(item.expira_em).getTime() < agora
   const emprestimo = item.tipo === 'emprestimo'
   // Um clube da máquina ofereceu o jogador dele por empréstimo
@@ -102,7 +105,7 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
       </p>
       <p className="mt-1 text-xs text-slate-500">
         {acertados ? (
-          preAcordo ? 'Negócio fechado, esperando a janela' : 'Clubes acertados'
+          preAcordo ? 'Negócio fechado, esperando o dia' : 'Clubes acertados'
         ) : disputa ? (
           textoAgenteLivre(item.status, item.data_liga, hoje)
         ) : (
@@ -126,7 +129,7 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
 
       {preAcordo && (
         <p role="status" className="mt-3 rounded-lg border border-success-400/40 p-3 text-sm text-success-400">
-          <b>Tudo certo!</b> {nome} aceitou e {enviada ? 'chega ao seu clube' : `vai para o ${outraParte}`} quando a janela abrir{abertura ? `, em ${data(abertura)}` : ''}. {enviada ? 'O dinheiro só sai nesse dia: deixe o valor em caixa, senão o negócio cai.' : 'Até lá ele joga por você, e o dinheiro entra nesse dia.'}
+          <b>Tudo certo!</b> {nome} aceitou e {enviada ? 'chega ao seu clube' : `vai para o ${outraParte}`} {depoisDoEmprestimo ? 'depois do empréstimo' : 'quando a janela abrir'}{muda ? `, em ${data(muda)}` : ''}. {enviada ? 'O dinheiro só sai nesse dia: deixe o valor em caixa, senão o negócio cai.' : depoisDoEmprestimo ? 'O dinheiro entra nesse dia.' : 'Até lá ele joga por você, e o dinheiro entra nesse dia.'}
         </p>
       )}
       {acertados && !preAcordo && item.pedido_jogador == null && (
