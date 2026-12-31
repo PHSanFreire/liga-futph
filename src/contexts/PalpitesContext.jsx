@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import CupomAposta from '../components/CupomAposta.jsx'
-import { PALPITES } from '../lib/apostas.js'
 import { buscarClubes, exigir } from '../lib/dados.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
@@ -30,7 +29,7 @@ export function PalpitesProvider({ children }) {
     const [clubes, regras, odds] = await Promise.all([
       buscarClubes(usuarioId),
       supabase.rpc('minhas_apostas', { p_limite: 1 }).then(exigir),
-      supabase.rpc('odds_partidas', { p_ids: ids.split(',').map(Number) }).then(exigir),
+      supabase.rpc('odds_mercados', { p_ids: ids.split(',').map(Number) }).then(exigir),
     ])
     return { data: { nomes: clubes.porId, regras, odds: new Map(odds.map((o) => [o.id, o])) } }
   }, [ids, usuarioId])
@@ -40,7 +39,7 @@ export function PalpitesProvider({ children }) {
     () =>
       Object.values(cupom)
         .filter((e) => dados?.odds.get(e.jogo.id)?.aberta !== false)
-        .map((e) => ({ ...e, odd: Number(dados?.odds.get(e.jogo.id)?.odds[PALPITES.indexOf(e.palpite)] ?? e.odd) })),
+        .map((e) => ({ ...e, odd: Number(dados?.odds.get(e.jogo.id)?.odds?.[e.palpite] ?? e.odd) })),
     [cupom, dados],
   )
   const tirar = useCallback((id) => setCupom((c) => Object.fromEntries(Object.entries(c).filter(([chave]) => chave !== String(id)))), [])
@@ -57,7 +56,8 @@ export function PalpitesProvider({ children }) {
     [cupom, tirar, quantas, maximo, avisar],
   )
 
-  const valor = useMemo(() => ({ meuClubeId, escolhas, cupom, feitas, escolher }), [meuClubeId, escolhas, cupom, feitas, escolher])
+  const apostou = useCallback(() => setFeitas((n) => n + 1), [])
+  const valor = useMemo(() => ({ meuClubeId, escolhas, cupom, feitas, escolher, apostou }), [meuClubeId, escolhas, cupom, feitas, escolher, apostou])
   return (
     <PalpitesContext.Provider value={valor}>
       {children}
@@ -71,7 +71,7 @@ export function PalpitesProvider({ children }) {
           aoAbrir={recarregar}
           aoApostar={() => {
             setCupom({})
-            setFeitas((n) => n + 1)
+            apostou()
           }}
         />
       )}

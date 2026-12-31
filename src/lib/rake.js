@@ -1,3 +1,5 @@
+import { qtdRake } from './formato.js'
+
 // Avisa o cabeçalho (SaldoRake) que a carteira mudou
 export const EVENTO_CARTEIRA = 'carteira-mudou'
 
@@ -6,6 +8,18 @@ export function lerRake(texto) {
   const limpo = String(texto ?? '').trim().replace(/\s/g, '').replace(',', '.')
   if (!/^\d+(\.\d+)?$/.test(limpo)) return null
   return Math.round(Number(limpo) * 10000) / 10000
+}
+
+// Por que ainda não dá para confirmar uma aposta deste valor; nulo quando está tudo certo. regras: resposta de minhas_apostas
+export function avisoDaAposta(regras, valor) {
+  const resta = Math.max(0, Number(regras.semana) - Number(regras.usado))
+  const maximo = Math.min(Number(regras.max), Number(regras.saldo), resta)
+  if (Number(regras.saldo) < Number(regras.min)) return 'Você está sem rake para apostar.'
+  if (resta < Number(regras.min)) return `Você já apostou ${qtdRake(regras.usado)} rake nos últimos 7 dias da liga, que é o limite.`
+  if (valor === null) return 'Digite quanto quer apostar.'
+  if (valor < Number(regras.min)) return `A menor aposta é ${qtdRake(regras.min)} rake.`
+  if (valor > maximo) return `Agora você pode apostar até ${qtdRake(maximo)} rake.`
+  return null
 }
 
 // A cotação anda enquanto a troca acontece (comprar baixa, converter de volta sobe), então o valor é a

@@ -32,10 +32,19 @@ export function MinhasApostas({ regras, nomes }) {
             return (
               <li key={a.id} className="rounded-xl border border-slate-800 bg-slate-900 p-3">
                 <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="font-semibold">{a.jogos.length === 1 ? 'Simples' : `Múltipla de ${a.jogos.length}`} · odd {numeroOdd(a.odd)}</span>
+                  <span className="font-semibold">{a.titulo ? 'Campeão' : a.jogos.length === 1 ? 'Simples' : `Múltipla de ${a.jogos.length}`} · odd {numeroOdd(a.odd)}</span>
                   <span className={`rounded px-2 py-0.5 text-xs font-semibold ${cor}`}>{rotulo}</span>
                 </div>
                 <ul className="mt-2 space-y-1.5">
+                  {a.titulo && (
+                    <li className="flex items-start gap-2 text-sm">
+                      <div className="min-w-0 flex-1">
+                        <p>{nomes.get(a.titulo.clube_id)?.nome ?? '—'} campeão</p>
+                        <p className="text-xs text-slate-400">{a.titulo.nome}</p>
+                      </div>
+                      {marcas[a.titulo.resultado] && <b className={marcas[a.titulo.resultado][2]}><span aria-hidden="true">{marcas[a.titulo.resultado][0]}</span><span className="sr-only">{marcas[a.titulo.resultado][1]}</span></b>}
+                    </li>
+                  )}
                   {a.jogos.map((j) => {
                     const marca = marcas[j.resultado]
                     return (

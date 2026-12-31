@@ -1,10 +1,13 @@
 import { ChevronDown } from 'lucide-react'
+import { useState } from 'react'
 import Escudo from '../../components/Escudo.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
+import Tabs from '../../components/ui/Tabs.jsx'
 import { ACOES } from '../../lib/anotarErro.js'
 import { dataHoraCurta } from '../../lib/formato.js'
 import { supabase } from '../../lib/supabase.js'
 import { botao, Secao } from './comum.jsx'
+import ConvitesDeAmigos from './ConvitesDeAmigos.jsx'
 
 async function buscar() {
   const { data, error } = await supabase.rpc('admin_atividade')
@@ -127,7 +130,7 @@ function Jogador({ j, agora }) {
   )
 }
 
-export default function Atividade() {
+function Jogadores() {
   return (
     <Secao consulta={buscar}>
       {({ jogadores, agora }, recarregar, atualizando) => (
@@ -150,5 +153,15 @@ export default function Atividade() {
         </>
       )}
     </Secao>
+  )
+}
+
+export default function Atividade() {
+  const [aba, setAba] = useState('jogadores')
+  return (
+    <>
+      <Tabs opcoes={[['jogadores', 'Jogadores'], ['convites', 'Convites enviados']]} ativa={aba} aoMudar={setAba} />
+      {aba === 'convites' ? <ConvitesDeAmigos /> : <Jogadores />}
+    </>
   )
 }

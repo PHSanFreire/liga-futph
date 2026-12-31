@@ -86,6 +86,11 @@ export default function CaixaDaCasa({ jogos }) {
           : `${c.no_lucro} de ${c.jogadores} ${c.jogadores === 1 ? 'apostador' : 'apostadores'} no lucro.`}
         {Number(c.aberto) > 0 && ` Em jogo agora: ${qtdRake(c.aberto)} rake. Se todos acertarem, a casa paga ${qtdRake(c.risco)}.`}
       </p>
+      {c.premio_max != null && (
+        <p className="mt-1 text-sm text-slate-400">
+          Prêmio máximo por aposta agora: <b className="text-slate-200">{qtdRake(c.premio_max)} rake</b> ({qtdRake(c.premio_base)} mais o lucro da casa, até {qtdRake(c.premio_teto)}).
+        </p>
+      )}
       {c.apostas > 0 && (
         <>
           <SectionTitle>De onde vem</SectionTitle>

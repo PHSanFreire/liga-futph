@@ -3,8 +3,9 @@ import { useState } from 'react'
 import { useAcao } from '../hooks/useAcao.js'
 import { numeroOdd, textoPalpite } from '../lib/apostas.js'
 import { qtdRake } from '../lib/formato.js'
-import { EVENTO_CARTEIRA, lerRake } from '../lib/rake.js'
+import { avisoDaAposta, EVENTO_CARTEIRA, lerRake } from '../lib/rake.js'
 import FolhaInferior from './FolhaInferior.jsx'
+import TetoDoPremio from './TetoDoPremio.jsx'
 
 // Barra fixa com o que foi escolhido em qualquer tela; toque abre o cupom para dizer quanto apostar.
 // escolhas: [{ jogo, palpite, odd }]. regras: resposta de minhas_apostas (saldo e limites). O banco confere tudo no envio.
@@ -21,16 +22,9 @@ export default function CupomAposta({ escolhas, regras, nomes, aoTirar, aoLimpar
 
   const odd = Math.round(escolhas.reduce((t, e) => t * e.odd, 1) * 100) / 100
   const valor = lerRake(texto)
-  const resta = Math.max(0, Number(regras.semana) - Number(regras.usado))
-  const maximo = Math.min(Number(regras.max), Number(regras.saldo), resta)
   const premio = valor ? Math.min(valor * odd, Math.max(Number(regras.premio_max), valor)) : 0
   const jogos = escolhas.length === 1 ? '1 jogo' : `${escolhas.length} jogos`
-  let aviso = null
-  if (Number(regras.saldo) < Number(regras.min)) aviso = 'Você está sem rake para apostar.'
-  else if (resta < Number(regras.min)) aviso = `Você já apostou ${qtdRake(regras.usado)} rake nos últimos 7 dias da liga, que é o limite.`
-  else if (valor === null) aviso = 'Digite quanto quer apostar.'
-  else if (valor < Number(regras.min)) aviso = `A menor aposta é ${qtdRake(regras.min)} rake.`
-  else if (valor > maximo) aviso = `Agora você pode apostar até ${qtdRake(maximo)} rake.`
+  const aviso = avisoDaAposta(regras, valor)
 
   function enviar(e) {
     e.preventDefault()
@@ -84,12 +78,13 @@ export default function CupomAposta({ escolhas, regras, nomes, aoTirar, aoLimpar
               <input type="text" inputMode="decimal" value={texto} onChange={(e) => setTexto(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base outline-none focus:border-emerald-400" />
             </label>
             <p aria-live="polite" className="text-sm">
-              {aviso ? <span className="text-amber-300">{aviso}</span> : <>Se acertar, recebe <b className="text-success-400">{qtdRake(Math.round(premio * 100) / 100)} rake</b>{valor * odd > premio + 0.001 && ' (prêmio máximo)'}</>}
+              {aviso ? <span className="text-amber-300">{aviso}</span> : <>Se acertar, recebe <b className="text-success-400">{qtdRake(Math.round(premio * 100) / 100)} rake</b></>}
             </p>
+            <TetoDoPremio valor={valor} odd={odd} regras={regras} aoUsar={setTexto} />
             <button type="submit" disabled={ocupado || Boolean(aviso)} className="min-h-12 w-full rounded-lg bg-emerald-500 font-semibold text-slate-950 disabled:opacity-40">
               {ocupado ? 'Aguarde…' : 'Confirmar aposta'}
             </button>
-            <p className="text-xs text-slate-500">Pênaltis não contam. Não dá para cancelar. Rake é fictício.</p>
+            <p className="text-xs text-slate-500">Vale o placar do jogo, sem pênaltis. Não dá para cancelar. Rake é fictício.</p>
           </form>
         </FolhaInferior>
       )}
