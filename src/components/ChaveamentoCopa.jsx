@@ -178,14 +178,15 @@ const aDefinir = {
 
 // Sempre em listas por etapa (sem desenho de árvore), então não depende de copa_chaveamento.arvore_ok.
 // copa: linha de `copas` (id, codigo, etapas, etapa_atual); fase: etapa escolhida (URL);
-// versao: muda quando a Liga se atualiza
-export default function ChaveamentoCopa({ copa, nomes, meuClubeId, fase, aoEscolherFase, versao }) {
+// versao: muda quando a Liga se atualiza; faseDeLiga: a tabela final das continentais, que vira a primeira opção
+export default function ChaveamentoCopa({ copa, nomes, meuClubeId, fase, aoEscolherFase, versao, faseDeLiga }) {
   const copaId = copa.id
   const buscar = useCallback(async () => ({ data: await buscarDaCopa(copaId), versao }), [copaId, versao])
   const { dados, erro, carregando, recarregar } = useConsulta(buscar, { manter: true })
 
   const etapas = copa.etapas ?? []
-  const escolhida = etapas.includes(fase) ? fase : etapas.includes(copa.etapa_atual) ? copa.etapa_atual : etapas[0]
+  const naLiga = Boolean(faseDeLiga) && fase === 'liga'
+  const escolhida = naLiga ? 'liga' : etapas.includes(fase) ? fase : etapas.includes(copa.etapa_atual) ? copa.etapa_atual : etapas[0]
   const jogos = useMemo(() => (dados?.chave.jogos ?? []).filter((j) => j.etapa === escolhida), [dados, escolhida])
 
   if (carregando) return <Carregando />
@@ -194,9 +195,9 @@ export default function ChaveamentoCopa({ copa, nomes, meuClubeId, fase, aoEscol
   const dadosCopa = dados.chave.copa
   return (
     <>
-      {dadosCopa.finalizada && <CartaoCampeao copa={dadosCopa} viceId={copa.vice_id} nomes={nomes} />}
-      <Tabs opcoes={etapas.map((e) => [e, rotuloEtapaDaCopa(copa.codigo, e)])} ativa={escolhida} aoMudar={aoEscolherFase} className="mb-2" />
-      {jogos.length === 0 ? (
+      {dadosCopa.finalizada && !naLiga && <CartaoCampeao copa={dadosCopa} viceId={copa.vice_id} nomes={nomes} />}
+      <Tabs opcoes={[...(faseDeLiga ? [['liga', 'Fase de liga']] : []), ...etapas.map((e) => [e, rotuloEtapaDaCopa(copa.codigo, e)])]} ativa={escolhida} aoMudar={aoEscolherFase} className="mb-2" />
+      {naLiga ? faseDeLiga : jogos.length === 0 ? (
         <Vazio>{(copa.codigo === 'nacional' && aDefinir[escolhida]) || 'A definir'}</Vazio>
       ) : (
         <ul className="space-y-2">

@@ -100,7 +100,9 @@ export default function PainelCompeticao({ alvo, vista, aoMudarVista, temporada,
     if (ehContinental(copa.codigo) && (vista === 'jogos' || copa.etapa_atual === 'grupos')) {
       return <FaseDeLiga parte={vista} copa={copa} temporadaId={temporada.id} hoje={hoje} {...comum} />
     }
-    return <ChaveamentoCopa copa={copa} fase={fase} aoEscolherFase={setFase} {...comum} />
+    // Com o mata-mata em andamento, a classificação final da fase de liga continua à mão
+    const faseDeLiga = ehContinental(copa.codigo) ? <FaseDeLiga parte="tabela" copa={copa} temporadaId={temporada.id} hoje={hoje} {...comum} /> : null
+    return <ChaveamentoCopa copa={copa} fase={fase} aoEscolherFase={setFase} faseDeLiga={faseDeLiga} {...comum} />
   }
 
   return (

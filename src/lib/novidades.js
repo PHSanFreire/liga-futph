@@ -1,6 +1,7 @@
 // O que mudou no jogo, do mais novo para o mais antigo. Escreva junto com a mudança: aparece quando o app é publicado.
 // id: sobe de um em um e nunca se repete; dia: data real; para: onde a pessoa usa a novidade
 export const NOVIDADES = [
+  { id: 18, dia: '2026-12-31', titulo: 'Classificação da fase de liga', texto: 'Na Liga dos Campeões e na Liga Continental, a tabela final da fase de liga continua aberta durante o mata-mata.', para: '/liga', botao: 'Abrir Competições' },
   { id: 17, dia: '2026-12-30', titulo: 'Convide seus amigos', texto: 'Cada um pode chamar até 3. Seu amigo já começa com dinheiro para comprar um clube, e você ganha até 10 rake por amigo que jogar de verdade.', para: '/', botao: 'Convidar no Início' },
   { id: 16, dia: '2026-12-30', titulo: 'Reservas em ordem de posição', texto: 'O banco agora vai do goleiro ao centroavante. Na mesma posição, a maior nota vem primeiro.', para: '/meu-clube#escalacao', botao: 'Ver meu banco' },
   { id: 15, dia: '2026-12-30', titulo: 'A base agora revela o ano todo', texto: 'Jovens surgem a qualquer momento, não só na virada. Você recebe um aviso quando seu clube recruta alguém, e quem chama a atenção vira notícia. Mas nem todos vingam.', para: '/meu-clube#base', botao: 'Ver minha base' },
