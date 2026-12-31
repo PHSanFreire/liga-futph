@@ -30,6 +30,8 @@ const TEXTOS = {
   renovou: 'Renovou um contrato',
   dispensou: 'Dispensou um jogador',
   base: 'Subiu um jogador da base',
+  indicacao_sim: 'Chamou um garoto indicado',
+  indicacao_nao: 'Dispensou um garoto indicado',
   escalacao: 'Mexeu na escalação',
   treino: 'Mudou o treino',
   staff: 'Contratou para a comissão',

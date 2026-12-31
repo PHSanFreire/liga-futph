@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useAcao } from '../hooks/useAcao.js'
 import { normalizar } from '../lib/busca.js'
 import { TEMPORADAS_PADRAO, moeda } from '../lib/formato.js'
-import { cargos, comMulta, departamentos, mentalidades, momentos, NIVEIS_MULTA } from '../lib/staff.js'
+import { cargos, comMulta, departamentos, mentalidades, momentos, NIVEIS_MULTA, regioesDoScout } from '../lib/staff.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import Bandeira, { BandeiraClube } from './Bandeira.jsx'
@@ -33,32 +33,50 @@ function Linha({ rotulo, children }) {
   )
 }
 
-function Contratacao({ t, cargo, atual, saldo, aoFechar, aoConcluir }) {
+// olheiros: os que o clube já tem (só no cargo de olheiro, que aceita vários); maximo: limite
+function Contratacao({ t, cargo, atual: titular, olheiros, maximo, saldo, aoFechar, aoConcluir }) {
   const { ocupado, executar } = useAcao()
   const [temporadas, setTemporadas] = useState(TEMPORADAS_PADRAO)
   const [nivel, setNivel] = useState(2)
-  const { salario } = comMulta(t.salario, NIVEIS_MULTA[nivel - 1])
+  const varios = Array.isArray(olheiros)
+  const cabe = varios && olheiros.length < maximo
+  const [lugar, setLugar] = useState(cabe ? 'somar' : varios ? String(olheiros[0]?.id) : '')
+  const somar = varios && lugar === 'somar'
+  const atual = varios ? olheiros.find((o) => String(o.id) === lugar) : titular
+  // Olheiro: o 2º custa 2 vezes o salário normal, o 3º custa 3... Igual a _olheiro_fator no banco
+  const vezes = varios ? olheiros.length + (somar ? 1 : 0) : 1
+  const base = Number(t.salario) * vezes
+  const { salario } = comMulta(base, NIVEIS_MULTA[nivel - 1])
   const hoje = Number(t.multa) + Number(atual?.rescisao ?? 0)
   const falta = hoje > Number(saldo)
   return (
     <FolhaInferior titulo={t.nome} icone={<Bandeira codigo={t.cod} className="mr-2" />} aoFechar={aoFechar}>
+      {varios && olheiros.length > 0 && (
+        <label className="block text-sm font-medium">
+          O que fazer
+          <select value={lugar} onChange={(e) => setLugar(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base">
+            {cabe && <option value="somar">Somar à equipe ({olheiros.length + 1} de {maximo})</option>}
+            {olheiros.map((o) => <option key={o.id} value={o.id}>No lugar de {o.nome} ({o.qualidade}, {regioesDoScout[o.regiao]})</option>)}
+          </select>
+        </label>
+      )}
       <div className="space-y-1.5 rounded-xl border border-slate-800 bg-slate-900 p-3">
-        <Linha rotulo="Qualidade">{t.qualidade}{atual && <span className="text-slate-500"> (o seu tem {atual.qualidade})</span>}</Linha>
-        <Linha rotulo="Salário">{moeda(salario)}/mês</Linha>
+        <Linha rotulo="Qualidade">{t.qualidade}{atual && <span className="text-slate-500"> ({varios ? 'quem sai tem' : 'o seu tem'} {atual.qualidade})</span>}</Linha>
+        <Linha rotulo="Salário">{moeda(salario)}/mês{vezes > 1 && <span className="text-slate-500"> ({vezes} vezes o normal)</span>}</Linha>
         {Number(t.multa) > 0 && <Linha rotulo={`Multa ao ${t.clube}`}>{moeda(t.multa)}</Linha>}
         {atual && <Linha rotulo={`Rescisão de ${atual.nome}`}>{moeda(atual.rescisao)}</Linha>}
         <Linha rotulo="Total a pagar hoje">{moeda(hoje)}</Linha>
       </div>
       <EstiloTreinador t={t} />
       <PerfilScout regiao={t.regiao} estilo={t.estilo} />
-      <EscolherMulta base={t.salario} valor={nivel} aoMudar={setNivel} />
+      <EscolherMulta base={base} valor={nivel} aoMudar={setNivel} />
       <SeletorTemporadas valor={temporadas} aoMudar={setTemporadas} />
       {falta && <p className="text-sm text-red-400">Saldo insuficiente.</p>}
-      <p className="text-xs text-slate-500">Depois de trocar, só dá para trocar de novo em 28 dias da liga.</p>
+      <p className="text-xs text-slate-500">{somar ? 'Cada olheiro a mais custa mais e soma menos que o anterior. ' : ''}Depois de trocar, só dá para trocar de novo em 28 dias da liga.</p>
       <button
         type="button"
         disabled={ocupado || falta}
-        onClick={() => executar('contratar_staff', { p_staff: t.id, p_temporadas: Number(temporadas), p_multa: nivel }, `${t.nome} é o novo ${cargo.nome.toLowerCase()}!`, aoConcluir)}
+        onClick={() => executar('contratar_staff', { p_staff: t.id, p_temporadas: Number(temporadas), p_multa: nivel, ...(somar && { p_somar: true }), ...(varios && !somar && atual && { p_no_lugar: atual.id }) }, `${t.nome} ${somar && olheiros.length > 0 ? 'entrou para a equipe de olheiros' : `é o novo ${cargo.nome.toLowerCase()}`}!`, aoConcluir)}
         className="min-h-12 w-full rounded-lg bg-emerald-500 font-semibold text-slate-950 disabled:opacity-40"
       >
         {ocupado ? 'Aguarde…' : 'Contratar'}
@@ -110,6 +128,7 @@ function Lista({ funcao, nome, meuClube, aoAtualizarBase }) {
   const [pode, setPode] = useState('')
   const [mentalidade, setMentalidade] = useState('')
   const [formacao, setFormacao] = useState('')
+  const [regiao, setRegiao] = useState('')
   const [ordem, setOrdem] = useState('qualidade')
   const [quantos, setQuantos] = useState(POR_VEZ)
   const [aberto, setAberto] = useState(null)
@@ -128,7 +147,7 @@ function Lista({ funcao, nome, meuClube, aoAtualizarBase }) {
   }
   const comEsseNome = (dados.lista ?? []).filter(achou)
   const lista = comEsseNome
-    .filter((t) => (onde === 'livres' ? !t.clube_id : onde === 'clubes' ? t.clube_id : true) && (!pode || !t.impede) && (!mentalidade || Math.sign(t.mentalidade) === Number(mentalidade)) && (!formacao || t.formacao === formacao))
+    .filter((t) => (onde === 'livres' ? !t.clube_id : onde === 'clubes' ? t.clube_id : true) && (!pode || !t.impede) && (!mentalidade || Math.sign(t.mentalidade) === Number(mentalidade)) && (!formacao || t.formacao === formacao) && (!regiao || t.regiao === regiao))
     .sort(ordenar[ordem])
   const mudar = (fn) => (v) => {
     fn(v)
@@ -141,6 +160,7 @@ function Lista({ funcao, nome, meuClube, aoAtualizarBase }) {
       <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Filtro rotulo="Situação" todos="Todos" valor={onde} opcoes={[['livres', 'Livres'], ['clubes', 'Em clubes']]} aoMudar={mudar(setOnde)} />
         {meuClube && <Filtro rotulo="Quem aceita" todos="Aceitam ou não" valor={pode} opcoes={[['sim', 'Aceitam meu clube']]} aoMudar={mudar(setPode)} />}
+        {['olheiro', 'scout'].includes(funcao) && <Filtro rotulo="Região" todos="Todas as regiões" valor={regiao} opcoes={Object.entries(regioesDoScout)} aoMudar={mudar(setRegiao)} />}
         {deTreinador && (
           <>
         <Filtro rotulo="Mentalidade" todos="Mentalidades" valor={mentalidade} opcoes={[['1', 'Ofensivos'], ['0', mentalidades[0] + 's'], ['-1', 'Defensivos']]} aoMudar={mudar(setMentalidade)} />
@@ -210,6 +230,8 @@ function Lista({ funcao, nome, meuClube, aoAtualizarBase }) {
           t={escolhido}
           cargo={cargo}
           atual={dados.atual}
+          olheiros={dados.olheiros ?? undefined}
+          maximo={Number(dados.olheiros_max ?? 5)}
           saldo={meuClube.saldo}
           aoFechar={fechar}
           aoConcluir={() => {

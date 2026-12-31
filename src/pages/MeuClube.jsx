@@ -22,6 +22,7 @@ import NegociarMulta from '../components/NegociarMulta.jsx'
 import ResumoJogador from '../components/ResumoJogador.jsx'
 import SemClube from '../components/SemClube.jsx'
 import PedidosAumento from '../components/PedidosAumento.jsx'
+import IndicacoesOlheiro from '../components/IndicacoesOlheiro.jsx'
 import Vestiario from '../components/Vestiario.jsx'
 import { usePendencias } from '../contexts/pendencias.js'
 import { useAuth } from '../contexts/auth.js'
@@ -73,6 +74,7 @@ export default function MeuClube() {
   const [negociando, setNegociando] = useState(null)
   const fecharNegociacao = useCallback(() => setNegociando(null), [])
   const [versaoTime, setVersaoTime] = useState(0) // sobe quando alguém é liberado ou não para jogar no sacrifício: o campo relê
+  const [versaoBase, setVersaoBase] = useState(0) // sobe quando um garoto indicado entra na base
   const [vendo, setVendo] = useState(null) // jogador com a página aberta
   const [ajuste, setAjuste] = useState(null) // janela aberta: 'treino' | 'estadio'
   const fecharAjuste = useCallback(() => setAjuste(null), [])
@@ -236,8 +238,9 @@ export default function MeuClube() {
         />
       )}
 
+      <IndicacoesOlheiro aoConcluir={() => { recarregar(); setVersaoBase((v) => v + 1) }} />
       <BaseClube
-        key={`base-${meuClube.id}`}
+        key={`base-${meuClube.id}-${versaoBase}`}
         clubeId={meuClube.id}
         podeGerir
         aoSubir={recarregar}

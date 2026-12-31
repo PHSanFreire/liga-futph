@@ -6,6 +6,7 @@ import { confirmar } from '../lib/confirmar.js'
 import { moeda, textoContrato } from '../lib/formato.js'
 import { cargos, momentos } from '../lib/staff.js'
 import Bandeira from './Bandeira.jsx'
+import Olheiros from './Olheiros.jsx'
 import PerfilScout from './PerfilScout.jsx'
 import RenovarStaff from './RenovarStaff.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
@@ -14,8 +15,8 @@ import SectionTitle from './ui/SectionTitle.jsx'
 const botao = 'flex min-h-11 flex-1 items-center justify-center rounded-lg border border-slate-700 px-3 text-sm font-semibold disabled:opacity-50'
 
 // Todos os cargos do clube fora o treinador (staff_clube.deptos).
-// lista: [{ funcao, x, pessoa }], x de -1 a +1. podeGerir: tocar abre trocar, renovar e demitir.
-export default function Departamentos({ lista, podeGerir, aoMudar }) {
+// lista: [{ funcao, x, pessoa }], x de -1 a +1. olheiros: até 5 pessoas no mesmo cargo. podeGerir: tocar abre trocar, renovar e demitir.
+export default function Departamentos({ lista, olheiros, olheirosMax, podeGerir, aoMudar }) {
   const { hoje } = useLiga()
   const { ocupado, executar } = useAcao()
   const [aberto, setAberto] = useState(null)
@@ -23,7 +24,7 @@ export default function Departamentos({ lista, podeGerir, aoMudar }) {
   const fechar = useCallback(() => setRenovando(null), [])
 
   async function demitir(p, cargo) {
-    if (!(await confirmar(`Demitir ${p.nome}? A rescisão custa ${moeda(p.rescisao)}. Com o cargo vago, o clube perde rendimento nessa área.`, { perigo: true }))) return
+    if (!(await confirmar(`Demitir ${p.nome}? A rescisão custa ${moeda(p.rescisao)}. ${cargo === cargos.olheiro && olheiros?.length > 1 ? 'Os outros olheiros continuam.' : 'Com o cargo vago, o clube perde rendimento nessa área.'}`, { perigo: true }))) return
     executar('demitir_staff', { p_staff: p.id }, `${cargo.nome} demitido.`, aoMudar)
   }
 
@@ -33,6 +34,13 @@ export default function Departamentos({ lista, podeGerir, aoMudar }) {
       <ul className="space-y-2">
         {lista.map(({ funcao, x, pessoa: p }) => {
           const cargo = cargos[funcao]
+          if (funcao === 'olheiro' && olheiros) {
+            return (
+              <li key={funcao} className="rounded-xl border border-slate-800 bg-slate-900">
+                <Olheiros lista={olheiros} maximo={Number(olheirosMax ?? 5)} x={x} hoje={hoje} podeGerir={podeGerir} ocupado={ocupado} aoRenovar={setRenovando} aoDemitir={(o) => demitir(o, cargo)} />
+              </li>
+            )
+          }
           const n = Number(x)
           const [momento, cor] = momentos[p?.momento] ?? momentos.normal
           const conteudo = (

@@ -1,6 +1,7 @@
 // O que mudou no jogo, do mais novo para o mais antigo. Escreva junto com a mudança: aparece quando o app é publicado.
 // id: sobe de um em um e nunca se repete; dia: data real; para: onde a pessoa usa a novidade
 export const NOVIDADES = [
+  { id: 21, dia: '2026-12-31', titulo: 'Até 5 olheiros pelo mundo', texto: 'Cada olheiro procura mais na região dele. Quando acha um garoto, ele indica, e você decide se chama para a base. As vagas são por temporada.', para: '/mercado?aba=treinadores&cargo=olheiro', botao: 'Ver olheiros' },
   { id: 20, dia: '2026-12-31', titulo: 'Prêmio maior nas apostas', texto: 'O prêmio máximo era 10 rake. Agora são 20 mais o lucro da casa, até 30. Se a odd passar disso, o cupom avisa antes de você confirmar.', para: '/jogos?aba=casa', botao: 'Ver a casa' },
   { id: 19, dia: '2026-12-31', titulo: 'Novas apostas em Bets', texto: 'Agora dá para palpitar em dupla chance, gols (mais ou menos de 1,5, 2,5 e 3,5), empate anula, os dois times marcam e quem vai ser campeão. É tudo em rake, de brincadeira.', para: '/jogos', botao: 'Abrir Bets' },
   { id: 18, dia: '2026-12-31', titulo: 'Classificação da fase de liga', texto: 'Na Liga dos Campeões e na Liga Continental, a tabela final da fase de liga continua aberta durante o mata-mata.', para: '/liga', botao: 'Abrir Competições' },

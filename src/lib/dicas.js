@@ -17,7 +17,7 @@ export const DICAS = [
       ['Scout', 'Diz até onde um jogador pode chegar e sugere quem contratar. O bom erra pouco; o fraco pode fazer você pagar caro por quem não vai evoluir.'],
       ['Fisiologista e médico', 'O fisiologista faz o time cansar menos e se machucar menos. O médico encurta as lesões. Valem mais para quem joga copa e liga na mesma semana.'],
       ['Diretor', 'Consegue compras e salários um pouco mais baratos. Compensa quando você negocia muito.'],
-      ['Olheiro', 'Aumenta a chance de os melhores jovens aparecerem na sua base. É investimento para as próximas temporadas.'],
+      ['Olheiro', 'Acha garotos para a sua base, mais na região dele, e indica alguns para você decidir. Dá para ter até 5 pelo mundo, mas cada um a mais custa mais caro.'],
       ['Analista de desempenho', 'Ajuda nos jogos contra times do seu nível. Contra time muito mais forte ou mais fraco, quase não faz diferença.'],
       ['Psicólogo', 'Ajuda em mata-mata e quando o time vem de derrotas seguidas.'],
       ['Gerente comercial', 'Aumenta patrocínio e bilheteria.'],

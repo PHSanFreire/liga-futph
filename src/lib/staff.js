@@ -85,7 +85,7 @@ export const cargos = {
   olheiro: {
     nome: 'Olheiro',
     plural: 'olheiros',
-    resumo: 'Bom: mais chance de os melhores garotos caírem na sua base.',
+    resumo: 'Acha garotos para a sua base, mais na região dele, e indica alguns para você decidir.',
     efeito: (x) => (x > 0.2 ? 'Traz mais talentos para a base' : x < -0.2 ? 'Perde os talentos para outros clubes' : 'Acha talentos na média'),
   },
   scout: {

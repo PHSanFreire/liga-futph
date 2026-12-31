@@ -39,6 +39,7 @@ export function montarAlertas(a) {
     ]
       .sort((x, y) => x.dias - y.dias)
       .map((c) => ({ ...c, urgente: c.dias <= URGENTE, curto: `Contrato de ${c.quem}: ${faltam(c.dias)}`, texto: `Acaba em ${data(c.fim)} (${faltam(c.dias)}). Se não renovar, ele sai de graça.` })),
+    ...(a.indicacoes ?? []).map((j) => ({ chave: `in-${j.id}`, urgente: false, titulo: `${j.olheiro} indica ${j.nome} (${j.posicao})`, curto: `Olheiro indica ${j.nome} (${j.posicao}, ${j.idade} anos): quer chamar?`, texto: `Tem ${j.idade} anos. Responda até ${data(j.ate)}, ou ele vai para outro clube.`, para: '/meu-clube#indicacoes' })),
     // recém-chegados: 45 dias da liga
     ...(a.base ?? []).map((j) => ({ chave: `b-${j.id}`, urgente: false, titulo: `Novo na base: ${j.nome} (${j.posicao})`, curto: `Você recrutou ${j.nome} (${j.posicao}, ${j.idade} anos) para a base`, texto: `Tem ${j.idade} anos e chegou em ${data(j.dia)}. Pode subir ao profissional a partir dos 16.`, para: '/meu-clube#base' })),
     ...(a.parando ?? []).map((j) => ({ chave: `p-${j.id}`, urgente: false, titulo: `${j.nome} (${j.posicao} ${j.nota}) vai se aposentar`, curto: `${j.nome} para no fim da temporada`, texto: 'Joga até o fim da temporada. Procure um substituto.', para: '/mercado?aba=sugestoes' })),
