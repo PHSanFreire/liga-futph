@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom'
 import { buscarGols } from '../lib/gols.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
-import AtuacoesDaPartida from './AtuacoesDaPartida.jsx'
 import { BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro } from './Estado.jsx'
 
@@ -69,15 +68,14 @@ function Publico({ partida }) {
   )
 }
 
-// Público, gols da partida e, embaixo, as escalações com as trocas
+// Público e gols da partida; escalações, notas e trocas ficam na tela completa do jogo
 export default function GolsDaPartida({ partida }) {
   const semGols = partida.gols_mandante === 0 && partida.gols_visitante === 0
   return (
     <>
       <Publico partida={partida} />
       {semGols ? <p className={aviso}>Sem gols</p> : <Lista partida={partida} />}
-      <AtuacoesDaPartida partida={partida} />
-      <Link to={`/jogo/${partida.id}`} className="flex min-h-11 items-center justify-center rounded-lg border border-emerald-500 text-sm font-semibold text-emerald-400">Ver o jogo completo</Link>
+      <Link to={`/jogo/${partida.id}`} className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-emerald-500 text-sm font-semibold text-emerald-400">Ver o jogo completo</Link>
     </>
   )
 }

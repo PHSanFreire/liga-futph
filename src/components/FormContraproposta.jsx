@@ -72,7 +72,7 @@ export default function FormContraproposta({ valor, mercado, maquina, teto, tent
       </label>
       <p className="text-xs text-slate-500">
         {maquina
-          ? `Rodada ${tentativa} de no máximo ${RODADAS}. O clube responde na hora e pode parar antes. Se aceitar, só falta o jogador querer ir; senão, pode melhorar a oferta ou manter. Pedir demais pode fazer ele desistir.`
+          ? `Rodada ${tentativa} de no máximo ${RODADAS}. O clube responde na hora e pode parar antes. Se aceitar, só falta o jogador querer ir; senão, pode melhorar a oferta ou manter. Quanto mais você exagera ou insiste, maior o risco de ele desistir, até na primeira.`
           : `Rodada ${tentativa} de ${RODADAS}${tentativa >= RODADAS ? ', a última' : ''}. O dono do clube comprador recebe o pedido e pode aceitar ou oferecer outro valor. A oferta atual continua valendo.`}
       </p>
       <div className="grid grid-cols-2 gap-2">

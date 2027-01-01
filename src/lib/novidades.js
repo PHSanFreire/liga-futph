@@ -1,6 +1,7 @@
 // O que mudou no jogo, do mais novo para o mais antigo. Escreva junto com a mudança: aparece quando o app é publicado.
 // id: sobe de um em um e nunca se repete; dia: data real; para: onde a pessoa usa a novidade
 export const NOVIDADES = [
+  { id: 27, dia: '2027-01-01', titulo: 'Pedir demais irrita o comprador', texto: 'Quando um clube da máquina quer seu jogador e você pede muito acima, ele pode largar a negociação logo na primeira resposta. Insistir também cansa. Alguns têm mais paciência que outros.', para: '/mercado?aba=propostas', botao: 'Ver minhas propostas' },
   { id: 26, dia: '2027-01-01', titulo: 'Negociações em sigilo', texto: 'Parte das negociações agora corre escondida: o resto da liga só descobre quando ela termina. É sorteio: em certos períodos são muitas, em outros, poucas. As suas mostram a marca Em sigilo.', para: '/mercado?aba=propostas', botao: 'Ver minhas propostas' },
   { id: 25, dia: '2027-01-01', titulo: 'O aviso abre no lugar certo', texto: 'Toque no aviso do celular e caia direto no jogo, na proposta ou no jogador. E dá para comprar contando com o dinheiro das vendas que você já fechou.', para: '/mercado?aba=propostas', botao: 'Ver minhas propostas' },
   { id: 24, dia: '2027-01-01', titulo: 'Tela completa do jogo', texto: 'Veja como foi cada partida: resumo, gols e trocas minuto a minuto, campinho com as notas dos dois times e a tabela. Toque em um jogo e depois em Ver o jogo completo.', para: '/', botao: 'Ver meus jogos' },

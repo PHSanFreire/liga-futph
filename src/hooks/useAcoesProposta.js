@@ -45,7 +45,7 @@ export function useAcoesProposta(aoConcluir) {
       aceita: () => `${comprador} aceitou pagar ${moeda(valor)}! Agora falta o jogador responder.`,
       melhorou: (r) => `${comprador} melhorou a oferta para ${moeda(r.valor)}.${r.ultima ? ' É a última.' : ''}`,
       manteve: () => `${comprador} não aceitou e manteve a oferta.`,
-      desistiu: () => `${comprador} achou caro demais e desistiu.`,
+      desistiu: () => `${comprador} viu que não ia dar negócio e desistiu.`,
       aguardando: () => `Pedido enviado. Agora é com o dono do ${comprador}.`,
       expirada: () => 'O prazo da proposta já tinha acabado.',
     }

@@ -1,6 +1,6 @@
-import { ArrowDownUp, Star, Users } from 'lucide-react'
+import { ArrowDownUp, ChevronLeft, Star, Users } from 'lucide-react'
 import { useCallback, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
 import CampoDoJogo from '../components/CampoDoJogo.jsx'
 import Escudo from '../components/Escudo.jsx'
@@ -149,7 +149,7 @@ function Resumo({ dados, melhor }) {
       {outra && (
         <>
           <SectionTitle>{outra.perna === 1 ? 'Jogo de ida' : 'Jogo de volta'}</SectionTitle>
-          <Link to={`/jogo/${outra.id}`} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm font-semibold">
+          <Link to={`/jogo/${outra.id}`} replace className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm font-semibold">
             <Escudo id={outra.mandante_id} /> {clube(outra.mandante_id)}
             <span className="tabular-nums">{jogada(outra) ? `${outra.gols_mandante} x ${outra.gols_visitante}` : 'x'}</span>
             {clube(outra.visitante_id)} <Escudo id={outra.visitante_id} />
@@ -255,9 +255,30 @@ function Tabela({ jogo, tabela }) {
   )
 }
 
+// Volta para a tela de onde a pessoa veio. Quem abriu o jogo direto (pelo aviso do celular) vai para o Início
+function Voltar() {
+  const navigate = useNavigate()
+  const { key } = useLocation()
+  return (
+    <button type="button" onClick={() => (key === 'default' ? navigate('/', { replace: true }) : navigate(-1))} className="mb-2 inline-flex min-h-11 items-center gap-1 rounded-lg border border-slate-700 pr-4 pl-2.5 text-sm font-semibold">
+      <ChevronLeft aria-hidden="true" className="size-5" />
+      Voltar
+    </button>
+  )
+}
+
 // /jogo/:id — tudo sobre uma partida (RPC jogo_detalhe). O aviso de resultado no celular abre aqui
 export default function Jogo() {
   const { id } = useParams()
+  return (
+    <div className="mx-auto max-w-2xl">
+      <Voltar />
+      <Detalhe id={id} />
+    </div>
+  )
+}
+
+function Detalhe({ id }) {
   const [aba, setAba] = useState('resumo')
   const buscar = useCallback(async () => {
     const { data, error } = await supabase.rpc('jogo_detalhe', { p_id: Number(id) || 0 })
@@ -276,7 +297,7 @@ export default function Jogo() {
   const melhor = melhorEmCampo(dados.atuacoes)
   const jogou = dados.jogo.status === 'simulada'
   return (
-    <div className="mx-auto max-w-2xl">
+    <>
       <Placar jogo={dados.jogo} />
       <Tabs
         opcoes={[...(jogou ? [['resumo', 'Resumo'], ['times', 'Campo']] : []), ['tabela', dados.jogo.copa_id ? 'Competição' : 'Tabela']]}
@@ -285,6 +306,6 @@ export default function Jogo() {
         className="mt-4 mb-3"
       />
       {jogou && aba === 'resumo' ? <Resumo dados={dados} melhor={melhor} /> : jogou && aba === 'times' ? <Times key={id} dados={dados} melhor={melhor} /> : <Tabela jogo={dados.jogo} tabela={dados.tabela} />}
-    </div>
+    </>
   )
 }

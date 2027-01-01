@@ -70,7 +70,7 @@ export default function FormContraEmprestimo({ item, pegando, limite, subindo, m
         {subindo
           ? 'O outro clube vê a oferta nova. Não gasta rodada.'
           : maquina
-          ? `Rodada ${tentativa} de no máximo ${RODADAS}. O clube responde na hora: aceita, muda o valor ou encerra. Exagerar pode fazer ele desistir.`
+          ? `Rodada ${tentativa} de no máximo ${RODADAS}. O clube responde na hora: aceita, muda o valor ou encerra. Quanto mais você exagera ou insiste, maior o risco de ele desistir, até na primeira.`
           : `Rodada ${tentativa} de ${RODADAS}${tentativa >= RODADAS ? ', a última' : ''}. O dono do outro clube vai receber e responder. A oferta atual continua valendo.`}
       </p>
       <div className="grid grid-cols-2 gap-2">
