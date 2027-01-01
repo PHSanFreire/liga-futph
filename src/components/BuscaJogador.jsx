@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useOrigens } from '../contexts/origens.js'
 import { useSuperligas } from '../hooks/useSuperligas.js'
 import { data, moeda } from '../lib/formato.js'
-import { posicoesDoSetor } from '../lib/posicao.js'
+import { lerPosicoes } from '../lib/posicao.js'
 import AvisoAposentadoria from './AvisoAposentadoria.jsx'
 import AvisoFora from './AvisoFora.jsx'
 import { tempoDaLesao } from '../lib/disponibilidade.js'
@@ -14,6 +14,7 @@ import Atributos from './Atributos.jsx'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import BotaoNegociar from './BotaoNegociar.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
+import FiltroPosicoes from './FiltroPosicoes.jsx'
 import Filtro from './ui/Filtro.jsx'
 import NotaBadge from './ui/NotaBadge.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
@@ -29,10 +30,6 @@ const POR_VEZ = 60
 const MAXIMO = 600 // limite da RPC listar_jogadores
 
 const CHAVES = ['q', 'liga', 'serie', 'pos', 'idade', 'valor', 'pais', 'ordem']
-const POSICOES = [
-  ['gk', 'Goleiros'], ['defesa', 'Defesa'], ['meio', 'Meio'], ['ataque', 'Ataque'],
-  ...['CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'LM', 'RM', 'LW', 'RW', 'ST'].map((p) => [p, `Só ${p}`]),
-]
 // chave: [rótulo, mínimo, máximo]
 const IDADES = { 20: ['Até 20 anos', null, 20], 24: ['21 a 24 anos', 21, 24], 29: ['25 a 29 anos', 25, 29], 30: ['30 anos ou mais', 30, null] }
 const VALORES = [1, 5, 10, 25, 50, 100].map((m) => [m, `Até ${m} mi`])
@@ -203,8 +200,9 @@ function LinhaJogador({ j, aoAbrir }) {
             <BandeiraJogador id={j.jogador_id} className="mr-1.5" />
             {j.nome}
           </span>
-          <span className="flex items-center gap-2 text-xs text-slate-400">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
             <PosBadge pos={j.posicao} />
+            {j.posicoes?.length > 0 && <span className="font-semibold">também {j.posicoes.join(', ')}</span>}
             <Idade idade={j.idade} posicao={j.posicao} />
           </span>
           <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-slate-300">
@@ -284,12 +282,13 @@ export default function BuscaJogador() {
 
   const buscar = useCallback(() => {
     const [, idadeMin, idadeMax] = IDADES[idade] ?? []
-    const doSetor = posicoesDoSetor(pos)
+    const posicoes = lerPosicoes(pos)
     return supabase.rpc('listar_jogadores', {
       p_q: termo.length >= MINIMO_LETRAS ? termo : null,
       p_superliga: Number(liga) || null,
       p_nivel: Number(serie) || null,
-      p_posicoes: pos ? (doSetor.length ? doSetor : [pos]) : null,
+      p_posicoes: posicoes.lista.length ? posicoes.lista : null,
+      p_todas: posicoes.todas,
       p_pais: pais || null,
       p_idade_min: idadeMin ?? null,
       p_idade_max: idadeMax ?? null,
@@ -347,7 +346,7 @@ export default function BuscaJogador() {
         className="mb-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-base outline-none focus:border-emerald-400"
       />
       <div className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <Filtro rotulo="Posição" todos="Posições" valor={pos} opcoes={POSICOES} aoMudar={(v) => mudar('pos', v)} />
+        <FiltroPosicoes valor={pos} aoMudar={(v) => mudar('pos', v)} className="w-full" />
         <Filtro rotulo="Idade" todos="Idades" valor={idade} opcoes={Object.entries(IDADES).map(([c, [nome]]) => [c, nome])} aoMudar={(v) => mudar('idade', v)} />
         <Filtro rotulo="Valor" todos="Qualquer valor" valor={valor} opcoes={VALORES} aoMudar={(v) => mudar('valor', v)} />
         <Filtro rotulo="País" todos="Países" valor={pais} opcoes={paises} aoMudar={(v) => mudar('pais', v)} />

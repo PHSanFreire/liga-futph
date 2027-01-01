@@ -3,16 +3,17 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAcao } from '../hooks/useAcao.js'
 import { confirmar } from '../lib/confirmar.js'
 import { data, moeda, moedaCurta } from '../lib/formato.js'
+import { lerPosicoes } from '../lib/posicao.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
 import { Carregando, Erro, Vazio } from './Estado.jsx'
+import FiltroPosicoes from './FiltroPosicoes.jsx'
 import PosBadge from './PosBadge.jsx'
 import PreContrato from './PreContrato.jsx'
 import SectionTitle from './ui/SectionTitle.jsx'
 import Tabs from './ui/Tabs.jsx'
 
-const POSICOES = ['GK', 'RB', 'CB', 'LB', 'CDM', 'CM', 'CAM', 'RM', 'LM', 'RW', 'LW', 'ST']
 const NOTAS = [0, 70, 75, 80, 85]
 const POR_PAGINA = 30
 const campo = 'min-h-11 min-w-0 rounded-lg border border-slate-700 bg-slate-900 px-3 text-base'
@@ -53,7 +54,10 @@ export default function ContratosNoFim({ porId, meuClube, aoMudou }) {
   const { ocupado, executar } = useAcao()
 
   const buscar = useCallback(
-    () => supabase.rpc('contratos_no_fim', { p_posicao: posicao || null, p_nota: nota, p_meus: quem === 'meus', p_pagina: pagina }),
+    () => {
+      const { lista, todas } = lerPosicoes(posicao)
+      return supabase.rpc('contratos_no_fim', { p_posicoes: lista.length ? lista : null, p_todas: todas, p_nota: nota, p_meus: quem === 'meus', p_pagina: pagina })
+    },
     [posicao, nota, quem, pagina],
   )
   const { dados, erro, carregando, recarregar } = useConsulta(buscar)
@@ -109,10 +113,7 @@ export default function ContratosNoFim({ porId, meuClube, aoMudou }) {
 
       {meuClube && <Tabs opcoes={[['todos', 'Todos os clubes'], ['meus', 'Meu elenco']]} ativa={quem} aoMudar={mudar(setQuem)} className="mb-2" />}
       <div className="mb-3 grid grid-cols-2 gap-2">
-        <select value={posicao} onChange={(e) => mudar(setPosicao)(e.target.value)} aria-label="Posição" className={campo}>
-          <option value="">Posição</option>
-          {POSICOES.map((p) => <option key={p}>{p}</option>)}
-        </select>
+        <FiltroPosicoes valor={posicao} aoMudar={mudar(setPosicao)} />
         <select value={nota} onChange={(e) => mudar(setNota)(Number(e.target.value))} aria-label="Nota mínima" className={campo}>
           {NOTAS.map((n) => <option key={n} value={n}>{n ? `Nota ${n}+` : 'Nota'}</option>)}
         </select>
@@ -140,6 +141,7 @@ export default function ContratosNoFim({ porId, meuClube, aoMudou }) {
                     <span className="truncate">{porId.get(j.clube_id)?.nome ?? '—'}</span>
                     <span className="shrink-0">· {j.idade} anos · vale {moedaCurta(j.valor)}</span>
                   </span>
+                  {j.posicoes?.length > 0 && <span className="mt-1 block text-xs font-semibold text-slate-400">também {j.posicoes.join(', ')}</span>}
                   <span className="mt-1 block text-xs">
                     <Situacao j={j} />
                     {j.meu && !j.assinou && <b className="text-emerald-400"> · Renovar</b>}

@@ -61,6 +61,17 @@ export const setorDaPosicao = (pos) => SETOR_DA_POSICAO[String(pos ?? '').trim()
 // Todas as posições de um setor: ['CB', 'LB', ...]
 export const posicoesDoSetor = (setor) => Object.keys(SETOR_DA_POSICAO).filter((p) => SETOR_DA_POSICAO[p] === setor)
 
+// As 12 posições usadas no jogo, na ordem do campo
+export const ORDEM_POSICOES = ['GK', 'RB', 'CB', 'LB', 'CDM', 'CM', 'CAM', 'RM', 'LM', 'RW', 'LW', 'ST']
+
+// Filtro de posições em texto: "RB,CB" = faz todas; "RB|CB" = qualquer uma; nome de setor (links antigos) = qualquer uma do setor
+export function lerPosicoes(texto) {
+  const doSetor = posicoesDoSetor(texto)
+  const pedidas = doSetor.length ? doSetor : String(texto ?? '').split(/[,|]/)
+  return { lista: ORDEM_POSICOES.filter((p) => pedidas.includes(p)), todas: !doSetor.length && !String(texto ?? '').includes('|') }
+}
+export const escreverPosicoes = (lista, todas) => lista.join(todas ? ',' : '|')
+
 // Cores { fundo, borda, texto } da posição; fallback cinza.
 export function corPosicao(pos) {
   return SETORES[setorDaPosicao(pos)]

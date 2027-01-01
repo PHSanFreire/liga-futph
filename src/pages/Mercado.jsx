@@ -6,6 +6,7 @@ import { BandeiraClube } from '../components/Bandeira.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import ContratosNoFim from '../components/ContratosNoFim.jsx'
 import FichaJogador from '../components/FichaJogador.jsx'
+import FiltroPosicoes from '../components/FiltroPosicoes.jsx'
 import JogadorCard from '../components/JogadorCard.jsx'
 import MercadoTreinadores from '../components/MercadoTreinadores.jsx'
 import Negociacoes from '../components/Negociacoes.jsx'
@@ -19,6 +20,7 @@ import { usePendencias } from '../contexts/pendencias.js'
 import { useJanela } from '../hooks/useJanela.js'
 import { padraoNome } from '../lib/busca.js'
 import { dataCurta, moeda, moedaCurta } from '../lib/formato.js'
+import { lerPosicoes } from '../lib/posicao.js'
 import { corDaLiga } from '../lib/roda.js'
 import { nomeCurto, nomeDaSerie, textoSuperligaSerie } from '../lib/superligas.js'
 import { supabase } from '../lib/supabase.js'
@@ -26,8 +28,6 @@ import { buscarMercado, chaves } from '../lib/telas.js'
 import { useConsulta } from '../lib/useConsulta.js'
 
 const POR_PAGINA = 50
-
-const ordemPosicoes = ['GK', 'RB', 'CB', 'LB', 'CDM', 'CM', 'CAM', 'RM', 'LM', 'RW', 'LW', 'ST']
 
 // chave: [rótulo, coluna, crescente]
 const ordenacoes = {
@@ -55,7 +55,10 @@ async function buscarPagina({ aba, filtros, meuClubeId, clubesDaLiga }) {
     : [[], []]
   let consulta = supabase.from(elencos ? 'elenco_atual' : 'agentes_livres').select('*', { count: 'exact' })
 
-  if (filtros.posicao) consulta = consulta.eq('posicao', filtros.posicao)
+  // Posição principal ou uma das outras que ele faz. Cada .or() a mais é um "e": assim ele precisa fazer todas
+  const { lista: posicoes, todas } = lerPosicoes(filtros.posicao)
+  const condicoes = posicoes.map((p) => `posicao.eq.${p},posicoes.cs.{${p}}`)
+  for (const c of todas ? condicoes : condicoes.length ? [condicoes.join(',')] : []) consulta = consulta.or(c)
   if (filtros.notaMin !== '') consulta = consulta.gte('nota', Number(filtros.notaMin))
   if (filtros.notaMax !== '') consulta = consulta.lte('nota', Number(filtros.notaMax))
   if (filtros.nome.trim()) consulta = consulta.filter('nome', 'imatch', padraoNome(filtros.nome))
@@ -382,12 +385,7 @@ export default function Mercado() {
       <div className="mb-3 space-y-2">
         <div className="flex gap-2">
           <input type="search" value={texto.nome} onChange={digitar('nome')} placeholder="Buscar por nome" aria-label="Buscar por nome" className={`${campo} min-w-0 flex-1`} />
-          <select value={filtros.posicao} onChange={(e) => filtrar({ posicao: e.target.value })} aria-label="Filtrar por posição" className={campo}>
-            <option value="">Todas</option>
-            {ordemPosicoes.map((p) => (
-              <option key={p} value={p}>{p}</option>
-            ))}
-          </select>
+          <FiltroPosicoes valor={filtros.posicao} aoMudar={(posicao) => filtrar({ posicao })} className="max-w-[45%]" />
         </div>
 
         <div className="grid grid-cols-[1fr_1fr_1.6fr] gap-2">
