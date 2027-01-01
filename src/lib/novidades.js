@@ -1,6 +1,7 @@
 // O que mudou no jogo, do mais novo para o mais antigo. Escreva junto com a mudança: aparece quando o app é publicado.
 // id: sobe de um em um e nunca se repete; dia: data real; para: onde a pessoa usa a novidade
 export const NOVIDADES = [
+  { id: 29, dia: '2027-01-01', titulo: 'Calendário de jogos', texto: 'Em Notícias, abra Calendário de jogos: a semana inteira no alto e, embaixo, os jogos do dia por horário, com a competição e a hora real. Dá para ver só os da turma ou só os seus.', para: '/noticias?ver=calendario', botao: 'Abrir o calendário' },
   { id: 28, dia: '2027-01-01', titulo: 'Marque várias posições na busca', texto: 'Procurando um lateral direito que também seja zagueiro? Marque RB e CB e escolha As duas. Vale em Jogadores, Elencos, Agentes livres e Fim de contrato.', para: '/mercado?aba=elencos', botao: 'Abrir o Mercado' },
   { id: 27, dia: '2027-01-01', titulo: 'Pedir demais irrita o comprador', texto: 'Quando um clube da máquina quer seu jogador e você pede muito acima, ele pode largar a negociação logo na primeira resposta. Insistir também cansa. Alguns têm mais paciência que outros.', para: '/mercado?aba=propostas', botao: 'Ver minhas propostas' },
   { id: 26, dia: '2027-01-01', titulo: 'Negociações em sigilo', texto: 'Parte das negociações agora corre escondida: o resto da liga só descobre quando ela termina. É sorteio: em certos períodos são muitas, em outros, poucas. As suas mostram a marca Em sigilo.', para: '/mercado?aba=propostas', botao: 'Ver minhas propostas' },

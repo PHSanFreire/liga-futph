@@ -3,6 +3,7 @@ import { HeartPulse, Medal, Pause, Play } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { BandeiraClube, BandeiraJogador } from '../components/Bandeira.jsx'
+import CalendarioJogos from '../components/CalendarioJogos.jsx'
 import DestaquesNoticias from '../components/DestaquesNoticias.jsx'
 import { Carregando, Erro, Vazio } from '../components/Estado.jsx'
 import ListaNovidades from '../components/ListaNovidades.jsx'
@@ -324,7 +325,7 @@ function Painel({ feed, lesoes, destaques, nomes, meuClubeId }) {
   }, [feed, lesoes, filtro, meuClubeId])
 
   return (
-    <div className="flex h-[calc(100dvh-13rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col gap-3 lg:h-[calc(100dvh-9rem)] lg:flex-row lg:gap-6">
+    <div className="flex h-[calc(100dvh-14rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col gap-3 lg:h-[calc(100dvh-10rem)] lg:flex-row lg:gap-6">
       {destaques.length > 0 && filtro !== 'novidades' && <DestaquesNoticias itens={destaques} nomes={nomes} />}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:order-1">
         <Tabs
@@ -347,7 +348,7 @@ const principais = async () => {
   return [...itens, ...joias].sort((a, b) => Number(b.peso) - Number(a.peso))
 }
 
-export default function Noticias() {
+function Feed() {
   const { usuario } = useAuth()
   // Recarrega sozinha quando o dia da liga muda (useConsulta escuta o Realtime)
   const usuarioId = usuario.id
@@ -364,8 +365,7 @@ export default function Noticias() {
   const { dados, erro, carregando, recarregar } = useConsulta(buscar)
 
   return (
-    <section>
-      <h2 className="mb-3 text-xl font-semibold">Notícias</h2>
+    <>
       {carregando ? (
         <Carregando />
       ) : erro || !dados ? (
@@ -375,6 +375,19 @@ export default function Noticias() {
       ) : (
         <Painel feed={dados.feed} lesoes={dados.lesoes} destaques={dados.destaques} nomes={dados.nomes} meuClubeId={dados.meuClubeId} />
       )}
+    </>
+  )
+}
+
+// Duas abas: o feed e o calendário de jogos (?ver=calendario)
+export default function Noticias() {
+  const [params, setParams] = useSearchParams()
+  const aba = params.get('ver') === 'calendario' ? 'calendario' : 'noticias'
+  return (
+    <section>
+      <h2 className="sr-only">Notícias</h2>
+      <Tabs opcoes={[['noticias', 'Notícias'], ['calendario', 'Calendário de jogos']]} ativa={aba} aoMudar={(nova) => setParams(nova === 'calendario' ? { ver: nova } : {}, { replace: true })} className="mb-3" />
+      {aba === 'calendario' ? <CalendarioJogos /> : <Feed />}
     </section>
   )
 }
