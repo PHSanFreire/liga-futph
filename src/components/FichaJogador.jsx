@@ -54,7 +54,7 @@ function Linha({ rotulo, valor, destaque = '' }) {
 const cobre = (valor, pct, saldo) => Number(valor) + imposto(valor, pct) <= Number(saldo)
 const barra = (valor, pct, saldo) => ({ rotulo: 'Total com imposto', total: Number(valor) + imposto(valor, pct), aviso: cobre(valor, pct, saldo) ? null : 'Saldo insuficiente' })
 
-function Custo({ rotulo, valor, pct, saldo }) {
+function Custo({ rotulo, valor, pct, saldo, rotuloSaldo = 'Seu saldo' }) {
   const taxa = imposto(valor, pct)
   const suficiente = cobre(valor, pct, saldo)
   return (
@@ -62,7 +62,7 @@ function Custo({ rotulo, valor, pct, saldo }) {
       <Linha rotulo={rotulo} valor={moeda(valor)} />
       <Linha rotulo={`Imposto (${pct}%)`} valor={moeda(taxa)} />
       <Linha rotulo="Custo total" valor={moeda(Number(valor) + taxa)} />
-      <Linha rotulo="Seu saldo" valor={moeda(saldo)} destaque={suficiente ? 'text-success-400' : 'text-red-400'} />
+      <Linha rotulo={rotuloSaldo} valor={moeda(saldo)} destaque={suficiente ? 'text-success-400' : 'text-red-400'} />
       {!suficiente && <p className="text-xs text-red-400">Saldo insuficiente.</p>}
     </div>
   )
@@ -129,11 +129,13 @@ function Vontade({ vontade }) {
   )
 }
 
-function FormProposta({ jogador, fator, piso, vontade, meuClube, pct, acao, aoConcluir, contaDe }) {
+function FormProposta({ jogador, fator, piso, vontade, meuClube, pct, acao, aoConcluir, contaDe, livre }) {
   // Sugestão inicial: 20% acima do valor de mercado (mais caro se for rival)
   const [valor, setValor] = useState(jogador.valor == null ? '' : String(Math.round(Number(jogador.valor) * 1.2 * fator)))
   const contrato = useContrato(piso, vontade?.salario_min)
   const { fp, impede } = useFairPlay(contrato.salario, true)
+  // Conta as vendas e compras já fechadas para o mesmo dia ou antes
+  const podeGastar = livre ?? Number(meuClube.saldo)
   const acima = (v) => Math.round((v * fator - 1) * 100)
 
   function enviar(e) {
@@ -155,8 +157,9 @@ function FormProposta({ jogador, fator, piso, vontade, meuClube, pct, acao, aoCo
       <p className="text-xs text-slate-400">Clubes máquina costumam exigir de {acima(1.05)}% a {acima(1.25)}% acima do valor de mercado. Craque do time custa bem mais: o preço dele acompanha a multa.</p>
       <CamposContrato contrato={contrato} contaDe={contaDe} />
       <AvisoFairPlay fp={fp} aMais={contrato.salario} />
-      <Custo rotulo="Valor" valor={valor} pct={pct} saldo={meuClube.saldo} />
-      <BarraEnviar {...barra(valor, pct, meuClube.saldo)} {...(impede && { aviso: 'Fair play' })} desligado={acao.ocupado || impede || !contrato.pronto || !cobre(valor, pct, meuClube.saldo)}>
+      <Custo rotulo="Valor" valor={valor} pct={pct} saldo={podeGastar} rotuloSaldo="Você pode gastar" />
+      {podeGastar !== Number(meuClube.saldo) && <p className="text-xs text-slate-400">Seu caixa hoje é {moeda(meuClube.saldo)}. A conta já inclui as vendas e compras que você fechou para o mesmo dia ou antes. Se uma dessas vendas cair, esta compra pode cair junto.</p>}
+      <BarraEnviar {...barra(valor, pct, podeGastar)} {...(impede && { aviso: 'Fair play' })} desligado={acao.ocupado || impede || !contrato.pronto || !cobre(valor, pct, podeGastar)}>
         {acao.ocupado ? 'Aguarde…' : 'Enviar proposta'}
       </BarraEnviar>
     </form>
@@ -327,13 +330,14 @@ function AcoesComClube({ jogador, meuClube, parametros, emprestados, aoConcluir,
   const acao = useAcao()
   const janela = useJanela()
   const buscarPiso = useCallback(async () => {
-    const [piso, rival, vontade] = await Promise.all([
+    const [piso, rival, vontade, livre] = await Promise.all([
       supabase.rpc('piso_salarial', { p_jogador: jogador.id }),
       supabase.rpc('fator_rival', { p_a: jogador.clube_id, p_b: meuClube.id }),
       supabase.rpc('vontade_jogador', { p_jogador: jogador.id, p_clube: meuClube.id }), // se falhar, só não mostra
+      supabase.rpc('caixa_para_compra', { p_jogador: jogador.id }), // idem: fica o saldo de hoje, e o banco confere no envio
     ])
     if (piso.error) return piso
-    return { data: { piso: Number(piso.data), fator: Number(rival.data ?? 1), vontade: vontade.data } }
+    return { data: { piso: Number(piso.data), fator: Number(rival.data ?? 1), vontade: vontade.data, livre: livre.data == null ? null : Number(livre.data) } }
   }, [jogador.id, jogador.clube_id, meuClube.id])
   const { dados, erro, carregando, recarregar } = useConsulta(buscarPiso)
 
@@ -344,7 +348,7 @@ function AcoesComClube({ jogador, meuClube, parametros, emprestados, aoConcluir,
   const fechada = janela?.aberta === false || Boolean(emprestimo)
   const escolhida = fechada ? 'proposta' : opcao
 
-  const comum = { jogador, meuClube, acao, aoConcluir, piso: dados.piso, fator: dados.fator, vontade: dados.vontade, pct: parametros.taxa_transferencia_pct, contaDe: emprestimo?.conta_de }
+  const comum = { jogador, meuClube, acao, aoConcluir, piso: dados.piso, fator: dados.fator, vontade: dados.vontade, pct: parametros.taxa_transferencia_pct, contaDe: emprestimo?.conta_de, livre: dados.livre }
 
   return (
     <div>

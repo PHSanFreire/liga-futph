@@ -12,6 +12,7 @@ import Dicas from './pages/Dicas.jsx'
 import Donos from './pages/Donos.jsx'
 import EscolherClube from './pages/EscolherClube.jsx'
 import Inicio from './pages/Inicio.jsx'
+import Jogo from './pages/Jogo.jsx'
 import Jogos from './pages/Jogos.jsx'
 import Liga from './pages/Liga.jsx'
 import Convite from './pages/Convite.jsx'
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="/carteira" element={<Carteira />} />
           <Route path="/base" element={<Base />} />
           <Route path="/jogos" element={<Jogos />} />
+          <Route path="/jogo/:id" element={<Jogo />} />
           <Route path="/dicas" element={<Dicas />} />
           <Route path="/jogadores" element={<Jogadores />} />
         </Route>

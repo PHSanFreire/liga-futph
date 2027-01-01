@@ -77,10 +77,16 @@ export default function MeuClube() {
   const fecharNegociacao = useCallback(() => setNegociando(null), [])
   const [versaoTime, setVersaoTime] = useState(0) // sobe quando alguém é liberado ou não para jogar no sacrifício: o campo relê
   const [versaoBase, setVersaoBase] = useState(0) // sobe quando um garoto indicado entra na base
-  const [vendo, setVendo] = useState(null) // jogador com a página aberta
+  // ?jogador=ID: vem do aviso no celular e já abre a página dele
+  const pedido = Number(params.get('jogador')) || null
+  const [escolhido, setVendo] = useState(null) // jogador com a página aberta
+  const vendo = escolhido ?? pedido
   const [ajuste, setAjuste] = useState(null) // janela aberta: 'treino' | 'estadio'
   const fecharAjuste = useCallback(() => setAjuste(null), [])
-  const fecharPagina = useCallback(() => setVendo(null), [])
+  const fecharPagina = useCallback(() => {
+    setVendo(null)
+    if (pedido) setParams({}, { replace: true })
+  }, [pedido, setParams])
   const { hoje } = useLiga()
 
   const buscar = useCallback(async () => ({ data: await buscarMeuClube(usuario.id) }), [usuario.id])

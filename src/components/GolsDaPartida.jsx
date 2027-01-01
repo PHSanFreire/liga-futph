@@ -1,5 +1,6 @@
 import { Users } from 'lucide-react'
 import { useCallback } from 'react'
+import { Link } from 'react-router-dom'
 import { buscarGols } from '../lib/gols.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
@@ -76,6 +77,7 @@ export default function GolsDaPartida({ partida }) {
       <Publico partida={partida} />
       {semGols ? <p className={aviso}>Sem gols</p> : <Lista partida={partida} />}
       <AtuacoesDaPartida partida={partida} />
+      <Link to={`/jogo/${partida.id}`} className="flex min-h-11 items-center justify-center rounded-lg border border-emerald-500 text-sm font-semibold text-emerald-400">Ver o jogo completo</Link>
     </>
   )
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { usePendencias } from '../contexts/pendencias.js'
 import { useJanela } from '../hooks/useJanela.js'
 import { useAcoesProposta } from '../hooks/useAcoesProposta.js'
@@ -31,7 +32,9 @@ async function buscarNegocios(tabela, colunaVendedor, clubeId) {
 // aoMudou: depois de responder, para o Mercado atualizar o saldo.
 export default function PropostasClube({ meuClube, porId, parametros, aoMudou }) {
   const { atualizar: atualizarSelo } = usePendencias()
-  const [verHistorico, setVerHistorico] = useState(false)
+  const [abriuHistorico, setVerHistorico] = useState(null)
+  // ?proposta=T12 (compra) ou E12 (empréstimo): vem do aviso no celular. O cartão aparece marcado, mesmo se estiver no histórico
+  const pedida = useSearchParams()[0].get('proposta')
   const janela = useJanela()
   const [agora, setAgora] = useState(() => Date.now())
   useEffect(() => {
@@ -80,6 +83,13 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
   }, [recarregar, atualizarSelo, aoMudou])
   const acoes = useAcoesProposta(aposAcao)
 
+  const chegou = Boolean(dados)
+  useEffect(() => {
+    if (!chegou || !pedida) return undefined
+    const t = setTimeout(() => document.getElementById(`proposta-${pedida}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)
+    return () => clearTimeout(t)
+  }, [chegou, pedida])
+
   if (carregando) return <Carregando />
   if (erro) return <Erro erro={erro} aoTentar={recarregar} />
 
@@ -102,6 +112,8 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
   // O que os jogadores responderam nas últimas 24 horas fica à vista, fora do histórico recolhido
   const respostas = encerradas.filter((i) => i.jogador_em && agora - new Date(i.resolvido_em).getTime() < 24 * 60 * 60 * 1000)
   const historico = encerradas.filter((i) => !respostas.includes(i))
+  const codigo = (i) => `${i.tipo === 'emprestimo' ? 'E' : 'T'}${i.id}`
+  const verHistorico = abriuHistorico ?? historico.some((i) => codigo(i) === pedida)
 
   function cartao(item) {
     const enviada = ehEnviada(item)
@@ -115,6 +127,8 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
         // Oferta nova: o cartão recomeça com o formulário fechado
         key={`${item.tipo}-${item.id}-${item.contra_n ?? 0}-${item.contra_valor ?? item.contra_taxa ?? ''}-${item.valor ?? item.taxa}-${item.pct_salario_destino ?? ''}`}
         item={item}
+        ancora={`proposta-${codigo(item)}`}
+        marcado={codigo(item) === pedida}
         abertura={janela?.aberta === false ? janela.muda_em : null}
         vontade={vontadePorId.get(`${item.tipo}-${item.id}`)}
         aoNegociarMulta={aposAcao}
@@ -167,7 +181,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
         <>
           <button
             type="button"
-            onClick={() => setVerHistorico((v) => !v)}
+            onClick={() => setVerHistorico(!verHistorico)}
             aria-expanded={verHistorico}
             className="mt-4 flex min-h-11 w-full items-center justify-between rounded-lg border border-slate-800 bg-slate-900 px-3 text-sm font-bold text-slate-300"
           >

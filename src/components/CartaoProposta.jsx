@@ -25,7 +25,7 @@ const rotulosStatus = {
 
 // Cartão de uma proposta de transferência ou empréstimo, com os botões de responder, contrapropor e cancelar.
 // Usado em Mercado > Minhas propostas. outroMaquina: a outra parte é clube da máquina.
-export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, enviada, agora, ocupado, aoResponder, aoCancelar, aoContrapropor, aoResponderContra, aoMelhorar, aoResponderPedido, aoNegociarMulta, vontade, abertura }) {
+export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, enviada, agora, ocupado, aoResponder, aoCancelar, aoContrapropor, aoResponderContra, aoMelhorar, aoResponderPedido, aoNegociarMulta, vontade, abertura, ancora, marcado }) {
   const [negociando, setNegociando] = useState(false)
   const { hoje } = useLiga()
   const pendente = item.status === 'pendente'
@@ -57,7 +57,7 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
   const outroClubeId = enviada || oferta ? (item.vendedorId ?? item.clube_origem_id ?? item.clube_dono_id) : item.clube_destino_id
 
   return (
-    <li className={`rounded-xl border border-slate-800 p-3 ${pendente || item.motivo ? 'bg-slate-900' : 'opacity-60'}`}>
+    <li id={ancora} className={`scroll-mt-24 rounded-xl border p-3 ${marcado ? 'border-emerald-400 ring-2 ring-emerald-400/50' : 'border-slate-800'} ${pendente || item.motivo || marcado ? 'bg-slate-900' : 'opacity-60'}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="flex items-center font-medium">

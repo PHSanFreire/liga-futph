@@ -6,7 +6,7 @@ import { BandeiraJogador } from './Bandeira.jsx'
 import { BarraEnergia } from './Energia.jsx'
 
 // Linhas brancas discretas; o contêiner mantém a proporção 100x130, então o desenho não distorce
-function LinhasDoCampo() {
+export function LinhasDoCampo() {
   const linha = { stroke: 'rgba(255,255,255,0.28)', strokeWidth: 0.5, fill: 'none', vectorEffect: 'non-scaling-stroke' }
   return (
     <svg viewBox="0 0 100 130" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden="true">
