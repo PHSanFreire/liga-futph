@@ -203,6 +203,7 @@ function ListaDeNegociacoes({ grupo, linhas, meuClube, parametros, agora, vazio,
         </div>
       </div>
 
+      {grupo === 'em_curso' && <p className="mb-2 text-xs text-slate-500">Nem tudo está aqui: algumas negociações correm em sigilo e só aparecem quando terminam.</p>}
       <p className="mb-2 text-xs text-slate-400" aria-live="polite">
         {lista.length} {lista.length === 1 ? 'negociação' : 'negociações'}
       </p>

@@ -1,3 +1,4 @@
+import { EyeOff } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BandeiraClube, BandeiraJogador } from './Bandeira.jsx'
@@ -83,10 +84,18 @@ export default function Cartao({ item, jogador, nome, outraParte, outroMaquina, 
           <span className={`rounded px-2 py-0.5 ${emprestimo ? 'bg-sky-950 text-sky-300' : 'bg-emerald-950 text-emerald-300'}`}>
             {emprestimo ? 'Empréstimo' : 'Transferência'}
           </span>
+          {/* Sorteado no banco: enquanto não termina, o resto da liga não vê */}
+          {pendente && item.sigilo && !preAcordo && (
+            <span className="flex items-center gap-1 rounded bg-slate-800 px-2 py-0.5 text-slate-300">
+              <EyeOff aria-hidden="true" className="size-3.5" />
+              Em sigilo
+            </span>
+          )}
           {item.origem_proposta === 'multa' && <span className="rounded bg-amber-950 px-2 py-0.5 text-amber-300">Multa</span>}
         </div>
       </div>
 
+      {pendente && item.sigilo && !preAcordo && <p className="mt-2 text-xs text-slate-400">Só os dois clubes veem esta negociação até ela terminar.</p>}
       {emprestimo && !enviada && <p className="mt-2 text-sm font-medium">{oferta ? 'Oferecem o jogador deles emprestado para você.' : 'Querem o seu jogador emprestado.'}</p>}
       {!emprestimo && (
         <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
