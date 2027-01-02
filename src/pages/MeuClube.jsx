@@ -33,7 +33,7 @@ import { useEnergiaElenco } from '../hooks/useEnergiaElenco.js'
 import { useNegociar } from '../hooks/useNegociar.jsx'
 import { numeroCamisa } from '../lib/camisa.js'
 import { confirmar } from '../lib/confirmar.js'
-import { exigir, imposto } from '../lib/dados.js'
+import { exigir, impostoCompra } from '../lib/dados.js'
 import { textoFora } from '../lib/disponibilidade.js'
 import { data, diasEntre, estaProtegido, moeda, textoProtecao, textoRetorno } from '../lib/formato.js'
 import { corDaLiga } from '../lib/roda.js'
@@ -141,7 +141,7 @@ export default function MeuClube() {
   }
 
   async function exercer(jogador) {
-    const total = Number(jogador.opcao_compra) + imposto(jogador.opcao_compra, parametros.taxa_transferencia_pct)
+    const total = Number(jogador.opcao_compra) + impostoCompra(jogador.opcao_compra, jogador.imposto_faixa)
     if (!(await confirmar(`Comprar ${jogador.nome} em definitivo? Total com imposto: ${moeda(total)}.`))) return
     fecharPagina()
     executar(
@@ -330,7 +330,7 @@ export default function MeuClube() {
                   <>
                   {aberto.compra_obrigatoria && (
                     <p className="rounded-lg border border-amber-800 bg-amber-950/50 px-3 py-2 text-sm text-amber-300">
-                      Compra obrigatória em {data(aberto.contrato_fim)}: deixe {moeda(Number(aberto.opcao_compra) + imposto(aberto.opcao_compra, parametros.taxa_transferencia_pct))} em caixa. Sem isso ele volta e você paga multa de 20%.
+                      Compra obrigatória em {data(aberto.contrato_fim)}: deixe {moeda(Number(aberto.opcao_compra) + impostoCompra(aberto.opcao_compra, aberto.imposto_faixa))} em caixa. Sem isso ele volta e você paga multa de 20%.
                     </p>
                   )}
                   <button type="button" disabled={ocupado || atualizando} onClick={() => exercer(aberto)} className="min-h-11 w-full rounded-lg bg-emerald-500 px-3 text-sm font-semibold text-slate-950 disabled:opacity-50">

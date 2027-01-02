@@ -32,6 +32,15 @@ export async function buscarParametros() {
   return Object.fromEntries(linhas.map((p) => [p.chave, Number(p.valor)]))
 }
 
+// Imposto de percentual fixo: taxa de empréstimo
 export function imposto(valor, pct) {
   return Math.round(Number(valor) * pct) / 100
+}
+
+// Imposto de compra por faixa, igual a _imposto no banco: 5% até 10 mi, 10% de 10 a 30 mi, 15% acima.
+// faixa === false: combinado antes da regra (02/01/2027), 5% fixos
+export function impostoCompra(valor, faixa = true) {
+  const v = Number(valor)
+  const total = v * 0.05 + (faixa === false ? 0 : Math.max(v - 10e6, 0) * 0.05 + Math.max(v - 30e6, 0) * 0.05)
+  return Math.round(total * 100) / 100
 }

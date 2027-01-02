@@ -2,7 +2,7 @@ import { moedaCurta, nomeMes } from '../lib/formato.js'
 import SectionTitle from './ui/SectionTitle.jsx'
 
 // O que se repete todo mês. O resto (compra, venda, obra, leilão, empréstimo) muda muito de um mês para o outro e fica à parte
-const DO_DIA_A_DIA = new Set(['bilheteria', 'direitos_tv', 'patrocinio', 'premio', 'salario', 'staff', 'manutencao', 'imposto_luxo', 'fundo_solidariedade'])
+const DO_DIA_A_DIA = new Set(['bilheteria', 'direitos_tv', 'patrocinio', 'premio', 'salario', 'staff', 'manutencao', 'imposto_luxo', 'imposto_caixa', 'fundo_solidariedade'])
 const MESES = 6
 
 const cor = (v) => (v > 0 ? 'text-success-400' : v < 0 ? 'text-red-400' : 'text-slate-400')

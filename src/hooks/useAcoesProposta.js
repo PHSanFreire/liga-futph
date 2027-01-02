@@ -1,5 +1,5 @@
 import { confirmar } from '../lib/confirmar.js'
-import { imposto } from '../lib/dados.js'
+import { imposto, impostoCompra } from '../lib/dados.js'
 import { formatarPrazo, moeda } from '../lib/formato.js'
 import { useAcao } from './useAcao.js'
 
@@ -16,7 +16,7 @@ export function useAcoesProposta(aoConcluir) {
         ? `Pegar ${nome} emprestado por ${formatarPrazo(item.dias)}? Você paga ${moeda(Number(item.taxa) + imposto(item.taxa, taxaTransferenciaPct))} (taxa e imposto) e ${Number(item.pct_salario_destino)}% do salário.`
         : emprestimo
         ? `Emprestar ${nome} por ${formatarPrazo(item.dias)}, recebendo ${moeda(item.taxa)} de taxa?`
-        : `Vender ${nome} por ${moeda(item.valor)}? O comprador paga ainda ${moeda(imposto(item.valor, taxaTransferenciaPct))} de imposto.`
+        : `Vender ${nome} por ${moeda(item.valor)}? O comprador paga ainda ${moeda(impostoCompra(item.valor, item.imposto_faixa))} de imposto.`
       if (!(await confirmar(`${pergunta} Depois o jogador ainda precisa aceitar.`))) return
     }
     executar(
@@ -86,7 +86,7 @@ export function useAcoesProposta(aoConcluir) {
   }
 
   // Comprador responde ao valor pedido pelo vendedor
-  async function responderContra(item, aceitar, nome, taxaTransferenciaPct, outro) {
+  async function responderContra(item, aceitar, nome, outro) {
     if (item.tipo === 'emprestimo') {
       if (aceitar && !(await confirmar(`Pegar ${nome} emprestado por ${moeda(item.contra_taxa)} de taxa e ${Number(item.contra_pct)}% do salário?`))) return
       executar(
@@ -98,7 +98,7 @@ export function useAcoesProposta(aoConcluir) {
       return
     }
     if (aceitar) {
-      const total = Number(item.contra_valor) + imposto(item.contra_valor, taxaTransferenciaPct)
+      const total = Number(item.contra_valor) + impostoCompra(item.contra_valor, item.imposto_faixa)
       if (!(await confirmar(`Comprar ${nome} por ${moeda(item.contra_valor)}? Total com imposto: ${moeda(total)}.`))) return
     }
     executar(

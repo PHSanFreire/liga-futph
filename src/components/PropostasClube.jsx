@@ -144,7 +144,7 @@ export default function PropostasClube({ meuClube, porId, parametros, aoMudou })
         aoCancelar={() => acoes.cancelar(item, nome, vagas)}
         aoContrapropor={(valor, pct) => (item.tipo === 'emprestimo' ? acoes.contraproporEmprestimo(item, valor, pct, outraParte) : acoes.contrapropor(item, valor, outraParte))}
         aoMelhorar={(valor, pct) => acoes.melhorar(item, valor, pct, outraParte, nome)}
-        aoResponderContra={(aceitar) => acoes.responderContra(item, aceitar, nome, parametros.taxa_transferencia_pct, outraParte)}
+        aoResponderContra={(aceitar) => acoes.responderContra(item, aceitar, nome, outraParte)}
       />
     )
   }

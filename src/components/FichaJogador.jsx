@@ -6,7 +6,7 @@ import { useJanela } from '../hooks/useJanela.js'
 import { useAcao } from '../hooks/useAcao.js'
 import { confirmar } from '../lib/confirmar.js'
 import { compraInicial, compraPronta, parametrosDaCompra, textoDaCompra } from '../lib/compraNoFim.js'
-import { imposto } from '../lib/dados.js'
+import { imposto, impostoCompra } from '../lib/dados.js'
 import { AVISO_SALARIO, data, DIAS_POR_MES, estaProtegido, TEMPORADAS_PADRAO, formatarPrazo, moeda, textoContrato, textoProtecao, textoRetorno } from '../lib/formato.js'
 import { supabase } from '../lib/supabase.js'
 import { useConsulta } from '../lib/useConsulta.js'
@@ -51,16 +51,19 @@ function Linha({ rotulo, valor, destaque = '' }) {
   )
 }
 
-const cobre = (valor, pct, saldo) => Number(valor) + imposto(valor, pct) <= Number(saldo)
-const barra = (valor, pct, saldo) => ({ rotulo: 'Total com imposto', total: Number(valor) + imposto(valor, pct), aviso: cobre(valor, pct, saldo) ? null : 'Saldo insuficiente' })
+// pct: percentual fixo (taxa de empréstimo); sem ele, vale o imposto de compra por faixa
+const taxar = (valor, pct) => (pct == null ? impostoCompra(valor) : imposto(valor, pct))
+const cobre = (valor, pct, saldo) => Number(valor) + taxar(valor, pct) <= Number(saldo)
+const barra = (valor, pct, saldo) => ({ rotulo: 'Total com imposto', total: Number(valor) + taxar(valor, pct), aviso: cobre(valor, pct, saldo) ? null : 'Saldo insuficiente' })
 
 function Custo({ rotulo, valor, pct, saldo, rotuloSaldo = 'Seu saldo' }) {
-  const taxa = imposto(valor, pct)
+  const taxa = taxar(valor, pct)
   const suficiente = cobre(valor, pct, saldo)
   return (
     <div className="space-y-1 rounded-lg bg-slate-900 p-3">
       <Linha rotulo={rotulo} valor={moeda(valor)} />
-      <Linha rotulo={`Imposto (${pct}%)`} valor={moeda(taxa)} />
+      <Linha rotulo={pct == null ? 'Imposto' : `Imposto (${pct}%)`} valor={moeda(taxa)} />
+      {pct == null && Number(valor) > 10e6 && <p className="text-xs text-slate-400">5% até 10 mi, 10% na parte de 10 a 30 mi e 15% acima disso.</p>}
       <Linha rotulo="Custo total" valor={moeda(Number(valor) + taxa)} />
       <Linha rotulo={rotuloSaldo} valor={moeda(saldo)} destaque={suficiente ? 'text-success-400' : 'text-red-400'} />
       {!suficiente && <p className="text-xs text-red-400">Saldo insuficiente.</p>}
@@ -129,7 +132,7 @@ function Vontade({ vontade }) {
   )
 }
 
-function FormProposta({ jogador, fator, piso, vontade, meuClube, pct, acao, aoConcluir, contaDe, livre }) {
+function FormProposta({ jogador, fator, piso, vontade, meuClube, acao, aoConcluir, contaDe, livre }) {
   // Sugestão inicial: 20% acima do valor de mercado (mais caro se for rival)
   const [valor, setValor] = useState(jogador.valor == null ? '' : String(Math.round(Number(jogador.valor) * 1.2 * fator)))
   const contrato = useContrato(piso, vontade?.salario_min)
@@ -157,16 +160,16 @@ function FormProposta({ jogador, fator, piso, vontade, meuClube, pct, acao, aoCo
       <p className="text-xs text-slate-400">Clubes máquina costumam exigir de {acima(1.05)}% a {acima(1.25)}% acima do valor de mercado. Craque do time custa bem mais: o preço dele acompanha a multa.</p>
       <CamposContrato contrato={contrato} contaDe={contaDe} />
       <AvisoFairPlay fp={fp} aMais={contrato.salario} />
-      <Custo rotulo="Valor" valor={valor} pct={pct} saldo={podeGastar} rotuloSaldo="Você pode gastar" />
+      <Custo rotulo="Valor" valor={valor} saldo={podeGastar} rotuloSaldo="Você pode gastar" />
       {podeGastar !== Number(meuClube.saldo) && <p className="text-xs text-slate-400">Seu caixa hoje é {moeda(meuClube.saldo)}. A conta já inclui as vendas e compras que você fechou para o mesmo dia ou antes. Se uma dessas vendas cair, esta compra pode cair junto.</p>}
-      <BarraEnviar {...barra(valor, pct, podeGastar)} {...(impede && { aviso: 'Fair play' })} desligado={acao.ocupado || impede || !contrato.pronto || !cobre(valor, pct, podeGastar)}>
+      <BarraEnviar {...barra(valor, null, podeGastar)} {...(impede && { aviso: 'Fair play' })} desligado={acao.ocupado || impede || !contrato.pronto || !cobre(valor, null, podeGastar)}>
         {acao.ocupado ? 'Aguarde…' : 'Enviar proposta'}
       </BarraEnviar>
     </form>
   )
 }
 
-function FormMulta({ jogador, piso, vontade, meuClube, pct, acao, aoConcluir }) {
+function FormMulta({ jogador, piso, vontade, meuClube, acao, aoConcluir }) {
   const contrato = useContrato(piso, vontade?.salario_min)
   const { fp, impede } = useFairPlay(contrato.salario)
   const { hoje } = useLiga()
@@ -175,7 +178,7 @@ function FormMulta({ jogador, piso, vontade, meuClube, pct, acao, aoConcluir }) 
 
   async function enviar(e) {
     e.preventDefault()
-    const total = Number(multa) + imposto(multa, pct)
+    const total = Number(multa) + impostoCompra(multa)
     if (!(await confirmar(`Pagar a multa de ${jogador.nome}? Total com imposto: ${moeda(total)}. A compra é imediata.`))) return
     acao.executar(
       'pagar_multa',
@@ -189,15 +192,15 @@ function FormMulta({ jogador, piso, vontade, meuClube, pct, acao, aoConcluir }) 
 
   return (
     <form onSubmit={enviar} className="space-y-3">
-      <Custo rotulo="Multa" valor={multa} pct={pct} saldo={meuClube.saldo} />
+      <Custo rotulo="Multa" valor={multa} saldo={meuClube.saldo} />
       <Vontade vontade={vontade} />
       <CamposContrato contrato={contrato} />
       <AvisoFairPlay fp={fp} aMais={contrato.salario} />
       <BarraEnviar
-        {...barra(multa, pct, meuClube.saldo)}
+        {...barra(multa, null, meuClube.saldo)}
         {...(impede && { aviso: 'Fair play' })}
         {...(vontade?.decisao === 'recusa' && { aviso: 'Ele não quer vir' })}
-        desligado={acao.ocupado || impede || !contrato.pronto || protegido || vontade?.decisao === 'recusa' || !cobre(multa, pct, meuClube.saldo)}
+        desligado={acao.ocupado || impede || !contrato.pronto || protegido || vontade?.decisao === 'recusa' || !cobre(multa, null, meuClube.saldo)}
       >
         {acao.ocupado ? 'Aguarde…' : !protegido ? 'Pagar multa' : hoje ? textoProtecao(jogador.protegido_ate, hoje) : 'Aguardando a data da liga'}
       </BarraEnviar>
