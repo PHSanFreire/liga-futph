@@ -5,7 +5,7 @@ const URGENTE = 60 // dias da liga
 
 const faltam = (n) => (n <= 0 ? 'acaba hoje' : n === 1 ? 'falta 1 dia' : `faltam ${n} dias`)
 
-// parado: { dias, perde_em } de quem não mexe no clube há uma semana ou mais
+// parado: { dias, perde_em } de quem não mexe no clube há 3 dias ou mais (inatividade_aviso_dias)
 export const textoParado = (p) => `Mexa no clube até ${dataLocal(p.perde_em)}, ou ele volta para a máquina. Escalar, treinar ou negociar já conta; só olhar, não.`
 
 // Só o que é urgente (selo do menu e da roda): contrato com 60 dias ou menos, clube sem treinador elenco cheio com proposta aberta e compra obrigatória chegando
