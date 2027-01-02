@@ -3,6 +3,7 @@ import { useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import AvisoNovidades from '../components/AvisoNovidades.jsx'
 import AvisoDuelo from '../components/AvisoDuelo.jsx'
+import AvisoParado from '../components/AvisoParado.jsx'
 import AvisoVendaClube from '../components/AvisoVendaClube.jsx'
 import CentroDoClube from '../components/CentroDoClube.jsx'
 import ConvidarAmigo from '../components/ConvidarAmigo.jsx'
@@ -108,6 +109,7 @@ export default function Inicio() {
         </div>
         <div className="min-w-0 space-y-4">
         {!meuClube && <SemClube />}
+        <AvisoParado />
         <AvisoNovidades />
         <AvisoDuelo />
         <ConviteAvisos />

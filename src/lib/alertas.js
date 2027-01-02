@@ -1,12 +1,15 @@
-import { data, moeda } from './formato.js'
+import { data, dataLocal, moeda } from './formato.js'
 
 const FUNCOES = { treinador: 'treinador', fisiologista: 'fisiologista', medico: 'médico', scout: 'scout', diretor: 'diretor', olheiro: 'olheiro', analista: 'analista de desempenho', psicologo: 'psicólogo', comercial: 'gerente comercial' }
 const URGENTE = 60 // dias da liga
 
 const faltam = (n) => (n <= 0 ? 'acaba hoje' : n === 1 ? 'falta 1 dia' : `faltam ${n} dias`)
 
+// parado: { dias, perde_em } de quem não mexe no clube há uma semana ou mais
+export const textoParado = (p) => `Mexa no clube até ${dataLocal(p.perde_em)}, ou ele volta para a máquina. Escalar, treinar ou negociar já conta; só olhar, não.`
+
 // Só o que é urgente (selo do menu e da roda): contrato com 60 dias ou menos, clube sem treinador elenco cheio com proposta aberta e compra obrigatória chegando
-export const contarUrgentes = (a) => (a ? Number(a.cheio > 0) + (a.pre?.disputados ?? []).length + (a.aumentos ?? []).length + (a.compras ?? []).length + [...a.contratos, ...a.staff].filter((c) => c.dias <= URGENTE).length + Number(a.vagas.includes('treinador')) : 0)
+export const contarUrgentes = (a) => (a ? Number(Boolean(a.parado)) + Number(a.cheio > 0) + (a.pre?.disputados ?? []).length + (a.aumentos ?? []).length + (a.compras ?? []).length + [...a.contratos, ...a.staff].filter((c) => c.dias <= URGENTE).length + Number(a.vagas.includes('treinador')) : 0)
 
 // Lista pronta para a tela: jogos contra outros donos e, depois, do mais grave para o menos. Os dados vêm de alertas_do_clube (PendenciasContext).
 // titulo e texto: caixa do Início; curto: barrinha do Meu Clube
@@ -27,6 +30,7 @@ export function montarAlertas(a) {
     ...(pre.em_breve > 0 ? [{ chave: 'pre-breve', urgente: false, titulo: `${pre.em_breve} ${plural(pre.em_breve, 'contrato perto', 'contratos perto')} do fim`, curto: `${pre.em_breve} ${plural(pre.em_breve, 'jogador poderá', 'jogadores poderão')} assinar com outro clube em ${data(pre.abre)}`, texto: `A partir de ${data(pre.abre)}, ${plural(pre.em_breve, 'ele pode', 'eles podem')} assinar com outro clube e sair de graça. Renove antes.`, para: '/mercado?aba=contratos&meus=1' }] : []),
   ]
   const outros = [
+    ...(a.parado ? [{ chave: 'parado', urgente: true, titulo: `Seu clube está parado há ${a.parado.dias} dias`, curto: `Clube parado há ${a.parado.dias} dias: mexa até ${dataLocal(a.parado.perde_em)}`, texto: textoParado(a.parado), para: '/meu-clube#escalacao' }] : []),
     ...doPre,
     ...(a.cheio > 0 ? [{ chave: 'cheio', urgente: true, titulo: `Elenco cheio: ${a.elenco} jogadores`, curto: `Elenco cheio (${a.elenco}) com ${abertas}`, texto: `Você tem ${abertas}. Sem vaga, ${a.cheio === 1 ? 'ela cai' : 'elas caem'}: venda, empreste ou libere alguém.`, para: '/meu-clube#elenco' }] : []),
     ...(a.aumentos ?? []).map((j) => ({ chave: `au-${j.id}`, urgente: true, titulo: `${j.nome} quer aumento`, curto: `${j.nome} quer aumento: ${moeda(j.pede)}/mês`, texto: `${j.clubes} clubes foram atrás dele. Responda até ${data(j.ate)}.`, para: '/meu-clube#aumentos' })),

@@ -3,8 +3,10 @@ import { useState } from 'react'
 import Escudo from '../../components/Escudo.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import Tabs from '../../components/ui/Tabs.jsx'
+import { useAcao } from '../../hooks/useAcao.js'
 import { ACOES } from '../../lib/anotarErro.js'
-import { dataHoraCurta } from '../../lib/formato.js'
+import { linkWhatsapp } from '../../lib/convites.js'
+import { dataHoraCurta, dataLocal } from '../../lib/formato.js'
 import { supabase } from '../../lib/supabase.js'
 import { botao, Secao } from './comum.jsx'
 import ConvitesDeAmigos from './ConvitesDeAmigos.jsx'
@@ -80,7 +82,26 @@ function Semana({ dias }) {
   )
 }
 
-function Jogador({ j, agora }) {
+const FOLGA = 15
+
+// Dono parado: dias sem mexer no clube, quando ele perde e a folga (viagem, doença)
+function Parado({ j, aoMudar }) {
+  const { ocupado, executar } = useAcao()
+  const { dias, perde_em, folga_ate } = j.parado
+  const folga = (n) => executar('admin_inatividade_folga', { p_perfil: j.perfil_id, p_dias: n }, n ? `Folga de ${n} dias para ${j.apelido}.` : 'Folga encerrada.', aoMudar)
+  return (
+    <div className="mb-3 rounded-lg border border-slate-700 p-2.5 text-sm">
+      <p>{folga_ate ? `De folga até ${dataLocal(folga_ate)}.` : `${dias} ${dias === 1 ? 'dia' : 'dias'} sem mexer no clube.`} Se continuar parado, perde o clube em {dataLocal(perde_em)}.</p>
+      {!j.celular && <p className="mt-1 text-xs text-amber-300">Não recebe aviso no celular.</p>}
+      <div className="mt-2 flex flex-wrap gap-2">
+        <a href={linkWhatsapp(j.whatsapp, `Fala, ${j.apelido}! Seu ${j.clube} está parado na Liga FutPH. Mexa no clube até ${dataLocal(perde_em)}, ou ele volta para a máquina.`)} target="_blank" rel="noopener noreferrer" className={`${botao} flex min-h-11 items-center`}>Chamar no WhatsApp</a>
+        <button type="button" disabled={ocupado} onClick={() => folga(folga_ate ? 0 : FOLGA)} className={`${botao} min-h-11`}>{folga_ate ? 'Encerrar folga' : `Dar folga de ${FOLGA} dias`}</button>
+      </div>
+    </div>
+  )
+}
+
+function Jogador({ j, agora, aoMudar }) {
   const [rotulo, cor] = situacao(j, agora)
   // O acesso gravado pode atrasar até uma hora; se ele agiu depois disso, vale a ação
   const acesso = [j.ultimo_acesso, j.ultima_acao].filter(Boolean).sort((a, b) => new Date(b) - new Date(a))[0]
@@ -100,6 +121,7 @@ function Jogador({ j, agora }) {
         <span className="mt-2 flex items-end justify-between gap-3 text-xs text-slate-400">
           <span className="min-w-0">
             <span className="block">Último acesso: {faz(acesso, agora) ?? 'nunca'}</span>
+            {j.parado?.dias >= j.parado?.aviso && !j.parado.folga_ate && <span className="block font-semibold text-red-300">Parado há {j.parado.dias} dias. Perde o clube em {dataLocal(j.parado.perde_em)}</span>}
             <span className="block">
               {j.acoes[0] ? `${textoDa(j.acoes[0])} ${faz(j.acoes[0].em, agora)}` : 'Ainda não mexeu em nada'}
             </span>
@@ -111,6 +133,7 @@ function Jogador({ j, agora }) {
         </span>
       </summary>
       <div className="border-t border-slate-800 p-3">
+        {j.parado && <Parado j={j} aoMudar={aoMudar} />}
         {j.acoes.length === 0 ? (
           <p className="text-sm text-slate-400">Nada registrado.</p>
         ) : (
@@ -148,7 +171,7 @@ function Jogadores() {
           ) : (
             <div className="space-y-2 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0">
               {jogadores.map((j) => (
-                <Jogador key={j.perfil_id} j={j} agora={agora} />
+                <Jogador key={j.perfil_id} j={j} agora={agora} aoMudar={recarregar} />
               ))}
             </div>
           )}
